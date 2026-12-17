@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Kiwi profile check</title>
+<style>
+  body { margin: 2em auto; padding: 0 1em; max-width: 38em; font: 17px sans-serif; color: #193447; }
+  h1 { font-size: 1.4em; }
+  li { color: #12633d; margin: .75em 0; }
+  .failed { color: #9d2734; }
+</style>
+<h1>Kiwi profile check</h1>
+<ul></ul>
+<script type="module">
+  const [, , key, phase] = location.pathname.split("/");
+  const seed = phase === "seed";
+  const name = "kiwi_test_" + key;
+  const cookie = name + "=" + key;
+  const attributes = "; SameSite=Strict; Path=/kiwi-profile/" + key + "/; Max-Age=";
+  const checks = {};
+
+  function check(label, passed) {
+    checks[label] = passed;
+    const row = document.createElement("li");
+    row.textContent = label + (passed ? " passed" : " failed");
+    row.classList.toggle("failed", !passed);
+    document.querySelector("ul").append(row);
+  }
+
+  function result(request) {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function database() {
+    const open = indexedDB.open(name, 1);
+    open.onupgradeneeded = () => {
+      if (seed) open.result.createObjectStore("records");
+      else open.transaction.abort();
+    };
+    const db = await result(open);
+    try {
+      if (seed) {
+        const write = db.transaction("records", "readwrite");
+        await result(write.objectStore("records").put(key, 1));
+      }
+      const read = db.transaction("records", "readonly");
+      return await result(read.objectStore("records").get(1)) === key;
+    } finally {
+      db.close();
+    }
+  }
+
+  try {
+    if (seed) {
+      document.cookie = cookie + attributes + "604800";
+      localStorage.setItem(name, key);
+    }
+    check("Cookie", document.cookie.split("; ").includes(cookie));
+    check("Local storage", localStorage.getItem(name) === key);
+    check("IndexedDB", await database());
+    if (!seed && Object.values(checks).every(Boolean)) {
+      document.cookie = cookie + attributes + "0";
+      localStorage.removeItem(name);
+      await result(indexedDB.deleteDatabase(name));
+    }
+  } finally {
+    await fetch("report", {method: "POST", body: JSON.stringify(checks)});
+  }
+</script>

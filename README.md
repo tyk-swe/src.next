@@ -243,3 +243,23 @@ Android 7 across the browser and its child processes.
 Compare medians on the same device with matching profiles, screen size,
 extensions and background activity. Report emulator timings separately from
 hardware measurements. Keep the JSON from incomplete runs separate.
+
+## Profile retention across an upgrade
+
+On a disposable device with first-run setup complete, use the same host and
+device for both steps. Set `apk` to the update signed with the installed
+app's key. Each test needs a new state file. Keep it until the check finishes.
+
+```sh
+python3 kiwi/tests/run_upgrade_probe.py seed --serial emulator-5554 --state /tmp/kiwi-upgrade.json
+adb -s emulator-5554 install -r "$apk"
+python3 kiwi/tests/run_upgrade_probe.py check --serial emulator-5554 --state /tmp/kiwi-upgrade.json
+```
+
+The first step writes synthetic values to a cookie, local storage and
+IndexedDB on loopback, returns to the home screen and waits 35 seconds on
+the device for asynchronous writes. Let this finish before installing the
+upgrade. Force-stopping immediately can interrupt a pending cookie write.
+The second step reads the values from the original
+origin and removes the test records after a successful comparison. It
+also reports the version code installed at each step.
