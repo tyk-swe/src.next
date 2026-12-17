@@ -45,6 +45,10 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
             with self.subTest(value=value), self.assertRaises(ValueError):
                 verify_apk.check_manifest(self.MANIFEST.replace(value, 'invalid'))
 
+    def test_reject_debuggable_apk(self):
+        with self.assertRaisesRegex(ValueError, 'debuggable'):
+            verify_apk.check_manifest(self.MANIFEST + '\napplication-debuggable\n')
+
     def test_wrong_native_library(self):
         with tempfile.TemporaryDirectory() as directory:
             lib = Path(directory) / 'libchrome.so'

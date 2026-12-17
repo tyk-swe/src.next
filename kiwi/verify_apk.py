@@ -54,6 +54,8 @@ def check_manifest(badging, manifest=None):
                     if line.startswith('package: ')), '')
     require(f"name='{PACKAGE}'" in package, f'Unexpected package: {package}')
     require(f"versionName='{version}'" in package, f'Unexpected version: {package}')
+    require('application-debuggable' not in badging.splitlines(),
+            'The release application must not be debuggable')
     require(re.search(r"^(?:minSdkVersion|sdkVersion):'24'$", badging, re.M), 'Expected minSdkVersion 24')
     require(re.search(r"^targetSdkVersion:'36'$", badging, re.M), 'Expected targetSdkVersion 36')
     require(re.search(r"^\s*uses-gl-es:\s*'0x0*20000'$", badging, re.M),
