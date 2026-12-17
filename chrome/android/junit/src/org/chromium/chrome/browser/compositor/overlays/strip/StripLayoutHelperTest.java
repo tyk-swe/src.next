@@ -929,6 +929,7 @@ public class StripLayoutHelperTest {
     }
 
     @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1, Build.VERSION_CODES.Q})
     public void testFinishAnimations_ReentrantCloseOnNougat() {
         initializeTest(false, true, 3);
         Animator closing = mock(Animator.class);
@@ -3801,7 +3802,7 @@ public class StripLayoutHelperTest {
     }
 
     // TODO(crbug.com/450954710): This test fails on SDK 36.
-    @Config(sdk = 29)
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1, Build.VERSION_CODES.Q})
     @Test
     public void testTabClosed() {
         // Initialize with 10 tabs.
@@ -3830,7 +3831,10 @@ public class StripLayoutHelperTest {
                 "Tab strip should match tab model.",
                 expectedNumTabs,
                 mStripLayoutHelper.getStripLayoutTabsForTesting().length);
-        verify(mUpdateHost, times(9)).requestUpdate();
+        assertNull(mStripLayoutHelper.getRunningAnimatorForTesting());
+        // The close callback rebuilds the strip. Ending its parent set again used to
+        // trigger an extra clearTabHoverState() and request a redundant redraw.
+        verify(mUpdateHost, times(8)).requestUpdate();
         verify(mUpdateHost, times(4)).requestUpdate(any());
     }
 

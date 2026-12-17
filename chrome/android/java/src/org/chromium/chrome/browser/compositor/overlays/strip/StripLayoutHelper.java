@@ -2958,9 +2958,9 @@ public class StripLayoutHelper
 
         // 2. Start the tab closing animator with a listener to resize/move tabs after the closure.
         AnimatorListener listener =
-                new AnimatorListenerAdapter() {
+                new SingleUseAnimationListener() {
                     @Override
-                    public void onAnimationEnd(Animator animation) {
+                    public void onAnimationFinished() {
                         // Removes all dying tabs from TabModel.
                         finishAnimationsAndCloseDyingTabs(allowUndo);
                     }
@@ -3620,12 +3620,28 @@ public class StripLayoutHelper
         startAnimations(animationList, /* listener= */ null);
     }
 
+    // Nougat can dispatch the end callback of a nested AnimatorSet more than once,
+    // including while its first callback is still rebuilding the strip. These listeners
+    // belong to one animation only. Mark them finished before calling back into layout.
+    private abstract static class SingleUseAnimationListener extends AnimatorListenerAdapter {
+        private boolean mFinished;
+
+        @Override
+        public final void onAnimationEnd(Animator animation) {
+            if (mFinished) return;
+            mFinished = true;
+            onAnimationFinished();
+        }
+
+        public abstract void onAnimationFinished();
+    }
+
     private void setAndStartRunningAnimator(Animator animator) {
         mRunningAnimator = animator;
         mRunningAnimator.addListener(
-                new AnimatorListenerAdapter() {
+                new SingleUseAnimationListener() {
                     @Override
-                    public void onAnimationEnd(Animator animation) {
+                    public void onAnimationFinished() {
                         // Clear any persisting tab hover state after tab strip animations have
                         // ended. This is to prevent the hover state from sticking after an action
                         // on the strip, including and not limited to tab closure and tab
@@ -3681,9 +3697,9 @@ public class StripLayoutHelper
         // Queue the animations.
         queueAnimations(
                 animationList,
-                new AnimatorListenerAdapter() {
+                new SingleUseAnimationListener() {
                     @Override
-                    public void onAnimationEnd(Animator animation) {
+                    public void onAnimationFinished() {
                         rebuildStripTabs(/* deferAnimations= */ false);
                         clearStateOnCloseAnimationsEnd();
                     }
