@@ -1305,9 +1305,12 @@ component("base") {
 
     if (android_ndk_api_level >= 29) {
       deps += [ ":build_info_aidl_native" ]
+    }
+
+    # The browser references the handle types even when hardware buffers are
+    # unavailable at runtime. Only the AIDL backend requires API 29.
+    if (android_ndk_api_level >= 29 || !is_cronet_build) {
       sources += [
-        # Cronet uses lower NDK API level than is required for these files,
-        # but it doesn't need AHardwareBuffer anyway.
         "android/scoped_hardware_buffer_fence_sync.cc",
         "android/scoped_hardware_buffer_fence_sync.h",
         "android/scoped_hardware_buffer_handle.cc",

@@ -1,0 +1,12 @@
+base/BUILD.gn
+chrome/android/java/res_base/drawable/ic_launcher.xml
+chrome/android/java/res_base/drawable/ic_launcher_round.xml
+chrome/android/java/res_chromium_base/mipmap-hdpi/app_icon.png
+chrome/android/java/res_chromium_base/mipmap-mdpi/app_icon.png
+chrome/android/java/res_chromium_base/mipmap-xhdpi/app_icon.png
+chrome/android/java/res_chromium_base/mipmap-xxhdpi/app_icon.png
+chrome/android/java/res_chromium_base/mipmap-xxxhdpi/app_icon.png
+chrome/android/java/res_chromium_base/values/channel_constants.xml
+media/audio/BUILD.gn
+media/audio/android/audio_manager_android.cc
+media/gpu/BUILD.gn

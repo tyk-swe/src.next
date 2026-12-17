@@ -1,0 +1,25 @@
+# Standalone ChromePublic.apk for Android 7.0 and newer, including 32-bit-only
+# devices. The 32-bit ARM toolchain uses ARMv7-A with NEON.
+target_os = "android"
+target_cpu = "arm"
+arm_version = 7
+default_min_sdk_version = 24
+android_ndk_api_level = 24
+chrome_public_manifest_package = "com.kiwibrowser.browser.unofficial"
+use_unofficial_version_number = false
+
+# M145's Android implementation of the extensions system. The desktop-only
+# enable_extensions target depends on Views and cannot be used on Android.
+is_desktop_android = true
+
+is_debug = false
+is_java_debug = false
+is_component_build = false
+symbol_level = 0
+use_remoteexec = false
+android_static_analysis = "off"
+
+# Don't pull newer AR/VR runtimes into the Nougat APK.
+enable_arcore = false
+enable_cardboard = false
+enable_openxr = false
