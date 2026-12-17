@@ -26,14 +26,20 @@ ScopedHardwareBufferHandle::~ScopedHardwareBufferHandle() {
 // static
 ScopedHardwareBufferHandle ScopedHardwareBufferHandle::Adopt(
     AHardwareBuffer* buffer) {
-  return ScopedHardwareBufferHandle(buffer);
+  if (__builtin_available(android 26, *)) {
+    return ScopedHardwareBufferHandle(buffer);
+  }
+  return {};
 }
 
 // static
 ScopedHardwareBufferHandle ScopedHardwareBufferHandle::Create(
     AHardwareBuffer* buffer) {
-  AHardwareBuffer_acquire(buffer);
-  return ScopedHardwareBufferHandle(buffer);
+  if (__builtin_available(android 26, *)) {
+    AHardwareBuffer_acquire(buffer);
+    return ScopedHardwareBufferHandle(buffer);
+  }
+  return {};
 }
 
 ScopedHardwareBufferHandle& ScopedHardwareBufferHandle::operator=(
@@ -53,7 +59,9 @@ AHardwareBuffer* ScopedHardwareBufferHandle::get() const {
 
 void ScopedHardwareBufferHandle::reset() {
   if (buffer_) {
-    AHardwareBuffer_release(buffer_);
+    if (__builtin_available(android 26, *)) {
+      AHardwareBuffer_release(buffer_);
+    }
     buffer_ = nullptr;
   }
 }
@@ -66,14 +74,15 @@ AHardwareBuffer* ScopedHardwareBufferHandle::Take() {
 
 ScopedHardwareBufferHandle ScopedHardwareBufferHandle::Clone() const {
   DCHECK(buffer_);
-  AHardwareBuffer_acquire(buffer_);
-  return ScopedHardwareBufferHandle(buffer_);
+  return Create(buffer_);
 }
 
 AHardwareBuffer_Desc ScopedHardwareBufferHandle::Describe() const {
   DCHECK(buffer_);
   AHardwareBuffer_Desc desc = {};
-  AHardwareBuffer_describe(buffer_, &desc);
+  if (__builtin_available(android 26, *)) {
+    AHardwareBuffer_describe(buffer_, &desc);
+  }
   return desc;
 }
 
@@ -89,7 +98,12 @@ ScopedFD ScopedHardwareBufferHandle::SerializeAsFileDescriptor() const {
   // NOTE: SendHandleToUnixSocket does NOT acquire or retain a reference to the
   // buffer object. The caller is therefore responsible for ensuring that the
   // buffer remains alive through the lifetime of this file descriptor.
-  int result = AHardwareBuffer_sendHandleToUnixSocket(buffer_, writer.get());
+  int result;
+  if (__builtin_available(android 26, *)) {
+    result = AHardwareBuffer_sendHandleToUnixSocket(buffer_, writer.get());
+  } else {
+    return {};
+  }
   if (result < 0) {
     PLOG(ERROR) << "send";
     return ScopedFD();
@@ -106,7 +120,12 @@ ScopedHardwareBufferHandle::DeserializeFromFileDescriptor(ScopedFD fd) {
 
   // NOTE: Upon success, RecvHandleFromUnixSocket acquires a new reference to
   // the AHardwareBuffer.
-  int result = AHardwareBuffer_recvHandleFromUnixSocket(fd.get(), &buffer);
+  int result;
+  if (__builtin_available(android 26, *)) {
+    result = AHardwareBuffer_recvHandleFromUnixSocket(fd.get(), &buffer);
+  } else {
+    return {};
+  }
   if (result < 0) {
     PLOG(ERROR) << "recv";
     return ScopedHardwareBufferHandle();

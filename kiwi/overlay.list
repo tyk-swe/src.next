@@ -1,4 +1,5 @@
 base/BUILD.gn
+base/android/scoped_hardware_buffer_handle.cc
 chrome/android/java/res_base/drawable/ic_launcher.xml
 chrome/android/java/res_base/drawable/ic_launcher_round.xml
 chrome/android/java/res_chromium_base/mipmap-hdpi/app_icon.png
