@@ -88,6 +88,7 @@ chrome/browser/resources/extensions/manager.css
 chrome/browser/resources/extensions/manager.html.ts
 chrome/browser/resources/extensions/toolbar.css
 chrome/browser/resources/extensions/toolbar.html.ts
+chrome/browser/share/android/java/src/org/chromium/chrome/browser/share/share_sheet/ShareSheetBottomSheetContent.java
 chrome/browser/share/share_ranking.cc
 chrome/browser/share/share_ranking_unittest.cc
 chrome/browser/tabwindow/internal/android/java/src/org/chromium/chrome/browser/tabwindow/TabWindowManagerImpl.java
@@ -113,6 +114,9 @@ components/android_autofill/browser/java/src/org/chromium/components/autofill/Au
 components/browser_ui/http_auth/android/java/src/org/chromium/components/browser_ui/http_auth/LoginPrompt.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/NotificationWrapperStandardBuilder.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/channels/ChannelsInitializer.java
+components/browser_ui/share/android/BUILD.gn
+components/browser_ui/share/android/java/src/org/chromium/components/browser_ui/share/ShareImageDecoder.java
+components/browser_ui/share/android/java/src/org/chromium/components/browser_ui/share/ShareImageFileUtils.java
 components/browser_ui/styles/android/java/res_chromium/drawable-hdpi/fre_product_logo.png
 components/browser_ui/styles/android/java/res_chromium/drawable-mdpi/fre_product_logo.png
 components/browser_ui/styles/android/java/res_chromium/drawable-xhdpi/fre_product_logo.png

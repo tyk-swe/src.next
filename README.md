@@ -59,6 +59,7 @@ python3 kiwi/tests/run_egl_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_shared_memory_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_media_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_class_probe.py ../kiwi-build --serial emulator-5554
+python3 kiwi/tests/run_image_probe.py ../kiwi-build --serial emulator-5554
 ```
 
 ## What the checks cover
@@ -106,6 +107,9 @@ probe checks that a second descriptor can read a buffer and cannot map it
 for writing once the browser has marked it read-only. The class probe
 selects the manifest components and key UI classes from the R8 mapping and
 loads them in a 32-bit ART process without initializing the native engine.
+The image probe uses the share sheet's decoder on Android 7. It compares
+the original bitmap with a scaled preview and checks that invalid and missing
+streams yield an empty preview. It creates its own image in memory.
 Browser startup and navigation require separate tests of the complete APK.
 
 ## Source and attribution
