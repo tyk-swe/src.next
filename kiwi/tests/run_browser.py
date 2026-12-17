@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Open a loopback page in an installed Kiwi build and check its actual renderer."""
+
+import argparse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import secrets
+import subprocess
+import threading
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = 'com.kiwibrowser.browser.unofficial'
+CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
+
+
+def handler(prefix, reports, done):
+    pages = {
+        prefix: ('text/html; charset=utf-8', Path(__file__).with_name('browser.html').read_bytes()),
+        prefix + 'kiwi.svg': ('image/svg+xml', (ROOT / 'kiwi_logo_circle.svg').read_bytes()),
+        prefix + 'download.txt': ('text/plain; charset=utf-8', b'Kiwi download test\n'),
+    }
+
+    class BrowserTest(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path not in pages:
+                self.send_error(404)
+                return
+            mime, data = pages[self.path]
+            self.send_response(200)
+            self.send_header('Content-Type', mime)
+            self.send_header('Content-Length', str(len(data)))
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_POST(self):
+            if self.path != prefix + 'report':
+                self.send_error(404)
+                return
+            try:
+                length = int(self.headers['Content-Length'])
+                if not 0 < length < 4096:
+                    raise ValueError()
+                data = json.loads(self.rfile.read(length))
+                if set(data['checks']) != CHECKS or not isinstance(data['userAgent'], str):
+                    raise ValueError()
+            except (ValueError, TypeError, KeyError):
+                self.send_error(400)
+                return
+            reports.append(data)
+            self.send_response(204)
+            self.end_headers()
+            done.set()
+
+    return BrowserTest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('work', type=Path, help='Build directory containing src/')
+    parser.add_argument('--serial', required=True)
+    parser.add_argument('--timeout', type=int, default=300)
+    parser.add_argument('--screenshot', type=Path)
+    args = parser.parse_args()
+    tools = args.work.resolve() / 'src/third_party/android_sdk/public/platform-tools'
+    adb = [tools / 'adb', '-s', args.serial]
+    reports = []
+    done = threading.Event()
+    prefix = '/' + secrets.token_hex(12) + '/'
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler(prefix, reports, done)) as server:
+        port = server.server_port
+        endpoint = f'tcp:{port}'
+        url = f'http://127.0.0.1:{port}{prefix}'
+        subprocess.run([*adb, 'reverse', '--no-rebind', endpoint, endpoint], check=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            subprocess.run([*adb, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
+                            '-d', url, '-p', PACKAGE], check=True)
+            if not done.wait(args.timeout):
+                raise SystemExit('Timed out before Kiwi reported the page checks')
+            print(json.dumps(reports[0], indent=2))
+            if args.screenshot:
+                image = subprocess.check_output([*adb, 'exec-out', 'screencap', '-p'])
+                if not image.startswith(b'\x89PNG'):
+                    raise SystemExit('Could not capture the device screen')
+                args.screenshot.write_bytes(image)
+            if not all(value is True for value in reports[0]['checks'].values()):
+                raise SystemExit('Browser check failed')
+        finally:
+            server.shutdown()
+            subprocess.run([*adb, 'reverse', '--remove', endpoint], check=False)
+
+
+if __name__ == '__main__':
+    main()

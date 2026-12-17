@@ -76,3 +76,15 @@ Browser startup and navigation require separate tests of the complete APK.
 The API 24 profile uses OpenSL ES and omits the Android 10 NDK hardware video
 encoder. Features that need newer system APIs, such as notification channels
 and system autofill, are gated by OS version.
+
+## Browser smoke test
+
+After installing the complete APK and finishing first-run setup, connect
+a test device with ADB. The command below serves a temporary test page on
+loopback and opens it specifically in this fork. It checks Chromium 145,
+JavaScript, CSS layout, Canvas pixel readback, and a local fetch. The server
+stops and removes its ADB reverse mapping after the run.
+
+```sh
+python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --screenshot /tmp/kiwi.png
+```
