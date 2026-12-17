@@ -155,8 +155,6 @@ component("gpu") {
       "android/media_codec_video_decoder.h",
       "android/ndk_media_codec_wrapper.cc",
       "android/ndk_media_codec_wrapper.h",
-      "android/ndk_video_encode_accelerator.cc",
-      "android/ndk_video_encode_accelerator.h",
       "android/pooled_shared_image_video_provider.cc",
       "android/pooled_shared_image_video_provider.h",
       "android/promotion_hint_aggregator.h",
@@ -178,6 +176,14 @@ component("gpu") {
       sources += [
         "android/ndk_audio_encoder.cc",
         "android/ndk_audio_encoder.h",
+      ]
+    }
+    # NdkVideoEncodeAccelerator requires API 29. Other codecs, including
+    # software encoders and the Java MediaCodec decoder, are independent.
+    if (android_ndk_api_level >= 29) {
+      sources += [
+        "android/ndk_video_encode_accelerator.cc",
+        "android/ndk_video_encode_accelerator.h",
       ]
     }
     libs += [ "mediandk" ]

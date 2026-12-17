@@ -17,6 +17,7 @@ is_java_debug = false
 is_component_build = false
 symbol_level = 0
 use_remoteexec = false
+use_siso = false
 android_static_analysis = "off"
 
 # Don't pull newer AR/VR runtimes into the Nougat APK.

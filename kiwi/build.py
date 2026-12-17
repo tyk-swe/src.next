@@ -178,7 +178,7 @@ def main():
         shutil.copyfile(PROFILE, profile)
     run(src, 'gn', 'gen', '--fail-on-unused-args', 'out/Kiwi')
     if not args.gen_only:
-        run(src, 'autoninja', '-C', 'out/Kiwi', '-j', str(args.jobs),
+        run(src, src / 'third_party/ninja/ninja', '-C', 'out/Kiwi', '-j', str(args.jobs),
             'chrome_public_apk')
         print(out / 'apks/ChromePublic.apk')
 

@@ -34,6 +34,8 @@ media/audio/android/audio_manager_android.cc
 media/base/android/java/src/org/chromium/media/MediaCodecUtil.java
 media/capture/video/android/video_capture_device_android.cc
 media/gpu/BUILD.gn
+media/gpu/gpu_video_encode_accelerator_factory.cc
+media/mojo/services/mojo_video_encode_accelerator_provider.cc
 net/dns/platform_dns_query_executor_android.cc
 third_party/libsync/README.chromium
 third_party/libsync/src/include/ndk/sync.h
