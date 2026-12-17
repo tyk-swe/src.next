@@ -51,6 +51,31 @@
     check('Local network', await response.text() === 'Kiwi download test\n');
   } catch (e) { check('Local network', false); }
   const root = document.documentElement;
+  if (root.hasAttribute('data-verify-navigation')) {
+    const url = location.href;
+    const path = location.pathname;
+    check('Navigation', document.referrer === url + 'start');
+    try {
+      const stored = sessionStorage.getItem(path) === 'tab' &&
+                     localStorage.getItem(path) === 'origin';
+      sessionStorage.removeItem(path);
+      localStorage.removeItem(path);
+      check('Web storage', stored);
+    } catch (e) { check('Web storage', false); }
+    try {
+      history.pushState({test: true}, '', '#next');
+      const moved = location.hash === '#next' && history.state.test;
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(reject, 30000);
+        addEventListener('popstate', () => {
+          clearTimeout(timer);
+          resolve();
+        }, {once: true});
+        history.back();
+      });
+      check('History', moved && location.href === url && history.state === null);
+    } catch (e) { check('History', false); }
+  }
   if (root.hasAttribute('data-verify-media')) {
     const video = document.createElement('video');
     video.muted = true;

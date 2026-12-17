@@ -94,6 +94,10 @@ stops and removes its ADB reverse mapping after the run.
 python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --screenshot /tmp/kiwi.png
 ```
 
+Pass `--navigation` to navigate between two pages, read the values written
+to session and local storage on the first page, and exercise the browser
+history using a same-document back navigation.
+
 Pass `--media` to also play a one-second H.264 clip and decode an AAC tone.
 The checks read the video dimensions, a decoded pixel, and the audio samples.
 The [fixture generator](kiwi/tests/media/generate.sh) uses FFmpeg. The generated
