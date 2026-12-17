@@ -1,21 +1,72 @@
-# ![Logo](chrome/app/theme/chromium/product_logo_64.png) Chromium
+# Kiwi Browser for Android 7 · unofficial Chromium 145 port
 
-Chromium is an open-source browser project that aims to build a safer, faster,
-and more stable way for all users to experience the web.
+This branch builds the standalone browser for **32-bit ARMv7-A with NEON**.
+It pins Chromium **145.0.7632.161** and targets Android 7.0 (API 24) or newer.
+The application ID is `com.kiwibrowser.browser.unofficial`, so installing a test
+build leaves the original Kiwi installation and its browsing data separate.
 
-The project's web site is https://www.chromium.org.
+This is a development branch. An APK that installs still needs device tests
+for cold start, page rendering, navigation, and extension management. It is
+not an official Kiwi release and does not receive upstream browser updates.
 
-To check out the source code locally, don't use `git clone`! Instead,
-follow [the instructions on how to get the code](docs/get_the_code.md).
+## Build
 
-Documentation in the source is rooted in [docs/README.md](docs/README.md).
+Use Linux x86-64 with Git, Python 3, and the
+[Chromium Android build prerequisites](https://chromium.googlesource.com/chromium/src/+/1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8/docs/android_build_instructions.md).
+Allow at least 100 GB of free space. The ARMv7 build runs 32-bit V8 generators on
+the host. On Ubuntu, make sure `gperf`, `libc6-i386`, and `lib32gcc-s1` are installed.
 
-Learn how to [Get Around the Chromium Source Code Directory
-Structure](https://www.chromium.org/developers/how-tos/getting-around-the-chrome-source-code).
+Run from this repository. Choose a dedicated build directory outside it.
 
-For historical reasons, there are some small top level directories. Now the
-guidance is that new top level directories are for product (e.g. Chrome,
-Android WebView, Ash). Even if these products have multiple executables, the
-code should be in subdirectories of the product.
+```sh
+python3 kiwi/build.py ../kiwi-build -j 16
+```
 
-If you found a bug, please file it at https://crbug.com/new.
+The APK is written to
+`../kiwi-build/src/out/Kiwi/apks/ChromePublic.apk`. Chromium's public debug
+keystore is the default for local builds. Do not use that key for distribution.
+
+The repository contains a selection of upstream files. The script fetches the
+full source and dependencies, checks revisions, applies only the files named
+in [kiwi/overlay.list](kiwi/overlay.list), and builds with the
+[Android profile](.build/production_build_reference/args.gn). Re-running it
+preserves completed work. It refuses to overwrite local edits to managed files.
+
+```sh
+# Reuse a fully fetched build directory after making changes.
+python3 kiwi/build.py ../kiwi-build --offline -j 16
+
+# Run the host tests and the Java API probe on an API 24 ARMv7 test device.
+python3 -m unittest discover -s kiwi/tests
+python3 kiwi/tests/run_api_probe.py ../kiwi-build --serial emulator-5554
+```
+
+## What the checks cover
+
+The build runs `kiwi/verify_apk.py` after signing. It checks the package and
+version, launcher, SDK levels, signature, ZIP alignment, DEX headers, Java
+backport, and 32-bit ARM shared objects. It checks native dependencies against
+the Android 7 system libraries. Run it separately with the command below.
+
+```sh
+python3 kiwi/verify_apk.py ../kiwi-build
+```
+
+The API probe runs the same R8 and L8 steps on a small Java program and executes
+it with Android's runtime. It tests time calculations and file I/O. Browser
+startup and navigation require separate tests of the complete APK.
+
+## Source and attribution
+
+* The [Chromium release](https://chromium.googlesource.com/chromium/src/+/1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8/)
+  supplies the engine and Android extension implementation.
+* [Kiwi Browser](https://github.com/kiwibrowser/src.next/tree/7be7edd1)
+  supplies the launcher artwork and the original Android UI behavior used for
+  this port. See [LICENSE.kiwi](LICENSE.kiwi) and [Chromium's license](LICENSE).
+* The [Android Java backport](third_party/kiwi_desugar/README.chromium)
+  supplies time and file APIs absent from Nougat. Its configuration and
+  runtime are pinned together.
+
+The API 24 profile uses OpenSL ES and omits the Android 10 NDK hardware video
+encoder. Features that need newer system APIs, such as notification channels
+and system autofill, are gated by OS version.

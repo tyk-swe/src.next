@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Check a standalone Kiwi APK with Chromium's Android and LLVM tools."""
+
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = 'com.kiwibrowser.browser.unofficial'
+ABI = 'armeabi-v7a'
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def check_manifest(badging):
+    version = '.'.join(line.split('=')[1] for line in
+                       (ROOT / 'chrome/VERSION').read_text().splitlines())
+    package = next((line for line in badging.splitlines()
+                    if line.startswith('package: ')), '')
+    require(f"name='{PACKAGE}'" in package, f'Unexpected package: {package}')
+    require(f"versionName='{version}'" in package, f'Unexpected version: {package}')
+    require(re.search(r"^sdkVersion:'24'$", badging, re.M), 'Expected minSdkVersion 24')
+    require(re.search(r"^targetSdkVersion:'36'$", badging, re.M), 'Expected targetSdkVersion 36')
+    require(re.search(r"^launchable-activity: name='[^']+'", badging, re.M),
+            'Missing launcher activity')
+    require(re.search(r"^application-label:'Kiwi Browser \(unofficial\)'", badging, re.M),
+            'Missing Kiwi application label')
+    return version
+
+
+def check_elf(path, readelf, libraries):
+    with path.open('rb') as binary:
+        header = binary.read(52)
+    require(len(header) == 52 and header[:6] == b'\x7fELF\x01\x01',
+            f'{path.name} must be a 32-bit little-endian ELF')
+    require(struct.unpack_from('<H', header, 18)[0] == 40,
+            f'{path.name} must be ARM')
+    dynamic = subprocess.check_output([readelf, '-d', path], text=True)
+    required = set(re.findall(r'\(NEEDED\).*?\[(.*?)\]', dynamic))
+    require(required <= libraries,
+            f'{path.name} needs unavailable libraries: {sorted(required - libraries)}')
+    require(not re.search(r'\((ANDROID_)?RELR(SZ|ENT)?\)', dynamic),
+            f'{path.name} uses RELR relocations unsupported by Android 7')
+
+
+def check_contents(apk, third):
+    ndk = (third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64'
+           '/sysroot/usr/lib/arm-linux-androideabi/24')
+    # libc++.so in the NDK sysroot is a linker script, not a system library.
+    system = {p.name for p in ndk.glob('*.so')} - {'libc++.so'}
+    require('libc.so' in system, 'Missing API 24 ARM sysroot')
+    readelf = third / 'llvm-build/Release+Asserts/bin/llvm-readelf'
+    runtime = (third / 'kiwi_desugar/library.dex').read_bytes()
+    with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as tmp:
+        files = z.namelist()
+        require(len(files) == len(set(files)), 'APK has duplicate ZIP entries')
+        libs = [n for n in files if n.startswith('lib/') and n.endswith('.so')]
+        require(f'lib/{ABI}/libchrome.so' in libs, 'Missing 32-bit browser library')
+        require(all(n.startswith(f'lib/{ABI}/') for n in libs), 'Unexpected ABI in APK')
+        available = system | {Path(n).name for n in libs}
+        for name in libs:
+            dest = Path(tmp) / Path(name).name
+            with z.open(name) as source, dest.open('wb') as output:
+                shutil.copyfileobj(source, output)
+            check_elf(dest, readelf, available)
+
+        dex = {n for n in files if re.fullmatch(r'classes\d*\.dex', n)}
+        expected = {'classes.dex'} | {f'classes{i}.dex' for i in range(2, len(dex) + 1)}
+        require(dex == expected, 'Missing or nonconsecutive DEX files')
+        found_runtime = False
+        for name in dex:
+            data = z.read(name)
+            require(data[:8] in (b'dex\n035\0', b'dex\n037\0'),
+                    f'{name} targets a newer Android runtime')
+            found_runtime |= data == runtime
+        require(found_runtime, 'Missing matching Android 7 Java backport')
+        return len(libs), len(dex)
+
+
+def verify(work, apk):
+    third = work / 'src/third_party'
+    tools = third / 'android_sdk/public/build-tools/36.0.0'
+    env = dict(os.environ, JAVA_HOME=str(third / 'jdk/current'))
+    badging = subprocess.check_output([tools / 'aapt2', 'dump', 'badging', apk], text=True)
+    version = check_manifest(badging)
+    subprocess.run([tools / 'apksigner', 'verify', '--verbose', '--print-certs',
+                    '--min-sdk-version', '24', apk], env=env, check=True)
+    subprocess.run([tools / 'zipalign', '-c', '4', apk], check=True)
+    libs, dex = check_contents(apk, third)
+    checksum = hashlib.sha256()
+    with apk.open('rb') as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b''):
+            checksum.update(chunk)
+    digest = checksum.hexdigest()
+    print(f'Kiwi {version} · Android API 24 · {ABI} · {libs} libraries · {dex} DEX files')
+    print(f'{digest}  {apk.name}')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('work', type=Path, help='Build directory containing src/')
+    parser.add_argument('--apk', type=Path, help='Alternate signed APK to verify')
+    options = parser.parse_args()
+    work = options.work.expanduser().resolve()
+    verify(work, options.apk or work / 'src/out/Kiwi/apks/ChromePublic.apk')

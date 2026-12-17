@@ -10,9 +10,10 @@ import shutil
 import subprocess
 
 if __package__:
-    from . import desugar
+    from . import desugar, verify_apk
 else:
     import desugar
+    import verify_apk
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / '.build/production_build_reference/args.gn'
@@ -186,7 +187,9 @@ def main():
     if not args.gen_only:
         run(src, src / 'third_party/ninja/ninja', '-C', 'out/Kiwi', '-j', str(args.jobs),
             'chrome_public_apk')
-        print(out / 'apks/ChromePublic.apk')
+        apk = out / 'apks/ChromePublic.apk'
+        verify_apk.verify(work, apk)
+        print(apk)
 
 
 if __name__ == '__main__':
