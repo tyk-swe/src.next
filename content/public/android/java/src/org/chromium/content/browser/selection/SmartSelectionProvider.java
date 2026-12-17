@@ -101,6 +101,7 @@ public class SmartSelectionProvider {
     }
 
     public void setTextClassifier(TextClassifier textClassifier) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         assumeNonNull(mWindowAndroid);
         mTextClassifier = textClassifier;
 
@@ -115,6 +116,7 @@ public class SmartSelectionProvider {
     // TODO(wnwen): Remove this suppression once the constant is added to lint.
     @SuppressLint("WrongConstant")
     public @Nullable TextClassifier getTextClassifier() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null;
         if (mTextClassifier != null) return mTextClassifier;
 
         if (mWindowAndroid == null) {
@@ -152,6 +154,12 @@ public class SmartSelectionProvider {
 
     private void sendSmartSelectionRequest(
             @RequestType int requestType, CharSequence text, int start, int end) {
+        // Text classification requires O and the action list requires P.
+        // Use the regular selection menu and preserve surrounding-text callbacks.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            mHandler.post(mFailureResponseRunnable);
+            return;
+        }
         TextClassifier classifier = getTextClassificationSession();
         if (classifier == null || classifier == TextClassifier.NO_OP) {
             mHandler.post(mFailureResponseRunnable);

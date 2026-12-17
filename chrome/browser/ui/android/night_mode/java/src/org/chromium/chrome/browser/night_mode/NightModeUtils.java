@@ -12,6 +12,7 @@ import android.content.res.Configuration;
 import android.view.ContextThemeWrapper;
 
 import androidx.annotation.StyleRes;
+import androidx.core.content.res.ResourcesCompat;
 
 import org.chromium.base.ResettersForTesting;
 import org.chromium.build.annotations.NullMarked;
@@ -52,7 +53,7 @@ public class NightModeUtils {
 
         // Rebase the theme against the new configuration, so the attributes get resolved to the
         // correct colors based on the night mode setting. See https://crbug.com/1280540.
-        activity.getTheme().rebase();
+        ResourcesCompat.ThemeCompat.rebase(activity.getTheme());
     }
 
     /**

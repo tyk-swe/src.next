@@ -580,7 +580,7 @@ public class SettingsActivity extends ChromeBaseAppCompatActivity
             // Resend the intent without the flag to start a new activity. Bouncing activities has
             // some cost in terms of time to launch the final activity, but this is fairly a rare
             // flow anyway.
-            intent.removeFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            intent.setFlags(intent.getFlags() & ~Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
             return;
         }

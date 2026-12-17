@@ -11,9 +11,9 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.os.Build;
 import android.transition.ChangeBounds;
 import android.transition.Transition;
-import android.transition.TransitionListenerAdapter;
 import android.transition.TransitionManager;
 import android.view.ActionMode;
 import android.view.View;
@@ -876,7 +876,16 @@ public class LocationBarCoordinator
         if (state == FuseboxState.COMPACT) {
             mLocationBarEmbedder.setRequestFixedHeight(true);
             changeBounds.addListener(
-                    new TransitionListenerAdapter() {
+                    new Transition.TransitionListener() {
+                        @Override
+                        public void onTransitionStart(Transition transition) {}
+
+                        @Override
+                        public void onTransitionPause(Transition transition) {}
+
+                        @Override
+                        public void onTransitionResume(Transition transition) {}
+
                         @Override
                         public void onTransitionCancel(Transition transition) {
                             onTransitionEnd(transition);
@@ -1095,7 +1104,9 @@ public class LocationBarCoordinator
                                 (int) readableZoomLevel,
                                 (int) readableZoomLevel);
         mZoomButton.setContentDescription(zoomString);
-        mZoomButton.setTooltipText(zoomString);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            mZoomButton.setTooltipText(zoomString);
+        }
         mLocationBarMediator.onZoomLevelChanged();
     }
 
