@@ -35,6 +35,7 @@ import org.chromium.chrome.browser.app.appmenu.AppMenuPropertiesDelegateImpl;
 import org.chromium.chrome.browser.app.creator.CreatorActivity;
 import org.chromium.chrome.browser.bookmarks.BookmarkModel;
 import org.chromium.chrome.browser.device.DeviceConditions;
+import org.chromium.chrome.browser.devtools.DevToolsWindowAndroid;
 import org.chromium.chrome.browser.enterprise.util.ManagedBrowserUtils;
 import org.chromium.chrome.browser.feed.FeedFeatures;
 import org.chromium.chrome.browser.feed.webfeed.WebFeedFaviconFetcher;
@@ -301,6 +302,8 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                 modelList.add(buildExtensionsParentItem());
             } else {
                 modelList.add(buildExtensionsItem());
+                // Phones without app-menu submenus still need a path to the store.
+                modelList.add(buildChromeWebstoreItem());
             }
         }
 
@@ -349,6 +352,20 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
         // Translate
         if (shouldShowTranslateMenuItem(currentTab)) {
             modelList.add(buildTranslateMenuItem(currentTab, shouldShowIconBeforeItem()));
+        }
+
+        // Kiwi exposes the same policy-checked DevTools action to touch and keyboard users.
+        if (currentTab != null
+                && shouldShowWebContentsDependentMenuItem(currentTab)
+                && DevToolsWindowAndroid.isDevToolsAllowedFor(
+                        currentTab.getProfile(), currentTab.getWebContents())) {
+            modelList.add(
+                    new MVCListAdapter.ListItem(
+                            AppMenuHandler.AppMenuItemType.STANDARD,
+                            buildModelForStandardMenuItem(
+                                    R.id.dev_tools,
+                                    R.string.keyboard_shortcut_developer_tools,
+                                    Resources.ID_NULL)));
         }
 
         // Readaloud

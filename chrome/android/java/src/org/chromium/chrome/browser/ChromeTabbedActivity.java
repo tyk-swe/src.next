@@ -3848,28 +3848,17 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                 NewTabPageUma.recordAction(NewTabPageUma.ACTION_OPENED_RECENT_TABS_MANAGER);
             }
             RecordUserAction.record("MobileMenuRecentTabs");
-        } else if (id == R.id.extensions_menu_id) {
-            LoadUrlParams params =
-                    new LoadUrlParams(
-                            UrlConstants.CHROME_EXTENSIONS_URL, PageTransition.AUTO_TOPLEVEL);
-            if (currentTab == null) {
-                getTabCreator(getCurrentTabModel().isIncognito())
-                        .createNewTab(params, TabLaunchType.FROM_CHROME_UI, /* parent= */ null);
-            } else {
-                currentTab.loadUrl(params);
-            }
-            RecordUserAction.record("MobileMenuExtensions");
-        } else if (id == R.id.extensions_webstore_menu_id) {
-            LoadUrlParams params =
-                    new LoadUrlParams(
-                            UrlConstants.CHROME_WEBSTORE_URL, PageTransition.AUTO_TOPLEVEL);
-            if (currentTab == null) {
-                getTabCreator(getCurrentTabModel().isIncognito())
-                        .createNewTab(params, TabLaunchType.FROM_CHROME_UI, /* parent= */ null);
-            } else {
-                currentTab.loadUrl(params);
-            }
-            RecordUserAction.record("MobileMenuChromeWebstore");
+        } else if (id == R.id.extensions_menu_id || id == R.id.extensions_webstore_menu_id) {
+            // Keep the current page open as Kiwi does when managing extensions.
+            boolean manage = id == R.id.extensions_menu_id;
+            String url =
+                    manage ? UrlConstants.CHROME_EXTENSIONS_URL : UrlConstants.CHROME_WEBSTORE_URL;
+            getTabCreator(getCurrentTabModel().isIncognito())
+                    .createNewTab(
+                            new LoadUrlParams(url, PageTransition.AUTO_TOPLEVEL),
+                            TabLaunchType.FROM_CHROME_UI,
+                            currentTab);
+            RecordUserAction.record(manage ? "MobileMenuExtensions" : "MobileMenuChromeWebstore");
         } else if (id == R.id.close_tab) {
             // TODO(crbug.com/375468032): use triggeringMotion to decide
             // TabClosureParams.allowUndo.
