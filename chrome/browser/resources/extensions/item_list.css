@@ -100,3 +100,14 @@ managed-footnote {
    * is clickable. */
   z-index: 1;
 }
+
+@media (max-width: 600px) {
+  #content-wrapper {
+    min-width: 0;
+    padding: 12px 10px 48px;
+  }
+
+  .items-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

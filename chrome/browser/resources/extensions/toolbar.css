@@ -79,3 +79,67 @@ cr-toolbar {
   --cr-toolbar-field-width: 100%;
   --cr-toolbar-header-white-space: nowrap;
 }
+
+@media (max-width: 600px) {
+  cr-toolbar {
+    font-size: 12px;
+  }
+
+  .more-actions span {
+    margin-inline-end: 8px;
+    max-width: 80px;
+    overflow-wrap: anywhere;
+    text-align: end;
+    white-space: normal;
+  }
+
+  #devDrawer {
+    height: auto;
+    max-height: 0;
+    transition: max-height var(--drawer-transition);
+  }
+
+  #devDrawer[expanded] {
+    height: auto;
+    max-height: 40vh;
+  }
+
+  #buttonStrip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 0;
+    padding: 8px;
+    position: static;
+    width: auto;
+  }
+
+  #buttonStrip cr-button {
+    margin: 0;
+    min-height: 40px;
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Keep long translations clear of the title and search button. */
+  cr-toolbar {
+    margin-bottom: 44px;
+    position: relative;
+  }
+
+  .more-actions {
+    height: 44px;
+    inset-inline: 16px;
+    position: absolute;
+    top: 100%;
+  }
+
+  .more-actions span {
+    font-size: 14px;
+    margin-inline-end: auto;
+    max-width: none;
+    text-align: start;
+  }
+}
