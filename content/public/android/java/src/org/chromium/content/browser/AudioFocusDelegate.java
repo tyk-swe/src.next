@@ -8,6 +8,7 @@ import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Handler;
 
 import org.jni_zero.CalledByNative;
@@ -81,7 +82,9 @@ public class AudioFocusDelegate implements AudioManager.OnAudioFocusChangeListen
                 (AudioManager)
                         ContextUtils.getApplicationContext()
                                 .getSystemService(Context.AUDIO_SERVICE);
-        if (mFocusRequest != null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            am.abandonAudioFocus(this);
+        } else if (mFocusRequest != null) {
             am.abandonAudioFocusRequest(mFocusRequest);
             mFocusRequest = null;
         }
@@ -99,20 +102,24 @@ public class AudioFocusDelegate implements AudioManager.OnAudioFocusChangeListen
                                 .getSystemService(Context.AUDIO_SERVICE);
 
         int result;
-        AudioAttributes playbackAttributes =
-                new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN)
-                        .build();
-        mFocusRequest =
-                new AudioFocusRequest.Builder(mFocusType)
-                        .setAudioAttributes(playbackAttributes)
-                        .setAcceptsDelayedFocusGain(false)
-                        .setWillPauseWhenDucked(false)
-                        .setOnAudioFocusChangeListener(this, mHandler)
-                        .build();
         try {
-            result = am.requestAudioFocus(mFocusRequest);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                result = am.requestAudioFocus(this, AudioManager.STREAM_MUSIC, mFocusType);
+            } else {
+                AudioAttributes playbackAttributes =
+                        new AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_UNKNOWN)
+                                .build();
+                mFocusRequest =
+                        new AudioFocusRequest.Builder(mFocusType)
+                                .setAudioAttributes(playbackAttributes)
+                                .setAcceptsDelayedFocusGain(false)
+                                .setWillPauseWhenDucked(false)
+                                .setOnAudioFocusChangeListener(this, mHandler)
+                                .build();
+                result = am.requestAudioFocus(mFocusRequest);
+            }
         } catch (SecurityException e) {
             // If we get a SecurityException, the platform has a bug and requestAudioFocus is broken
             // (at least under our current running conditions). Pretend that everything worked,

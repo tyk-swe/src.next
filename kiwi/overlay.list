@@ -23,9 +23,11 @@ chrome/browser/content_settings/request_desktop_site_web_contents_observer_andro
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/channels/ChannelsUpdater.java
 chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome/browser/desktop_site/DesktopSiteUtils.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
+chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/NotificationWrapperStandardBuilder.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/channels/ChannelsInitializer.java
 components/location/android/java/src/org/chromium/components/location/LocationUtils.java
+content/public/android/java/src/org/chromium/content/browser/AudioFocusDelegate.java
 content/public/android/java/src/org/chromium/content/browser/accessibility/WebContentsAccessibilityImpl.java
 content/public/android/java/src/org/chromium/content/browser/input/ImeAdapterImpl.java
 content/public/android/java/src/org/chromium/content/browser/input/ImeUtils.java
@@ -49,6 +51,7 @@ third_party/crashpad/crashpad/snapshot/linux/system_snapshot_linux.cc
 third_party/libsync/README.chromium
 third_party/libsync/src/include/ndk/sync.h
 ui/accessibility/android/java/src/org/chromium/ui/accessibility/AccessibilityState.java
+ui/android/java/src/org/chromium/ui/base/ClipboardImpl.java
 ui/android/java/src/org/chromium/ui/base/EventForwarder.java
 ui/android/java/src/org/chromium/ui/base/ViewAndroidDelegate.java
 ui/android/java/src/org/chromium/ui/base/WindowAndroid.java

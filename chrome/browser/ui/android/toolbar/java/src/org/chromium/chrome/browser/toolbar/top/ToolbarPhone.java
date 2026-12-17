@@ -32,7 +32,6 @@ import android.transition.Fade;
 import android.transition.Slide;
 import android.transition.Transition;
 import android.transition.Transition.TransitionListener;
-import android.transition.TransitionListenerAdapter;
 import android.transition.TransitionManager;
 import android.transition.TransitionSet;
 import android.transition.TransitionValues;
@@ -2653,22 +2652,25 @@ public class ToolbarPhone extends ToolbarLayout
         if (embeddedTransition != null) transition.addTransition(embeddedTransition);
 
         transition.addListener(
-                new TransitionListenerAdapter() {
+                new Transition.TransitionListener() {
+                    @Override
+                    public void onTransitionPause(Transition transition) {}
+
+                    @Override
+                    public void onTransitionResume(Transition transition) {}
+
                     @Override
                     public void onTransitionStart(Transition transition) {
-                        super.onTransitionStart(transition);
                         onFocusTransitionStart();
                     }
 
                     @Override
                     public void onTransitionCancel(Transition transition) {
-                        super.onTransitionCancel(transition);
                         mUrlFocusChangeInProgress = false;
                     }
 
                     @Override
                     public void onTransitionEnd(Transition transition) {
-                        super.onTransitionEnd(transition);
                         onFocusTransitionEnd();
                     }
                 });
