@@ -25,9 +25,13 @@ chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupC
 chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java
 chrome/android/java/src/org/chromium/chrome/browser/compositor/bottombar/contextualsearch/NoSystemGestureFrameLayout.java
+chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelper.java
+chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelperManager.java
 chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
 chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/ImmersiveModeController.java
+chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/minimizedcustomtab/MinimizedFeatureUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/dragdrop/DragAndDropLauncherActivity.java
+chrome/android/java/src/org/chromium/chrome/browser/media/FullscreenVideoPictureInPictureController.java
 chrome/android/java/src/org/chromium/chrome/browser/metrics/UmaUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationPlatformBridge.java
 chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationServiceImpl.java
