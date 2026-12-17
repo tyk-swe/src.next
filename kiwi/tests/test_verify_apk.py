@@ -52,3 +52,17 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
                         xml.replace('LAUNCHER', 'DEFAULT')):
             with self.assertRaisesRegex(ValueError, 'Missing launcher'):
                 verify_apk.check_manifest(badging, invalid)
+
+    def test_optional_and_versioned_symbols(self):
+        from unittest.mock import patch
+        listing = """Symbol table '.dynsym' contains 4 entries:
+   Num:    Value  Size Type    Bind   Vis      Ndx Name
+     0: 00000000     0 NOTYPE  LOCAL  DEFAULT  UND
+     1: 00000000     0 FUNC    GLOBAL DEFAULT  UND read@LIBC
+     2: 00000000     0 NOTYPE  WEAK   DEFAULT  UND AHardwareBuffer_acquire
+     3: 00002310    32 FUNC    GLOBAL DEFAULT   10 write@@LIBC
+"""
+        with patch('subprocess.check_output', return_value=listing):
+            exports, imports = verify_apk.dynamic_symbols('readelf', ['libexample.so'])
+        self.assertEqual(exports, {'write'})
+        self.assertEqual(imports, {'read'})

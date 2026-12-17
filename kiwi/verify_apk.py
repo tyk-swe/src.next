@@ -79,6 +79,22 @@ def check_elf(path, readelf, libraries):
             f'{path.name} uses RELR relocations unsupported by Android 7')
 
 
+def dynamic_symbols(readelf, files):
+    """Return exported symbols and mandatory imports. Weak imports are optional."""
+    output = subprocess.check_output([readelf, '--dyn-symbols', '-W', *files], text=True)
+    defined, required = set(), set()
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) < 8 or fields[4] not in ('GLOBAL', 'WEAK'):
+            continue
+        name = fields[7].split('@')[0]
+        if fields[6] != 'UND':
+            defined.add(name)
+        elif fields[4] == 'GLOBAL':
+            required.add(name)
+    return defined, required
+
+
 def check_contents(apk, third):
     ndk = (third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64'
            '/sysroot/usr/lib/arm-linux-androideabi/24')
@@ -94,11 +110,18 @@ def check_contents(apk, third):
         require(f'lib/{ABI}/libchrome.so' in libs, 'Missing 32-bit browser library')
         require(all(n.startswith(f'lib/{ABI}/') for n in libs), 'Unexpected ABI in APK')
         available = system | {Path(n).name for n in libs}
+        exported, _ = dynamic_symbols(readelf, [ndk / n for n in sorted(system)])
+        imports = {}
         for name in libs:
             dest = Path(tmp) / Path(name).name
             with z.open(name) as source, dest.open('wb') as output:
                 shutil.copyfileobj(source, output)
             check_elf(dest, readelf, available)
+            symbols, imports[name] = dynamic_symbols(readelf, [dest])
+            exported.update(symbols)
+        for name, required in imports.items():
+            missing = sorted(required - exported)
+            require(not missing, f'{name} requires unavailable symbols: {missing}')
 
         dex = {n for n in files if re.fullmatch(r'classes\d*\.dex', n)}
         expected = {'classes.dex'} | {f'classes{i}.dex' for i in range(2, len(dex) + 1)}

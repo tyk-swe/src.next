@@ -349,8 +349,9 @@ def _OptimizeWithR8(options, config_paths, libraries, dynamic_config_data):
                                                      tmp_output)
     base_context = split_contexts_by_name['base']
 
-    # R8 OOMs with xmx=3G.
-    cmd = build_utils.JavaCmd(xmx='4G') + [
+    # Leave room for whole-program library desugaring on Nougat.
+    heap_size = '8G' if options.kiwi_desugar_config else '4G'
+    cmd = build_utils.JavaCmd(xmx=heap_size) + [
         # Allows -whyareyounotinlining, which we don't have by default, but
         # which is useful for one-off queries.
         '-Dcom.android.tools.r8.experimental.enablewhyareyounotinlining=1',
