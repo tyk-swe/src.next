@@ -163,6 +163,7 @@ class UrlBarViewBinder {
     }
 
     private static void updateCursorAndSelectHandleColor(UrlBar view, boolean useIncognitoColors) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
         // These get* methods may fail on some devices, so we're calling all of them before
         // applying tint to any of the drawables. See https://crbug.com/1263630.
         final Drawable textCursor = assumeNonNull(view.getTextCursorDrawable());

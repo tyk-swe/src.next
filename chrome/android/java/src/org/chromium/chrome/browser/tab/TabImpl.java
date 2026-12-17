@@ -1717,7 +1717,7 @@ class TabImpl implements Tab {
      * @return iff the AutofillProvider should provide a ViewStructure when prompted.
      */
     boolean providesAutofillStructure() {
-
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false;
         if (mProfile == null || !mProfile.isNativeInitialized()) {
             return false;
         }
@@ -2240,10 +2240,12 @@ class TabImpl implements Tab {
                             new TabContextMenuPopulatorFactory(contextMenuPopulatorFactory, this));
 
             mWebContents.notifyRendererPreferenceUpdate();
-            mContentView.setImportantForAutofill(
-                    prepareAutofillProvider(webContents)
-                            ? View.IMPORTANT_FOR_AUTOFILL_YES
-                            : View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                mContentView.setImportantForAutofill(
+                        prepareAutofillProvider(webContents)
+                                ? View.IMPORTANT_FOR_AUTOFILL_YES
+                                : View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+            }
             TabHelpers.initWebContentsHelpers(this);
             notifyContentChanged();
 
