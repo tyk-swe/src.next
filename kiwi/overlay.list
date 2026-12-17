@@ -114,7 +114,9 @@ components/content_settings/core/common/features.cc
 components/download/internal/common/android/java/src/org/chromium/components/download/DownloadCollectionBridge.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/view/ContentView.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/virtual_structure/PageContentProtoViewStructureBuilder.java
+components/feed/core/shared_prefs/pref_names.cc
 components/location/android/java/src/org/chromium/components/location/LocationUtils.java
+components/ntp_tiles/resources/default_popular_sites.json
 components/update_client/op_xz.cc
 components/url_pattern_index/url_pattern_index.cc
 components/webapps/browser/android/java/src/org/chromium/components/webapps/WebappsIconUtils.java
