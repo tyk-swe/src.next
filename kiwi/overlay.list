@@ -11,3 +11,4 @@ chrome/android/java/res_chromium_base/values/channel_constants.xml
 media/audio/BUILD.gn
 media/audio/android/audio_manager_android.cc
 media/gpu/BUILD.gn
+net/dns/platform_dns_query_executor_android.cc
