@@ -20,6 +20,8 @@ chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/LauncherShortcutActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupCreator.java
+chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
+chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/ImmersiveModeController.java
 chrome/android/java/src/org/chromium/chrome/browser/metrics/UmaUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 chrome/app/chromium_strings.grd
@@ -27,8 +29,10 @@ chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/Pack
 chrome/browser/content_settings/host_content_settings_map_factory.cc
 chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/channels/ChannelsUpdater.java
+chrome/browser/ui/android/default_browser_promo/java/src/org/chromium/chrome/browser/ui/default_browser_promo/DefaultBrowserPromoUtils.java
 chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome/browser/desktop_site/DesktopSiteUtils.java
 chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUtilBridge.java
+chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/OmniboxSuggestionsDropdownEmbedderImpl.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
 chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionToolbarCoordinatorImpl.java
@@ -56,6 +60,7 @@ gpu/vulkan/vulkan_image_android.cc
 media/audio/BUILD.gn
 media/audio/android/audio_manager_android.cc
 media/base/android/java/src/org/chromium/media/MediaCodecUtil.java
+media/capture/video/android/java/src/org/chromium/media/VideoCaptureCamera2.java
 media/capture/video/android/video_capture_device_android.cc
 media/gpu/BUILD.gn
 media/gpu/gpu_video_encode_accelerator_factory.cc

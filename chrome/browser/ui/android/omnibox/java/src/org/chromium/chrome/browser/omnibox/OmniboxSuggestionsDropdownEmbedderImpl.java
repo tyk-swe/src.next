@@ -10,6 +10,7 @@ import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Matrix;
+import android.os.Build;
 import android.view.View;
 import android.view.View.OnLayoutChangeListener;
 import android.view.ViewTreeObserver.OnGlobalLayoutListener;
@@ -199,7 +200,10 @@ class OmniboxSuggestionsDropdownEmbedderImpl
     public float getVerticalTranslationForAnimation() {
         // With TOOLBAR_PHONE_ANIMATION_REFACTOR, the alignment view's translation may be handled by
         // the animation matrix instead of directly through the view's translationY.
-        Matrix matrix = mAlignmentView.getAnimationMatrix();
+        Matrix matrix =
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                        ? mAlignmentView.getAnimationMatrix()
+                        : null;
         if (matrix != null) {
             float[] values = new float[9];
             matrix.getValues(values);
