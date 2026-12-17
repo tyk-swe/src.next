@@ -1,11 +1,31 @@
+from io import BytesIO
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from kiwi.tests import run_browser
 
 
 class BrowserReportTest(unittest.TestCase):
+    def test_slow_emulator_page_keeps_all_checks(self):
+        def page(timeout):
+            server = run_browser.handler('/test/', [], None, extensions=True, media=True,
+                                         navigation=True, check_timeout=timeout)
+            request = Mock(path='/test/', wfile=BytesIO())
+            server.do_GET(request)
+            request.send_response.assert_called_once_with(200)
+            return request.wfile.getvalue()
+
+        default = page(None)
+        configured = page(240)
+        self.assertIn(b'data-check-timeout-ms="240000"', configured)
+        self.assertEqual(configured.replace(b'data-check-timeout-ms="240000" ', b''), default)
+        for feature in (b'extensions', b'media', b'navigation'):
+            self.assertIn(b'data-verify-' + feature, configured)
+        for invalid in (0, -1, 86401):
+            with self.assertRaisesRegex(ValueError, 'timeout'):
+                page(invalid)
+
     @patch('subprocess.check_output')
     def test_device_details(self, check_output):
         check_output.return_value = (

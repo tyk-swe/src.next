@@ -17,9 +17,14 @@ CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 
 
 def handler(prefix, reports, done, extensions=False, media=False, navigation=False,
-            download=None):
+            download=None, check_timeout=None):
     expected = CHECKS | ({'Manifest V2', 'Manifest V3'} if extensions else set())
     page = Path(__file__).with_name('browser.html').read_bytes()
+    if check_timeout is not None:
+        if not 1 <= check_timeout <= 86400:
+            raise ValueError('Use a check timeout between 1 and 86400 seconds')
+        attribute = f'data-check-timeout-ms="{check_timeout * 1000}"'.encode()
+        page = page.replace(b'<html ', b'<html ' + attribute + b' ', 1)
     if extensions:
         page = page.replace(b'<html ', b'<html data-verify-extensions ')
     if media:
@@ -131,6 +136,8 @@ def main():
     parser.add_argument('work', type=Path, help='Build directory containing src/')
     parser.add_argument('--serial', required=True)
     parser.add_argument('--timeout', type=int, default=300)
+    parser.add_argument('--check-timeout', type=int,
+                        help='Seconds per history, video, or extension wait on slow emulators')
     parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--report', type=Path,
                         help='Save the checks and Android package details as JSON')
@@ -143,13 +150,18 @@ def main():
     parser.add_argument('--extensions', action='store_true',
                         help='Require both loopback test extensions to be installed')
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error('--timeout must be positive')
+    if args.check_timeout is not None and not 1 <= args.check_timeout <= min(86400, args.timeout):
+        parser.error('--check-timeout must be positive and within --timeout and 86400 seconds')
     tools = args.work.resolve() / 'src/third_party/android_sdk/public/platform-tools'
     adb = [tools / 'adb', '-s', args.serial]
     reports = []
     done = threading.Event()
     prefix = '/kiwi-check/' + secrets.token_hex(12) + '/'
     download = f'kiwi-{secrets.token_hex(10)}.txt' if args.download else None
-    test = handler(prefix, reports, done, args.extensions, args.media, args.navigation, download)
+    test = handler(prefix, reports, done, args.extensions, args.media, args.navigation,
+                   download, args.check_timeout)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'

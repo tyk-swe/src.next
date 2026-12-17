@@ -142,6 +142,11 @@ Use `--report /tmp/kiwi.json` to record the results along with the installed
 version, ABI, Android release, and API level read by ADB. The web user agent
 may report a different OS version.
 
+For software-emulated ARM devices, `--timeout 1800 --check-timeout 240`
+allows up to 30 minutes for the page report and four minutes for each
+asynchronous history, video, or extension check. By default the page uses
+30, 60, and 90 seconds respectively. The pass criteria stay the same.
+
 Pass `--navigation` to navigate between two pages, read the values written
 to session and local storage on the first page, and exercise the browser
 history using a same-document back navigation.
