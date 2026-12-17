@@ -765,6 +765,7 @@ AudioOutputStream* AudioManagerAndroid::MakeLinearOutputStream(
   DCHECK_EQ(AudioParameters::AUDIO_PCM_LINEAR, params.format());
   DCHECK(GetTaskRunner()->BelongsToCurrentThread());
 
+#if __ANDROID_API__ >= 26
   if (UseAAudioOutput()) {
     return new AAudioOutputStream(
         this, params, AudioDevice::Default(), AAUDIO_USAGE_MEDIA,
@@ -772,6 +773,7 @@ AudioOutputStream* AudioManagerAndroid::MakeLinearOutputStream(
                             base::Unretained(this),
                             /*trace_start=*/false));
   }
+#endif
 
 #if BUILDFLAG(USE_OPENSLES)
   return new OpenSLESOutputStream(this, params, SL_ANDROID_STREAM_MEDIA);
@@ -786,6 +788,7 @@ AudioOutputStream* AudioManagerAndroid::MakeLowLatencyOutputStream(
     const LogCallback& log_callback) {
   DCHECK_EQ(AudioParameters::AUDIO_PCM_LOW_LATENCY, params.format());
 
+#if __ANDROID_API__ >= 26
   if (UseAAudioOutput()) {
     DLOG_IF(WARNING, !UseAAudioPerStreamDeviceSelection() &&
                          !AudioDeviceDescription::IsDefaultDevice(device_id))
@@ -819,6 +822,7 @@ AudioOutputStream* AudioManagerAndroid::MakeLowLatencyOutputStream(
     return new AAudioOutputStream(this, params, std::move(device).value(),
                                   usage, peak_detected_cb);
   }
+#endif
 
   // Set stream type which matches the current system-wide audio mode used by
   // the Android audio manager.
@@ -847,6 +851,7 @@ AudioInputStream* AudioManagerAndroid::MakeLinearInputStream(
     const LogCallback& log_callback) {
   DCHECK_EQ(AudioParameters::AUDIO_PCM_LINEAR, params.format());
 
+#if __ANDROID_API__ >= 26
   if (UseAAudioInput()) {
     std::optional<AudioDevice> device =
         GetDeviceForAAudioStream(device_id, AudioDeviceDirection::kInput);
@@ -855,6 +860,7 @@ AudioInputStream* AudioManagerAndroid::MakeLinearInputStream(
     }
     return new AAudioInputStream(this, params, std::move(device).value());
   }
+#endif
 
 #if BUILDFLAG(USE_OPENSLES)
   return new OpenSLESInputStream(this, params);
@@ -885,6 +891,7 @@ AudioInputStream* AudioManagerAndroid::MakeLowLatencyInputStream(
     }
   }
 
+#if __ANDROID_API__ >= 26
   if (UseAAudioInput()) {
     std::optional<AudioDevice> device =
         GetDeviceForAAudioStream(device_id, AudioDeviceDirection::kInput);
@@ -893,6 +900,7 @@ AudioInputStream* AudioManagerAndroid::MakeLowLatencyInputStream(
     }
     return new AAudioInputStream(this, params, std::move(device).value());
   }
+#endif
 
   // Create a new audio input stream and enable or disable all audio effects
   // given |params.effects()|.
@@ -903,6 +911,7 @@ AudioInputStream* AudioManagerAndroid::MakeLowLatencyInputStream(
 #endif
 }
 
+#if __ANDROID_API__ >= 26
 void AudioManagerAndroid::OnStartAAudioInputStream(AAudioInputStream* stream) {
   // Enable Bluetooth SCO for Bluetooth SCO input streams when per-stream device
   // selection is enabled. This should be done both in the case where a
@@ -968,6 +977,7 @@ void AudioManagerAndroid::OnStopAAudioInputStream(AAudioInputStream* stream) {
 
   GetJniDelegate().MaybeSetBluetoothScoState(false);
 }
+#endif  // __ANDROID_API__ >= 26
 
 void AudioManagerAndroid::SetMute(JNIEnv* env, bool muted) {
   GetTaskRunner()->PostTask(
@@ -1225,9 +1235,11 @@ void AudioManagerAndroid::OnScoStateChangedOnAudioThread(bool state) {
   DVLOG(1) << "Calling SetUseScoDevice(" << base::ToString(state) << ") for "
            << bluetooth_output_streams_.size() << " Bluetooth streams";
 
+#if __ANDROID_API__ >= 26
   for (auto stream : bluetooth_output_streams_) {
     stream->SetUseSco(state);
   }
+#endif
 }
 
 ChannelLayoutConfig AudioManagerAndroid::GetLayoutWithMaxChannels() {

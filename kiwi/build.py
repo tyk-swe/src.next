@@ -107,9 +107,23 @@ def apply(work, revision, root=ROOT):
     state_file = work / '.kiwi-overlay.json'
     previous = json.loads(state_file.read_text()) if state_file.exists() else {}
     original = {}
-    for row in git(src, 'ls-tree', '-r', revision, '--', *paths).splitlines():
-        meta, name = row.split('\t')
-        original[name] = meta.split()[2]
+    # DEPS repositories such as libsync are gitlinks in Chromium. Check
+    # their pinned commits before comparing their files to the overlay.
+    groups = {}
+    for name in paths:
+        repo = (src / name).parent
+        while repo != src and not (repo / '.git').exists():
+            repo = repo.parent
+        groups.setdefault(repo, []).append(str((src / name).relative_to(repo)))
+    for repo, files in groups.items():
+        ref = revision
+        if repo != src:
+            ref = git(src, 'rev-parse', f'{revision}:{repo.relative_to(src)}')
+            require(git(repo, 'rev-parse', 'HEAD') == ref,
+                    f'Unsynced dependency at {repo}. Run gclient sync.')
+        for row in git(repo, 'ls-tree', '-r', ref, '--', *files).splitlines():
+            meta, name = row.split('\t')
+            original[str((repo / name).relative_to(src))] = meta.split()[2]
 
     pending = []
     state = {}
