@@ -26,11 +26,26 @@ class BrowserReportTest(unittest.TestCase):
         filename = 'kiwi-download-test.txt'
         run.side_effect = [
             SimpleNamespace(returncode=0, stdout=b'incomplete'),
+            SimpleNamespace(returncode=1, stdout=b''),
             SimpleNamespace(returncode=0, stdout=filename.encode() + b'\n'),
             SimpleNamespace(returncode=0),
         ]
         with patch('time.sleep'), patch('builtins.print'):
-            run_browser.check_download(['adb'], filename, 10)
+            directory = run_browser.check_download(['adb'], filename, 10)
+        self.assertEqual(directory, '/sdcard/Download')
         operations = [call.args[0][2] for call in run.call_args_list]
-        self.assertEqual(operations, ['cat', 'cat', 'rm'])
+        self.assertEqual(operations, ['cat', 'cat', 'cat', 'rm'])
         self.assertEqual(run.call_args.args[0][-1], '/sdcard/Download/' + filename)
+
+    @patch('subprocess.run')
+    def test_download_in_app_directory(self, run):
+        filename = 'kiwi-private-test.txt'
+        run.side_effect = [
+            SimpleNamespace(returncode=1, stdout=b''),
+            SimpleNamespace(returncode=0, stdout=filename.encode() + b'\n'),
+            SimpleNamespace(returncode=0),
+        ]
+        with patch('builtins.print'):
+            directory = run_browser.check_download(['adb'], filename, 10)
+        self.assertEqual(directory, f'/sdcard/Android/data/{run_browser.PACKAGE}/files/Download')
+        self.assertEqual(run.call_args.args[0], ['adb', 'shell', 'rm', f'{directory}/{filename}'])

@@ -95,19 +95,21 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
 
 
 def check_download(adb, filename, timeout):
-    """Check a user-initiated download in the standard Android 7 Downloads folder."""
-    path = '/sdcard/Download/' + filename
+    """Check a user-initiated download in shared or app-specific storage."""
+    directories = ('/sdcard/Download', f'/sdcard/Android/data/{PACKAGE}/files/Download')
     print(f'Tap "Download a test file" and confirm the default location for {filename}.',
           flush=True)
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        result = subprocess.run([*adb, 'exec-out', 'cat', path], stdout=subprocess.PIPE)
-        if result.returncode == 0 and result.stdout == filename.encode() + b'\n':
-            print('Verified download at', path)
-            subprocess.run([*adb, 'shell', 'rm', path], check=True)
-            return
+        for directory in directories:
+            path = f'{directory}/{filename}'
+            result = subprocess.run([*adb, 'exec-out', 'cat', path], stdout=subprocess.PIPE)
+            if result.returncode == 0 and result.stdout == filename.encode() + b'\n':
+                print('Verified download at', path)
+                subprocess.run([*adb, 'shell', 'rm', path], check=True)
+                return directory
         time.sleep(2)
-    raise SystemExit(f'Timed out checking downloaded bytes in {path}')
+    raise SystemExit(f'Timed out checking {filename} in {directories}')
 
 
 def device_info(adb):
@@ -170,7 +172,7 @@ def main():
             if not all(value is True for value in reports[0]['checks'].values()):
                 raise SystemExit('Browser check failed')
             if download:
-                check_download(adb, download, args.timeout)
+                reports[0]['downloadDirectory'] = check_download(adb, download, args.timeout)
                 reports[0]['checks']['Download contents'] = True
             if args.report:
                 report = {'device': device_info(adb), **reports[0]}

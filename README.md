@@ -114,9 +114,10 @@ to session and local storage on the first page, and exercise the browser
 history using a same-document back navigation.
 
 Pass `--download` to check a real download. Tap **Download a test file** on
-the page and confirm the default filename and location. The script reads the
-randomly named file in `/sdcard/Download` over ADB and removes it only after
-its full contents match. This check expects Android 7's default Downloads folder.
+the page and confirm the default filename and location if prompted. The script
+checks both `/sdcard/Download` and Kiwi's app-specific Downloads folder over
+ADB. It records the matching directory and removes the randomly named test
+file only after its full contents match.
 
 Pass `--media` to also play a one-second H.264 clip and decode an AAC tone.
 The checks read the video dimensions, a decoded pixel, and the audio samples.
