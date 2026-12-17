@@ -28,11 +28,18 @@ public final class KiwiImageProbe {
                 || preview.getAllocationByteCount() >= full.getAllocationByteCount() / 100) {
             throw new AssertionError("Preview dimensions, color or memory budget");
         }
+        Bitmap attachment = ShareImageDecoder.decodeThumbnail(png, 256);
+        if (attachment == null || attachment.getWidth() != 400 || attachment.getHeight() != 300
+                || attachment.getPixel(200, 150) != Color.BLUE
+                || ShareImageDecoder.decodeThumbnail(new byte[7], 256) != null) {
+            throw new AssertionError("Attachment preview mismatch");
+        }
         if (ShareImageDecoder.decodeStream(() -> new ByteArrayInputStream(new byte[7]), 72) != null
                 || ShareImageDecoder.decodeStream(() -> null, 72) != null) {
             throw new AssertionError("Missing or invalid image should give an empty preview");
         }
         System.out.println("PASS API " + Build.VERSION.SDK_INT + " fullBytes="
-                + full.getAllocationByteCount() + " previewBytes=" + preview.getAllocationByteCount());
+                + full.getAllocationByteCount() + " previewBytes=" + preview.getAllocationByteCount()
+                + " attachmentBytes=" + attachment.getAllocationByteCount());
     }
 }

@@ -14,12 +14,13 @@ import android.os.Build;
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.build.annotations.Nullable;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
 /** Decodes a software bitmap for a preview, without modifying the attachment. */
 @NullMarked
-final class ShareImageDecoder {
+public final class ShareImageDecoder {
     interface Source {
         @Nullable InputStream open() throws IOException;
     }
@@ -42,6 +43,11 @@ final class ShareImageDecoder {
                     });
         }
         return decodeStream(() -> resolver.openInputStream(uri), targetSizePx);
+    }
+
+    /** Decode an attachment already held in memory, keeping its encoded data intact. */
+    public static @Nullable Bitmap decodeThumbnail(byte[] data, int targetSizePx) throws IOException {
+        return decodeStream(() -> new ByteArrayInputStream(data), targetSizePx);
     }
 
     /** Before Android P, decodeStream produces software bitmaps by default. */
