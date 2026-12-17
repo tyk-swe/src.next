@@ -24,6 +24,7 @@ chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/LauncherShortcutActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupCreator.java
+chrome/android/java/src/org/chromium/chrome/browser/base/ColdStartTracker.java
 chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java
 chrome/android/java/src/org/chromium/chrome/browser/compositor/bottombar/contextualsearch/NoSystemGestureFrameLayout.java
@@ -39,6 +40,7 @@ chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationPl
 chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationServiceImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/ntp/IncognitoNewTabPage.java
 chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
+chrome/android/java/src/org/chromium/chrome/browser/signin/SigninFirstRunFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
@@ -70,6 +72,7 @@ chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/L
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/OmniboxSuggestionsDropdownEmbedderImpl.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarViewBinder.java
+chrome/browser/ui/android/signin/java/src/org/chromium/chrome/browser/ui/signin/fullscreen_signin/FullscreenSigninMediator.java
 chrome/browser/ui/android/strings/android_chrome_strings.grd
 chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
 chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionButtonViewBinder.java
@@ -81,11 +84,17 @@ chrome/common/extensions/api/api_sources.gni
 components/browser_ui/http_auth/android/java/src/org/chromium/components/browser_ui/http_auth/LoginPrompt.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/NotificationWrapperStandardBuilder.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/channels/ChannelsInitializer.java
+components/browser_ui/styles/android/java/res_chromium/drawable-hdpi/fre_product_logo.png
+components/browser_ui/styles/android/java/res_chromium/drawable-mdpi/fre_product_logo.png
+components/browser_ui/styles/android/java/res_chromium/drawable-xhdpi/fre_product_logo.png
+components/browser_ui/styles/android/java/res_chromium/drawable-xxhdpi/fre_product_logo.png
+components/browser_ui/styles/android/java/res_chromium/drawable-xxxhdpi/fre_product_logo.png
 components/content_settings/core/common/features.cc
 components/download/internal/common/android/java/src/org/chromium/components/download/DownloadCollectionBridge.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/view/ContentView.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/virtual_structure/PageContentProtoViewStructureBuilder.java
 components/location/android/java/src/org/chromium/components/location/LocationUtils.java
+components/update_client/op_xz.cc
 components/webapps/browser/android/java/src/org/chromium/components/webapps/WebappsIconUtils.java
 components/webapps/browser/android/java/src/org/chromium/components/webapps/pwa_universal_install/PwaUniversalInstallBottomSheetView.java
 content/public/android/java/src/org/chromium/content/browser/AudioFocusDelegate.java
