@@ -207,6 +207,12 @@ public class AndroidTaskUtils {
         return matchingInfos;
     }
 
+    /** Returns the running task ID on both legacy and current Android versions. */
+    @SuppressWarnings("deprecation")
+    public static int getTaskId(RecentTaskInfo info) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.id;
+    }
+
     /**
      * Get the {@link AppTask} for a given taskId.
      *
@@ -223,9 +229,7 @@ public class AndroidTaskUtils {
         for (var appTask : am.getAppTasks()) {
             var taskInfo = appTask.getTaskInfo();
             if (taskInfo == null) continue;
-            int taskInfoId =
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? taskInfo.taskId : taskInfo.id;
-            if (taskInfoId == taskId) {
+            if (getTaskId(taskInfo) == taskId) {
                 return appTask;
             }
         }

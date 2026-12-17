@@ -10,7 +10,6 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityManager.AppTask;
 import android.content.Context;
-import android.os.Build;
 import android.util.Pair;
 import android.util.SparseArray;
 
@@ -337,7 +336,7 @@ public class TabWindowManagerImpl implements TabWindowManager {
                     continue;
                 }
                 message += info + ";\n";
-                int taskId = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? info.taskId : info.id;
+                int taskId = AndroidTaskUtils.getTaskId(info);
                 if (taskId == activityAtRequestedWindowIdTaskId) {
                     isInAppTask = true;
                 }
