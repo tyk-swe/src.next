@@ -5,6 +5,8 @@ base/android/java/src/org/chromium/base/PowerMonitor.java
 base/android/java/src/org/chromium/base/RadioUtils.java
 base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnection.java
 base/android/scoped_hardware_buffer_handle.cc
+build/android/gyp/proguard.py
+build/config/android/internal_rules.gni
 chrome/android/java/res_base/drawable/ic_launcher.xml
 chrome/android/java/res_base/drawable/ic_launcher_round.xml
 chrome/android/java/res_chromium_base/mipmap-hdpi/app_icon.png
@@ -43,6 +45,7 @@ media/gpu/BUILD.gn
 media/gpu/gpu_video_encode_accelerator_factory.cc
 media/mojo/services/mojo_video_encode_accelerator_provider.cc
 net/dns/platform_dns_query_executor_android.cc
+third_party/crashpad/crashpad/snapshot/linux/system_snapshot_linux.cc
 third_party/libsync/README.chromium
 third_party/libsync/src/include/ndk/sync.h
 ui/accessibility/android/java/src/org/chromium/ui/accessibility/AccessibilityState.java

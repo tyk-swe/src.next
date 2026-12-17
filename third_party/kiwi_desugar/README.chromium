@@ -1,0 +1,19 @@
+Name: Android desugared Java libraries (NIO)
+Short Name: desugar_jdk_libs_nio
+URL: https://github.com/google/desugar_jdk_libs
+Version: 2.1.5
+Update Mechanism: Manual
+License: GPL-2.0-only WITH Classpath-exception-2.0, BSD-3-Clause
+License File: LICENSE, LICENSE.r8
+Security Critical: yes
+Shipped: yes
+
+Description:
+The Nougat APK uses the Android core library backport for java.time and
+java.nio.file. kiwi/desugar.py retrieves the pinned library and its matching
+R8 conversion rules from Google Maven and verifies both SHA-256 digests.
+The sources are distributed at https://github.com/google/desugar_jdk_libs
+and https://r8.googlesource.com/r8/.
+
+Local Modifications:
+None.

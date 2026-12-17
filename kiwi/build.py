@@ -9,6 +9,11 @@ from pathlib import Path
 import shutil
 import subprocess
 
+if __package__:
+    from . import desugar
+else:
+    import desugar
+
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / '.build/production_build_reference/args.gn'
 CHROMIUM = 'https://chromium.googlesource.com/chromium/src.git'
@@ -171,6 +176,7 @@ def main():
     if args.apply_only:
         return
     src = work / 'src'
+    desugar.prepare(src, args.offline)
     out = src / 'out/Kiwi'
     out.mkdir(parents=True, exist_ok=True)
     profile = out / 'args.gn'
