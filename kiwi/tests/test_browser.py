@@ -1,0 +1,36 @@
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from kiwi.tests import run_browser
+
+
+class BrowserReportTest(unittest.TestCase):
+    @patch('subprocess.check_output')
+    def test_device_details(self, check_output):
+        check_output.return_value = (
+            '7.1.1\n25\nPackages:\n    versionName=145.0.7632.161\n'
+            '    primaryCpuAbi=armeabi-v7a\n    secondaryCpuAbi=null\n')
+        self.assertEqual(run_browser.device_info(['adb']), {
+            'androidRelease': '7.1.1', 'androidApi': 25, 'package': run_browser.PACKAGE,
+            'versionName': '145.0.7632.161', 'primaryCpuAbi': 'armeabi-v7a'})
+
+    @patch('subprocess.check_output')
+    def test_missing_browser(self, check_output):
+        check_output.return_value = '7.0\n24\nUnable to find package\n'
+        with self.assertRaisesRegex(SystemExit, 'installed Kiwi'):
+            run_browser.device_info(['adb'])
+
+    @patch('subprocess.run')
+    def test_download_only_removes_an_exact_match(self, run):
+        filename = 'kiwi-download-test.txt'
+        run.side_effect = [
+            SimpleNamespace(returncode=0, stdout=b'incomplete'),
+            SimpleNamespace(returncode=0, stdout=filename.encode() + b'\n'),
+            SimpleNamespace(returncode=0),
+        ]
+        with patch('time.sleep'), patch('builtins.print'):
+            run_browser.check_download(['adb'], filename, 10)
+        operations = [call.args[0][2] for call in run.call_args_list]
+        self.assertEqual(operations, ['cat', 'cat', 'rm'])
+        self.assertEqual(run.call_args.args[0][-1], '/sdcard/Download/' + filename)

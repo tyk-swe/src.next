@@ -5,6 +5,7 @@ import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 import subprocess
 import threading
@@ -79,12 +80,13 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
                 if not 0 < length < 4096:
                     raise ValueError()
                 data = json.loads(self.rfile.read(length))
-                if set(data['checks']) != expected or not isinstance(data['userAgent'], str):
+                if (not isinstance(data['checks'], dict) or set(data['checks']) != expected or
+                        not isinstance(data['userAgent'], str)):
                     raise ValueError()
             except (ValueError, TypeError, KeyError):
                 self.send_error(400)
                 return
-            reports.append(data)
+            reports.append({'checks': data['checks'], 'userAgent': data['userAgent']})
             self.send_response(204)
             self.end_headers()
             done.set()
@@ -108,12 +110,28 @@ def check_download(adb, filename, timeout):
     raise SystemExit(f'Timed out checking downloaded bytes in {path}')
 
 
+def device_info(adb):
+    """Capture the OS, SDK, and installed package separately from the web user agent."""
+    release, api, package = subprocess.check_output([
+        *adb, 'shell', 'getprop ro.build.version.release && getprop ro.build.version.sdk'
+        f' && dumpsys package {PACKAGE}',
+    ], text=True).split('\n', 2)
+    version = re.search(r'^\s*versionName=(\S+)', package, re.M)
+    abi = re.search(r'^\s*primaryCpuAbi=(\S+)', package, re.M)
+    if not version or not abi:
+        raise SystemExit('Could not verify the installed Kiwi version and ABI')
+    return {'androidRelease': release, 'androidApi': int(api), 'package': PACKAGE,
+            'versionName': version[1], 'primaryCpuAbi': abi[1]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Build directory containing src/')
     parser.add_argument('--serial', required=True)
     parser.add_argument('--timeout', type=int, default=300)
     parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--report', type=Path,
+                        help='Save the checks and Android package details as JSON')
     parser.add_argument('--navigation', action='store_true',
                         help='Navigate between pages and test storage and session history')
     parser.add_argument('--download', action='store_true',
@@ -153,6 +171,10 @@ def main():
                 raise SystemExit('Browser check failed')
             if download:
                 check_download(adb, download, args.timeout)
+                reports[0]['checks']['Download contents'] = True
+            if args.report:
+                report = {'device': device_info(adb), **reports[0]}
+                args.report.write_text(json.dumps(report, indent=2) + '\n')
         finally:
             server.shutdown()
             subprocess.run([*adb, 'reverse', '--remove', endpoint], check=False)
