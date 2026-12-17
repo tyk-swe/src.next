@@ -51,6 +51,34 @@
     check('Local network', await response.text() === 'Kiwi download test\n');
   } catch (e) { check('Local network', false); }
   const root = document.documentElement;
+  if (root.hasAttribute('data-verify-media')) {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    try {
+      const blob = await (await fetch('green.mp4')).blob();
+      const ready = new Promise((resolve, reject) => {
+        video.onloadeddata = resolve;
+        video.onerror = reject;
+        setTimeout(reject, 60000);
+      });
+      video.src = URL.createObjectURL(blob);
+      await Promise.all([video.play(), ready]);
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.drawImage(video, 0, 0);
+      const [red, green, blue] = ctx.getImageData(16, 16, 1, 1).data;
+      check('H.264 video', video.videoWidth === 64 && video.videoHeight === 48 &&
+            red < 16 && Math.abs(green - 128) < 16 && blue < 16);
+    } catch (e) { check('H.264 video', false); }
+    finally { video.pause(); URL.revokeObjectURL(video.src); }
+    try {
+      const bytes = await (await fetch('tone.m4a')).arrayBuffer();
+      const sound = await new OfflineAudioContext(1, 44100, 44100).decodeAudioData(bytes);
+      const samples = sound.getChannelData(0);
+      check('AAC audio', sound.duration > 0.9 && sound.duration < 1.2 &&
+            samples.some(value => Math.abs(value) > 0.01));
+    } catch (e) { check('AAC audio', false); }
+  }
   if (root.hasAttribute('data-verify-extensions')) {
     const ready = version => root.getAttribute('data-kiwi-mv' + version) === 'ok';
     const deadline = Date.now() + 90000;

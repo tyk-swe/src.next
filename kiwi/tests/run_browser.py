@@ -14,16 +14,24 @@ PACKAGE = 'com.kiwibrowser.browser.unofficial'
 CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 
 
-def handler(prefix, reports, done, extensions=False):
+def handler(prefix, reports, done, extensions=False, media=False):
     expected = CHECKS | ({'Manifest V2', 'Manifest V3'} if extensions else set())
     page = Path(__file__).with_name('browser.html').read_bytes()
     if extensions:
-        page = page.replace(b'<html lang="en">', b'<html lang="en" data-verify-extensions>')
+        page = page.replace(b'<html ', b'<html data-verify-extensions ')
+    if media:
+        page = page.replace(b'<html ', b'<html data-verify-media ')
+        expected = expected | {'H.264 video', 'AAC audio'}
     pages = {
         prefix: ('text/html; charset=utf-8', page),
         prefix + 'kiwi.svg': ('image/svg+xml', (ROOT / 'kiwi_logo_circle.svg').read_bytes()),
         prefix + 'download.txt': ('text/plain; charset=utf-8', b'Kiwi download test\n'),
     }
+
+    if media:
+        directory = Path(__file__).with_name('media')
+        pages[prefix + 'green.mp4'] = ('video/mp4', (directory / 'green.mp4').read_bytes())
+        pages[prefix + 'tone.m4a'] = ('audio/mp4', (directory / 'tone.m4a').read_bytes())
 
     class BrowserTest(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -66,6 +74,8 @@ def main():
     parser.add_argument('--serial', required=True)
     parser.add_argument('--timeout', type=int, default=300)
     parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--media', action='store_true',
+                        help='Decode H.264 and AAC, then check the pixel and audio samples')
     parser.add_argument('--extensions', action='store_true',
                         help='Require both loopback test extensions to be installed')
     args = parser.parse_args()
@@ -74,7 +84,8 @@ def main():
     reports = []
     done = threading.Event()
     prefix = '/kiwi-check/' + secrets.token_hex(12) + '/'
-    with ThreadingHTTPServer(('127.0.0.1', 0), handler(prefix, reports, done, args.extensions)) as server:
+    test = handler(prefix, reports, done, args.extensions, args.media)
+    with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'
         url = f'http://127.0.0.1:{port}{prefix}'

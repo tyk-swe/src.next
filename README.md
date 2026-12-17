@@ -89,6 +89,12 @@ stops and removes its ADB reverse mapping after the run.
 python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --screenshot /tmp/kiwi.png
 ```
 
+Pass `--media` to also play a one-second H.264 clip and decode an AAC tone.
+The checks read the video dimensions, a decoded pixel, and the audio samples.
+The [fixture generator](kiwi/tests/media/generate.sh) uses FFmpeg. The generated
+samples are included so running the browser check does not require a host
+FFmpeg installation.
+
 For extension checks, copy the two [test directories](kiwi/tests/extensions)
 to a test device, open Extensions, enable developer mode, and use **Load
 unpacked** on each directory. The fixtures only match this test's path on
