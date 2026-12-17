@@ -25,8 +25,9 @@ python3 kiwi/build.py ../kiwi-build -j 16
 ```
 
 The APK is written to
-`../kiwi-build/src/out/Kiwi/apks/ChromePublic.apk`. Chromium's public debug
-keystore is the default for local builds. Do not use that key for distribution.
+`../kiwi-build/src/out/Kiwi/apks/ChromePublic.apk`. The profile turns off
+Android debugging. Chromium still signs local builds with its public debug
+key by default. Use that key only for disposable test installs.
 
 The repository contains a selection of upstream files. The script fetches the
 full source and dependencies, checks revisions, applies only the files named
@@ -59,6 +60,29 @@ Run it separately with the command below.
 ```sh
 python3 kiwi/verify_apk.py ../kiwi-build
 ```
+
+## Signing for installation
+
+Use a private [Android signing key](https://developer.android.com/studio/publish/app-signing)
+outside the source tree. Set `KEYSTORE` to its path and `KEY_ALIAS` to the
+alias. The signing tool prompts for the password.
+
+```sh
+src="$(realpath ../kiwi-build/src)"
+export JAVA_HOME="$src/third_party/jdk/current"
+"$src/third_party/android_sdk/public/build-tools/36.0.0/apksigner" sign \
+  --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --min-sdk-version 24 \
+  --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
+  --out ../Kiwi-armv7.apk "$src/out/Kiwi/apks/ChromePublic.apk"
+python3 kiwi/verify_apk.py ../kiwi-build --apk ../Kiwi-armv7.apk
+adb install -r ../Kiwi-armv7.apk
+```
+
+Keep a protected backup of the key. Android 7 requires the same signer for
+updates. If you installed a debug-signed test build, back up any data you want
+to keep before uninstalling it to switch signers.
+
+## Device probes
 
 The API probe runs the same R8 and L8 steps on a small Java program and executes
 it with Android's runtime. It tests date arithmetic, collections, file I/O,
