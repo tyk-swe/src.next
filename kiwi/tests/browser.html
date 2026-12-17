@@ -50,6 +50,16 @@
     const response = await fetch('download.txt');
     check('Local network', await response.text() === 'Kiwi download test\n');
   } catch (e) { check('Local network', false); }
+  const root = document.documentElement;
+  if (root.hasAttribute('data-verify-extensions')) {
+    const ready = version => root.getAttribute('data-kiwi-mv' + version) === 'ok';
+    const deadline = Date.now() + 90000;
+    while (!(ready(2) && ready(3)) && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    check('Manifest V2', ready(2));
+    check('Manifest V3', ready(3));
+  }
   const ok = Object.values(report.checks).every(Boolean);
   document.querySelector('#result').textContent = ok ? 'Browser checks passed' : 'Check failed';
   await new Promise(requestAnimationFrame);

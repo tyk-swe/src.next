@@ -14,9 +14,13 @@ PACKAGE = 'com.kiwibrowser.browser.unofficial'
 CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 
 
-def handler(prefix, reports, done):
+def handler(prefix, reports, done, extensions=False):
+    expected = CHECKS | ({'Manifest V2', 'Manifest V3'} if extensions else set())
+    page = Path(__file__).with_name('browser.html').read_bytes()
+    if extensions:
+        page = page.replace(b'<html lang="en">', b'<html lang="en" data-verify-extensions>')
     pages = {
-        prefix: ('text/html; charset=utf-8', Path(__file__).with_name('browser.html').read_bytes()),
+        prefix: ('text/html; charset=utf-8', page),
         prefix + 'kiwi.svg': ('image/svg+xml', (ROOT / 'kiwi_logo_circle.svg').read_bytes()),
         prefix + 'download.txt': ('text/plain; charset=utf-8', b'Kiwi download test\n'),
     }
@@ -43,7 +47,7 @@ def handler(prefix, reports, done):
                 if not 0 < length < 4096:
                     raise ValueError()
                 data = json.loads(self.rfile.read(length))
-                if set(data['checks']) != CHECKS or not isinstance(data['userAgent'], str):
+                if set(data['checks']) != expected or not isinstance(data['userAgent'], str):
                     raise ValueError()
             except (ValueError, TypeError, KeyError):
                 self.send_error(400)
@@ -62,13 +66,15 @@ def main():
     parser.add_argument('--serial', required=True)
     parser.add_argument('--timeout', type=int, default=300)
     parser.add_argument('--screenshot', type=Path)
+    parser.add_argument('--extensions', action='store_true',
+                        help='Require both loopback test extensions to be installed')
     args = parser.parse_args()
     tools = args.work.resolve() / 'src/third_party/android_sdk/public/platform-tools'
     adb = [tools / 'adb', '-s', args.serial]
     reports = []
     done = threading.Event()
-    prefix = '/' + secrets.token_hex(12) + '/'
-    with ThreadingHTTPServer(('127.0.0.1', 0), handler(prefix, reports, done)) as server:
+    prefix = '/kiwi-check/' + secrets.token_hex(12) + '/'
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler(prefix, reports, done, args.extensions)) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'
         url = f'http://127.0.0.1:{port}{prefix}'

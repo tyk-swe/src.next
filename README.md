@@ -88,3 +88,14 @@ stops and removes its ADB reverse mapping after the run.
 ```sh
 python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --screenshot /tmp/kiwi.png
 ```
+
+For extension checks, copy the two [test directories](kiwi/tests/extensions)
+to a test device, open Extensions, enable developer mode, and use **Load
+unpacked** on each directory. The fixtures only match this test's path on
+127.0.0.1. Each asks its background page or service worker for the extension
+action title. The test requires both responses when `--extensions` is set.
+
+```sh
+adb -s emulator-5554 push kiwi/tests/extensions /sdcard/Download/kiwi-tests
+python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --extensions
+```
