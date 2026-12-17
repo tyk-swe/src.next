@@ -759,6 +759,10 @@ public class NotificationUmaTracker {
 
     private void isChannelBlocked(
             @ChromeChannelDefinitions.ChannelId String channelId, Callback<Boolean> callback) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            callback.onResult(false);
+            return;
+        }
         mNotificationManager.getNotificationChannel(
                 channelId,
                 (channel) -> {

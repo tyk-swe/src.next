@@ -27,6 +27,7 @@ chrome/android/java/src/org/chromium/chrome/browser/LauncherShortcutActivity.jav
 chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupCreator.java
 chrome/android/java/src/org/chromium/chrome/browser/base/ColdStartTracker.java
+chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/trustedwebactivity/DisclosureUiPicker.java
 chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java
 chrome/android/java/src/org/chromium/chrome/browser/compositor/bottombar/contextualsearch/NoSystemGestureFrameLayout.java
@@ -40,11 +41,13 @@ chrome/android/java/src/org/chromium/chrome/browser/media/FullscreenVideoPicture
 chrome/android/java/src/org/chromium/chrome/browser/metrics/UmaUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationPlatformBridge.java
 chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationServiceImpl.java
+chrome/android/java/src/org/chromium/chrome/browser/notifications/tips/TipsUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/ntp/IncognitoNewTabPage.java
 chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/signin/SigninFirstRunFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationManager.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
 chrome/android/webapk/libs/common/src/org/chromium/webapk/lib/common/splash/SplashLayout.java
@@ -53,6 +56,8 @@ chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/Pack
 chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/AutofillClientProviderUtils.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/ImprovedBookmarkRow.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/bar/BookmarkBarButtonViewBinder.java
+chrome/browser/commerce/android/java/src/org/chromium/chrome/browser/commerce/PriceNotificationSettingsFragment.java
+chrome/browser/commerce/price_tracking/android/java/src/org/chromium/chrome/browser/price_tracking/PriceDropNotificationManagerImpl.java
 chrome/browser/content_settings/host_content_settings_map_factory.cc
 chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
 chrome/browser/fullscreen/android/java/src/org/chromium/chrome/browser/fullscreen/FullscreenOptions.java
