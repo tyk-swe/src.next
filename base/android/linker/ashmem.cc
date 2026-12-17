@@ -31,10 +31,12 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <array>
 #include <cerrno>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <string_view>
 
 #define ASHMEM_DEVICE "/dev/ashmem"
 #define LOG_E(...) \
@@ -157,11 +159,14 @@ int LegacyAshmemCreateRegion(const char* name, size_t size) {
   if (fd < 0) {
     return -1;
   }
-  char label[ASHMEM_NAME_LEN] = {};
+  std::array<char, ASHMEM_NAME_LEN> label = {};
   if (name) {
-    strlcpy(label, name, sizeof(label));
+    size_t index = 0;
+    for (char c : std::string_view(name).substr(0, label.size() - 1)) {
+      label[index++] = c;
+    }
   }
-  if ((name && ioctl(fd, ASHMEM_SET_NAME, label) < 0) ||
+  if ((name && ioctl(fd, ASHMEM_SET_NAME, label.data()) < 0) ||
       ioctl(fd, ASHMEM_SET_SIZE, size) < 0) {
     const int saved_errno = errno;
     close(fd);
