@@ -119,9 +119,14 @@ FFmpeg installation.
 
 For extension checks, copy the two [test directories](kiwi/tests/extensions)
 to a test device, open Extensions, enable developer mode, and use **Load
-unpacked** on each directory. The fixtures only match this test's path on
-127.0.0.1. Each asks its background page or service worker for the extension
-action title. The test requires both responses when `--extensions` is set.
+unpacked** on each directory. If the Android 7 picker only shows **Recent**,
+open the three-dot menu and choose **Show internal storage**. Open the side
+menu, choose the device, then browse to **Download → kiwi-tests**. Enter
+**mv2** and tap **Select**. Repeat for **mv3**.
+
+The fixtures only match this test's path on 127.0.0.1. Each asks its background
+page or service worker for the extension action title. The test requires both
+responses when `--extensions` is set.
 
 ```sh
 adb -s emulator-5554 push kiwi/tests/extensions /sdcard/Download/kiwi-tests
