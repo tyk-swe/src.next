@@ -163,6 +163,10 @@ public class FullscreenSigninMediator
                         mConfig.subtitle,
                         mConfig.dismissText,
                         /* showInitialLoadProgressSpinner= */ !mInitialLoadCompleted);
+        if (mConfig.shouldDisableSignin) {
+            // The sign-in animation otherwise draws its Chrome logo over the Kiwi artwork.
+            mModel.set(FullscreenSigninProperties.SHOW_ANIMATION, false);
+        }
 
         if (mInitialLoadCompleted) {
             onInitialLoadCompleted(assertNonNull(mDelegate.getPolicyLoadListener().get()));

@@ -4,7 +4,9 @@ base/android/java/src/org/chromium/base/PackageUtils.java
 base/android/java/src/org/chromium/base/PathUtils.java
 base/android/java/src/org/chromium/base/PowerMonitor.java
 base/android/java/src/org/chromium/base/RadioUtils.java
+base/android/java/src/org/chromium/base/process_launcher/ChildConnectionAllocator.java
 base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnection.java
+base/android/linker/ashmem.cc
 base/android/scoped_hardware_buffer_handle.cc
 build/android/gyp/proguard.py
 build/config/android/internal_rules.gni
