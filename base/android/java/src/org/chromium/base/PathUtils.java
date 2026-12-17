@@ -311,8 +311,15 @@ public abstract class PathUtils {
                                     .checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                             == PackageManager.PERMISSION_GRANTED
                     && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) {
-                return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                        .getAbsolutePath();
+                // On Nougat the app's storage mount can remain read-only even
+                // when the write permission alone has been granted.
+                File shared =
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (shared.isDirectory() && shared.canWrite()) return shared.getAbsolutePath();
+                File parent = shared.getParentFile();
+                if (!shared.exists() && parent != null && parent.canWrite()) {
+                    return shared.getAbsolutePath();
+                }
             }
             String[] dirs = getAllPrivateDownloadsDirectories();
             assert dirs != null;
