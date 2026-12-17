@@ -33,6 +33,12 @@
 #include "gpu/ipc/common/gpu_watchdog_timeout.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/constants.mojom.h"
 
+#if BUILDFLAG(IS_ANDROID)
+#include <unistd.h>
+
+#include "base/android/android_info.h"
+#endif
+
 #if BUILDFLAG(IS_MAC)
 #include "ui/accelerated_widget_mac/window_resize_helper_mac.h"
 #endif
@@ -455,7 +461,16 @@ void BrowserGpuChannelHostFactory::RestartTimeout() {
       gpu::kGpuWatchdogTimeout.InSeconds() * gpu::kRestartFactor + 5;
 #endif
 
-  timeout_.Start(FROM_HERE, base::Seconds(kGpuChannelTimeoutInSeconds),
+  // Some Nougat devices expose two CPUs but have only one online during
+  // startup. Loading the native library on this shared CPU can outlast the
+  // default deadline. Keep a finite timeout for a stalled service.
+  const bool slow_start =
+      base::android::android_info::sdk_int() <
+          base::android::android_info::SDK_VERSION_OREO &&
+      sysconf(_SC_NPROCESSORS_ONLN) == 1;
+  timeout_.Start(FROM_HERE,
+                 slow_start ? base::Minutes(2)
+                            : base::Seconds(kGpuChannelTimeoutInSeconds),
                  base::BindOnce(&DumpGpuStackOnProcessThread));
 #endif  // BUILDFLAG(IS_ANDROID)
 }

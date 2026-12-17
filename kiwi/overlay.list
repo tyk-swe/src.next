@@ -106,6 +106,7 @@ components/location/android/java/src/org/chromium/components/location/LocationUt
 components/update_client/op_xz.cc
 components/webapps/browser/android/java/src/org/chromium/components/webapps/WebappsIconUtils.java
 components/webapps/browser/android/java/src/org/chromium/components/webapps/pwa_universal_install/PwaUniversalInstallBottomSheetView.java
+content/browser/gpu/browser_gpu_channel_host_factory.cc
 content/public/android/java/src/org/chromium/content/browser/AudioFocusDelegate.java
 content/public/android/java/src/org/chromium/content/browser/accessibility/AssistDataBuilder.java
 content/public/android/java/src/org/chromium/content/browser/accessibility/ViewStructureBuilder.java
