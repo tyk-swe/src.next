@@ -157,12 +157,16 @@ public class PackageUtils {
     }
 
     public static @Nullable String computeCertSignatureSha256ForPackage(String packageName) {
-        PackageInfo pi = getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES);
-
-        if (pi == null || pi.signingInfo == null) {
-            return null;
+        Signature[] signatures;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageInfo pi = getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES);
+            if (pi == null || pi.signingInfo == null) return null;
+            signatures = pi.signingInfo.getSigningCertificateHistory();
+        } else {
+            PackageInfo pi = getPackageInfo(packageName, PackageManager.GET_SIGNATURES);
+            if (pi == null || pi.signatures == null || pi.signatures.length != 1) return null;
+            signatures = pi.signatures;
         }
-        Signature[] signatures = pi.signingInfo.getSigningCertificateHistory();
         if (signatures == null || signatures.length == 0) {
             return null;
         }

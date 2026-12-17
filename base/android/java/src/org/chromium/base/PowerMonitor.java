@@ -110,7 +110,7 @@ public class PowerMonitor {
                 powerConnectedFilter);
 
         PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        if (powerManager != null) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && powerManager != null) {
             powerManager.addThermalStatusListener(
                     new PowerManager.OnThermalStatusChangedListener() {
                         @Override
@@ -290,6 +290,7 @@ public class PowerMonitor {
 
     @CalledByNative
     private static int getCurrentThermalStatus() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return -1;
         // Creation of the PowerMonitor can be deferred based on the browser startup path.  If the
         // battery power is requested prior to the browser triggering the creation, force it to be
         // created now.

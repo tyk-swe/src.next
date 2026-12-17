@@ -1,4 +1,8 @@
 base/BUILD.gn
+base/android/java/src/org/chromium/base/PackageUtils.java
+base/android/java/src/org/chromium/base/PathUtils.java
+base/android/java/src/org/chromium/base/PowerMonitor.java
+base/android/java/src/org/chromium/base/RadioUtils.java
 base/android/scoped_hardware_buffer_handle.cc
 chrome/android/java/res_base/drawable/ic_launcher.xml
 chrome/android/java/res_base/drawable/ic_launcher_round.xml

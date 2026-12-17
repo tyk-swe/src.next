@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.os.Build;
 import android.os.Process;
 import android.telephony.SignalStrength;
 import android.telephony.TelephonyManager;
@@ -107,6 +108,7 @@ public class RadioUtils {
     @CalledByNative
     @SuppressWarnings("AssertionSideEffect") // isSupported() caches via sHaveAccessNetworkState.
     private static int getCellSignalLevel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return -1;
         assert isSupported();
         try (TraceEvent te = TraceEvent.scoped("RadioUtils::getCellSignalLevel")) {
             TelephonyManager telephonyManager =

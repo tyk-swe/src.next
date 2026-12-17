@@ -105,6 +105,17 @@ public abstract class PathUtils {
         File dataDir = context.getDataDir();
         File externalDir = ContextUtils.getApplicationContext().getExternalFilesDir(null);
         try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                // java.nio.file is unavailable on N. Match directory components
+                // after resolving symlinks, and reject missing paths as toRealPath does.
+                if (!file.exists()) return false;
+                File data = dataDir.getCanonicalFile();
+                File external = externalDir == null ? null : externalDir.getCanonicalFile();
+                for (File f = file.getCanonicalFile(); f != null; f = f.getParentFile()) {
+                    if (f.equals(data) || f.equals(external)) return true;
+                }
+                return false;
+            }
             Path fileRealPath = file.toPath().toRealPath();
             return (fileRealPath.startsWith(dataDir.toPath().toRealPath())
                     || (externalDir != null
@@ -372,6 +383,7 @@ public abstract class PathUtils {
      */
     @CalledByNative
     public static long getCacheQuotaBytes() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return -1;
         try {
             StorageManager storageManager =
                     ContextUtils.getApplicationContext().getSystemService(StorageManager.class);
