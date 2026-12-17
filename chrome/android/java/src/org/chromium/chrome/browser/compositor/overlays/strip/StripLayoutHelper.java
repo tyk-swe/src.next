@@ -503,6 +503,7 @@ public class StripLayoutHelper
     // used for hover actions. Consider using setAndStartRunningAnimator() to set and start this
     // animator.
     private @Nullable Animator mRunningAnimator;
+    private @Nullable Animator mEndingAnimator;
     private final List<Animator> mQueuedAnimators = new ArrayList<>();
 
     private boolean mCloseAnimationsRequested;
@@ -3588,10 +3589,21 @@ public class StripLayoutHelper
         // listeners are triggered accordingly.
         if (startQueuedCloseAnimations) queueCloseAnimationsIfAny();
         startQueuedAnimationsIfAny();
-        // Force any outstanding animations to finish. Need to recurse as some animations (like the
-        // multi-step tab close animation) kick off another animation once the first ends.
+        // A close listener can rebuild the strip and call finishAnimations() synchronously.
+        // On Nougat, AnimatorSet.isRunning() can still be true inside this callback. Never
+        // end that set twice, but do finish any follow-up animation installed by the listener.
         while (mRunningAnimator != null && mRunningAnimator.isRunning()) {
-            mRunningAnimator.end();
+            Animator animator = mRunningAnimator;
+            if (animator == mEndingAnimator) return;
+
+            Animator previous = mEndingAnimator;
+            mEndingAnimator = animator;
+            try {
+                animator.end();
+            } finally {
+                mEndingAnimator = previous;
+            }
+            if (mRunningAnimator == animator) mRunningAnimator = null;
         }
         mRunningAnimator = null;
     }

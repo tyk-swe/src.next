@@ -55,6 +55,7 @@ chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoor
 chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationManager.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
+chrome/android/junit/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelperTest.java
 chrome/android/webapk/libs/common/src/org/chromium/webapk/lib/common/splash/SplashLayout.java
 chrome/app/chromium_strings.grd
 chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
