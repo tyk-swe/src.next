@@ -1,0 +1,126 @@
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+
+from kiwi import build
+
+
+def git(repo, *args):
+    return subprocess.check_output(
+        ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+         '-c', 'commit.gpgsign=false', *args], cwd=repo, text=True).strip()
+
+
+class ProfileTest(unittest.TestCase):
+    def test_version_pin(self):
+        self.assertRegex(build.version(), r'^[a-f0-9]{40}$')
+        version = (build.ROOT / 'chrome/VERSION').read_text()
+        self.assertEqual(version, (build.ROOT / 'KIWI_VERSION').read_text())
+        self.assertIn('MAJOR=145\n', version)
+
+    def test_armv7_nougat(self):
+        args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
+        expected = dict(target_os='"android"', target_cpu='"arm"', arm_version='7',
+                        default_min_sdk_version='24', android_ndk_api_level='24',
+                        is_desktop_android='true', use_unofficial_version_number='false')
+        for key, value in expected.items():
+            self.assertEqual(args.get(key), value, key)
+        self.assertNotIn(args['chrome_public_manifest_package'],
+                         ('"org.chromium.chrome"', '"com.kiwibrowser.browser"'))
+
+    def test_inventory(self):
+        paths = (build.ROOT / 'kiwi/overlay.list').read_text().splitlines()
+        self.assertEqual(paths, sorted(set(paths)))
+        for name in paths:
+            self.assertEqual((build.ROOT / name).resolve(), build.ROOT / name)
+            self.assertTrue((build.ROOT / name).is_file(), name)
+
+
+class OverlayTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name).resolve()
+        self.root = self.work / 'kiwi-fork'
+        self.src = self.work / 'src'
+        self.src.mkdir()
+        (self.root / 'kiwi').mkdir(parents=True)
+        self.inventory = self.root / 'kiwi/overlay.list'
+        self.inventory.write_text('a\nb\n')
+        git(self.src, 'init', '-q')
+        for name in ('a', 'b'):
+            (self.src / name).write_text('original')
+            (self.root / name).write_text('kiwi')
+        git(self.src, 'add', '.')
+        git(self.src, 'commit', '-qm', 'upstream')
+        self.rev = git(self.src, 'rev-parse', 'HEAD')
+
+    def apply(self):
+        build.apply(self.work, self.rev, self.root)
+
+    def test_rerun_and_update(self):
+        self.apply()
+        file = self.src / 'a'
+        self.assertEqual(file.read_text(), 'kiwi')
+        os.utime(file, (1, 1))
+        self.apply()
+        self.assertEqual(file.stat().st_mtime, 1)
+        (self.root / 'a').write_text('revision 2')
+        self.apply()
+        self.assertEqual(file.read_text(), 'revision 2')
+
+    def test_preflight_protects_local_edits(self):
+        (self.src / 'b').write_text('work in progress')
+        with self.assertRaisesRegex(SystemExit, 'Refusing to overwrite'):
+            self.apply()
+        self.assertEqual((self.src / 'a').read_text(), 'original')
+        self.assertEqual((self.src / 'b').read_text(), 'work in progress')
+
+    def test_wrong_revision(self):
+        self.rev = '0' * 40
+        with self.assertRaisesRegex(SystemExit, 'Use Chromium'):
+            self.apply()
+
+    def test_escape_and_symlink(self):
+        for entry in ('../a', 'a/../b', '/absolute', 'a/.git/config'):
+            self.inventory.write_text(entry + '\n')
+            with self.assertRaisesRegex(SystemExit, 'Invalid path'):
+                self.apply()
+        self.inventory.write_text('a\n')
+        (self.src / 'a').unlink()
+        (self.src / 'a').symlink_to(self.src / 'b')
+        with self.assertRaisesRegex(SystemExit, 'Symlink'):
+            self.apply()
+
+    def test_new_source_does_not_clobber_untracked_file(self):
+        self.inventory.write_text('new\n')
+        (self.root / 'new').write_bytes(b'kiwi\x00')
+        (self.src / 'new').write_text('mine')
+        with self.assertRaisesRegex(SystemExit, 'Refusing to overwrite'):
+            self.apply()
+        (self.src / 'new').unlink()
+        self.apply()
+        self.assertEqual((self.src / 'new').read_bytes(), b'kiwi\x00')
+
+    def test_nested_dependency(self):
+        dep = self.src / 'dep'
+        dep.mkdir()
+        git(dep, 'init', '-q')
+        (dep / 'file').write_text('upstream')
+        git(dep, 'add', 'file')
+        git(dep, 'commit', '-qm', 'pinned')
+        sha = git(dep, 'rev-parse', 'HEAD')
+        git(self.src, 'update-index', '--add', '--cacheinfo', f'160000,{sha},dep')
+        git(self.src, 'commit', '-qm', 'add a gitlink')
+        self.rev = git(self.src, 'rev-parse', 'HEAD')
+        self.inventory.write_text('dep/file\n')
+        (self.root / 'dep').mkdir()
+        (self.root / 'dep/file').write_text('modified')
+        self.apply()
+        self.assertEqual((dep / 'file').read_text(), 'modified')
+        git(dep, 'commit', '-qam', 'other version')
+        with self.assertRaisesRegex(SystemExit, 'Unsynced dependency'):
+            self.apply()
