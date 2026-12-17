@@ -8,13 +8,15 @@ from pathlib import Path
 import secrets
 import subprocess
 import threading
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = 'com.kiwibrowser.browser.unofficial'
 CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 
 
-def handler(prefix, reports, done, extensions=False, media=False, navigation=False):
+def handler(prefix, reports, done, extensions=False, media=False, navigation=False,
+            download=None):
     expected = CHECKS | ({'Manifest V2', 'Manifest V3'} if extensions else set())
     page = Path(__file__).with_name('browser.html').read_bytes()
     if extensions:
@@ -25,12 +27,17 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
     if navigation:
         page = page.replace(b'<html ', b'<html data-verify-navigation ')
         expected = expected | {'Navigation', 'Web storage', 'History'}
+    if download:
+        link = f'id="download" href="{download}" download="{download}"'
+        page = page.replace(b'id="download" hidden', link.encode())
     pages = {
         prefix: ('text/html; charset=utf-8', page),
         prefix + 'kiwi.svg': ('image/svg+xml', (ROOT / 'kiwi_logo_circle.svg').read_bytes()),
         prefix + 'download.txt': ('text/plain; charset=utf-8', b'Kiwi download test\n'),
     }
 
+    if download:
+        pages[prefix + download] = ('application/octet-stream', download.encode() + b'\n')
     if navigation:
         pages[prefix + 'start'] = ('text/html; charset=utf-8', b"""<!doctype html>
 <title>Kiwi navigation test</title>
@@ -58,6 +65,8 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
             self.send_header('Content-Type', mime)
             self.send_header('Content-Length', str(len(data)))
             self.send_header('Cache-Control', 'no-store')
+            if download and self.path == prefix + download:
+                self.send_header('Content-Disposition', f'attachment; filename="{download}"')
             self.end_headers()
             self.wfile.write(data)
 
@@ -83,6 +92,22 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
     return BrowserTest
 
 
+def check_download(adb, filename, timeout):
+    """Check a user-initiated download in the standard Android 7 Downloads folder."""
+    path = '/sdcard/Download/' + filename
+    print(f'Tap "Download a test file" and confirm the default location for {filename}.',
+          flush=True)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        result = subprocess.run([*adb, 'exec-out', 'cat', path], stdout=subprocess.PIPE)
+        if result.returncode == 0 and result.stdout == filename.encode() + b'\n':
+            print('Verified download at', path)
+            subprocess.run([*adb, 'shell', 'rm', path], check=True)
+            return
+        time.sleep(2)
+    raise SystemExit(f'Timed out checking downloaded bytes in {path}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Build directory containing src/')
@@ -91,6 +116,8 @@ def main():
     parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--navigation', action='store_true',
                         help='Navigate between pages and test storage and session history')
+    parser.add_argument('--download', action='store_true',
+                        help='Wait for a manual download and verify its contents over ADB')
     parser.add_argument('--media', action='store_true',
                         help='Decode H.264 and AAC, then check the pixel and audio samples')
     parser.add_argument('--extensions', action='store_true',
@@ -101,7 +128,8 @@ def main():
     reports = []
     done = threading.Event()
     prefix = '/kiwi-check/' + secrets.token_hex(12) + '/'
-    test = handler(prefix, reports, done, args.extensions, args.media, args.navigation)
+    download = f'kiwi-{secrets.token_hex(10)}.txt' if args.download else None
+    test = handler(prefix, reports, done, args.extensions, args.media, args.navigation, download)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'
@@ -123,6 +151,8 @@ def main():
                 args.screenshot.write_bytes(image)
             if not all(value is True for value in reports[0]['checks'].values()):
                 raise SystemExit('Browser check failed')
+            if download:
+                check_download(adb, download, args.timeout)
         finally:
             server.shutdown()
             subprocess.run([*adb, 'reverse', '--remove', endpoint], check=False)

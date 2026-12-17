@@ -98,6 +98,11 @@ Pass `--navigation` to navigate between two pages, read the values written
 to session and local storage on the first page, and exercise the browser
 history using a same-document back navigation.
 
+Pass `--download` to check a real download. Tap **Download a test file** on
+the page and confirm the default filename and location. The script reads the
+randomly named file in `/sdcard/Download` over ADB and removes it only after
+its full contents match. This check expects Android 7's default Downloads folder.
+
 Pass `--media` to also play a one-second H.264 clip and decode an AAC tone.
 The checks read the video dimensions, a decoded pixel, and the audio samples.
 The [fixture generator](kiwi/tests/media/generate.sh) uses FFmpeg. The generated
