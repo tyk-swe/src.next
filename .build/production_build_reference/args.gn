@@ -14,6 +14,8 @@ is_desktop_android = true
 
 is_debug = false
 is_java_debug = false
+# Omit development-only assertions in the release APK on memory-limited phones.
+dcheck_always_on = false
 is_component_build = false
 symbol_level = 0
 use_remoteexec = false

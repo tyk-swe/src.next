@@ -25,6 +25,7 @@ class ProfileTest(unittest.TestCase):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
         expected = dict(target_os='"android"', target_cpu='"arm"', arm_version='7',
                         default_min_sdk_version='24', android_ndk_api_level='24',
+                        is_debug='false', is_java_debug='false', dcheck_always_on='false',
                         generate_about_credits='true', disable_fieldtrial_testing_config='true',
                         is_desktop_android='true', use_unofficial_version_number='false',
                         proprietary_codecs='true', ffmpeg_branding='"Chrome"',
