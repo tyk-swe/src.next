@@ -597,6 +597,10 @@ public class ClipboardImpl extends Clipboard
     }
 
     private void onPrimaryClipTimestampInvalidated() {
+        // Nougat delivers clipboard change events even while the window is unfocused.
+        // ClipDescription only exposes a timestamp starting with Android O.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+
         ClipDescription clipDescription = mClipboardManager.getPrimaryClipDescription();
         if (clipDescription == null) return;
 
