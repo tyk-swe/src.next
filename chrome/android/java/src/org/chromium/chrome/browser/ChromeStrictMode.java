@@ -4,6 +4,7 @@
 
 package org.chromium.chrome.browser;
 
+import android.os.Build;
 import android.os.Looper;
 import android.os.StrictMode;
 import android.text.TextUtils;
@@ -97,8 +98,12 @@ public class ChromeStrictMode {
                 .detectLeakedRegistrationObjects()
                 .detectLeakedSqlLiteObjects();
 
-        vmPolicy.detectContentUriWithoutPermission();
-        vmPolicy.detectCredentialProtectedWhileLocked().detectImplicitDirectBoot();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vmPolicy.detectContentUriWithoutPermission();
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            vmPolicy.detectCredentialProtectedWhileLocked().detectImplicitDirectBoot();
+        }
 
         // File URI leak detection, has false positives when file URI intents are passed between
         // Chrome activities in separate processes. See http://crbug.com/508282#c11.

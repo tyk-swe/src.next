@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Bundle;
 
 import androidx.annotation.VisibleForTesting;
@@ -83,6 +84,7 @@ public class LauncherShortcutActivity extends Activity {
      * @param profile The profile used to check whether incognito mode is enabled.
      */
     public static void updateIncognitoShortcut(Context context, Profile profile) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return;
         SharedPreferencesManager preferences = ChromeSharedPreferences.getInstance();
         boolean incognitoEnabled = IncognitoUtils.isIncognitoModeEnabled(profile);
         boolean incognitoShortcutAdded =

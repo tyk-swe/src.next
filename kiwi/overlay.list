@@ -15,9 +15,14 @@ chrome/android/java/res_chromium_base/mipmap-xhdpi/app_icon.png
 chrome/android/java/res_chromium_base/mipmap-xxhdpi/app_icon.png
 chrome/android/java/res_chromium_base/mipmap-xxxhdpi/app_icon.png
 chrome/android/java/res_chromium_base/values/channel_constants.xml
+chrome/android/java/src/org/chromium/chrome/browser/ChromeStrictMode.java
 chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+chrome/android/java/src/org/chromium/chrome/browser/LauncherShortcutActivity.java
+chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
+chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupCreator.java
 chrome/android/java/src/org/chromium/chrome/browser/metrics/UmaUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
 chrome/browser/content_settings/host_content_settings_map_factory.cc
 chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/channels/ChannelsUpdater.java

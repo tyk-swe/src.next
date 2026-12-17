@@ -2444,7 +2444,8 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
             // Maintain tab state by re-parenting tabs when a Chrome window is moved between
             // displays.
             if (newConfig.touchscreen != mConfig.touchscreen
-                    || newConfig.colorMode != mConfig.colorMode) {
+                    || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                            && newConfig.colorMode != mConfig.colorMode)) {
                 doRecreateActivity();
                 return;
             }
@@ -3016,7 +3017,9 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
                     : "View "
                             + v.toString()
                             + " inflated from layout ID #"
-                            + v.getSourceLayoutResId()
+                            + (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                                    ? v.getSourceLayoutResId()
+                                    : 0)
                             + " was not a ControlContainer. "
                             + " If you can reproduce, post in crbug.com/1236981";
         }

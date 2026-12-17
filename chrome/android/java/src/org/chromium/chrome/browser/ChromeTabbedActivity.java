@@ -4752,6 +4752,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
      * @param isIncognito Whether the shortcut or action created a new incognito tab.
      */
     private void reportNewTabShortcutUsed(boolean isIncognito) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return;
         ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
         shortcutManager.reportShortcutUsed(
                 isIncognito ? "new-incognito-tab-shortcut" : "new-tab-shortcut");
