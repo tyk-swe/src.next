@@ -39,6 +39,32 @@ def parse_memory(output):
                 pssKiB=sum(p['pssKiB'] for p in processes.values()))
 
 
+def sample_memory(adb, timeout, previous_pid=None):
+    """Allow a child to exit mid-report, but fail if the browser restarts."""
+    # Nougat's system-wide dump can time out under ARM emulation. A local
+    # package dump includes sandboxed children without calling into the app.
+    for attempt in range(1, 4):
+        output = subprocess.check_output([
+            *adb, 'shell', 'dumpsys', '-t', str(timeout), 'meminfo',
+            '--local', '--package', PACKAGE,
+        ], text=True, timeout=timeout + 10)
+        pids = re.findall(r'^\*\* MEMINFO in pid (\d+) \[' + re.escape(PACKAGE)
+                          + r'\] \*\*', output, re.M)
+        if len(pids) != 1:
+            raise ValueError('Missing or duplicate Kiwi browser process')
+        if previous_pid is not None and int(pids[0]) != previous_pid:
+            raise ValueError('Kiwi browser restarted during this round')
+        previous_pid = int(pids[0])
+        try:
+            sample = parse_memory(output)
+        except ValueError:
+            if attempt == 3:
+                raise
+            time.sleep(3)
+        else:
+            return dict(sample, browserPid=previous_pid, attempts=attempt)
+
+
 def handler(path, times, done):
     class Request(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -111,31 +137,30 @@ def main():
     parser.add_argument('--serial', required=True)
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--rounds', type=int, default=3)
+    parser.add_argument('--warm-links', type=int, default=1,
+                        help='Number of links to open without restarting Kiwi per round')
     parser.add_argument('--timeout', type=int, default=300, help='Seconds per navigation')
     parser.add_argument('--settle', type=int, default=30, help='Seconds before sampling memory')
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--test-profile', action='store_true', required=True,
                         help='Confirm Kiwi may be force-stopped and test tabs opened')
     args = parser.parse_args()
-    if min(args.rounds, args.timeout, args.settle) < 1:
-        parser.error('Rounds, timeout and settle interval must be positive.')
+    if min(args.rounds, args.warm_links, args.timeout, args.settle) < 1:
+        parser.error('Rounds, warm links, timeout and settle interval must be positive.')
     if args.report.exists():
         parser.error('Specify a new report file.')
     adb = [args.adb, '-s', args.serial]
-    report = dict(device=device_info(adb), rounds=args.rounds, settleSeconds=args.settle, samples=[])
+    report = dict(device=device_info(adb), rounds=args.rounds, warmLinks=args.warm_links,
+                  settleSeconds=args.settle, samples=[])
     print(report['device'], flush=True)
     for iteration in range(args.rounds):
-        for cold in (True, False):
-            sample = measure(adb, args.timeout, cold)
+        pid = None
+        for link in range(args.warm_links + 1):
+            sample = measure(adb, args.timeout, cold=link == 0)
             print(iteration + 1, sample, flush=True)
             time.sleep(args.settle)
-            # Nougat's system-wide dump can time out under ARM emulation.
-            # This includes sandboxed children and avoids calling into the app.
-            meminfo = subprocess.check_output([
-                *adb, 'shell', 'dumpsys', '-t', str(args.timeout), 'meminfo',
-                '--local', '--package', PACKAGE,
-            ], text=True, timeout=args.timeout + 10)
-            sample['memory'] = parse_memory(meminfo)
+            sample['memory'] = sample_memory(adb, args.timeout, pid)
+            pid = sample['memory']['browserPid']
             print(sample['memory'], flush=True)
             report['samples'].append(sample)
             args.report.write_text(json.dumps(report, indent=2) + '\n')

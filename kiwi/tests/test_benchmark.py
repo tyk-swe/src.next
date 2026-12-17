@@ -2,7 +2,7 @@ from io import BytesIO
 import json
 import threading
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from kiwi.tests import run_benchmark as bench
 
@@ -26,6 +26,29 @@ class BenchmarkTest(unittest.TestCase):
                         rows.replace(app + ']', 'browser]')):
             with self.assertRaises(ValueError):
                 bench.parse_memory(invalid)
+
+    @patch('time.sleep')
+    @patch('subprocess.check_output')
+    def test_memory_retry_requires_same_browser(self, command, sleep):
+        browser = f'** MEMINFO in pid 10 [{bench.PACKAGE}] **\n  TOTAL  100  0\n'
+        child = f'** MEMINFO in pid 12 [{bench.PACKAGE}:renderer] **\n  TOTAL  0  0\n'
+        command.side_effect = [browser + child, browser]
+        sample = bench.sample_memory(['adb'], 60)
+        self.assertEqual((sample['pssKiB'], sample['attempts'], sample['browserPid']),
+                         (100, 2, 10))
+        sleep.assert_called_once()
+        command.side_effect = [browser + child, browser.replace('pid 10', 'pid 14')]
+        with self.assertRaisesRegex(ValueError, 'restarted'):
+            bench.sample_memory(['adb'], 60)
+        command.side_effect = [browser]
+        with self.assertRaisesRegex(ValueError, 'restarted'):
+            bench.sample_memory(['adb'], 60, previous_pid=12)
+        command.side_effect = [browser + child] * 3
+        with self.assertRaisesRegex(ValueError, 'invalid Kiwi process'):
+            bench.sample_memory(['adb'], 60)
+        command.side_effect = [child]
+        with self.assertRaisesRegex(ValueError, 'Missing or duplicate'):
+            bench.sample_memory(['adb'], 60)
 
     def test_readiness_requires_navigation_and_layout(self):
         times = {}

@@ -225,7 +225,10 @@ python3 kiwi/tests/run_benchmark.py --serial emulator-5554 --test-profile \
 ```
 
 Each round starts the stopped app, then opens the same workload with Kiwi
-running. The host measures time from the ADB launch command to the first HTTP
+running. Use `--rounds 1 --warm-links 10` to exercise repeated tab replacement.
+The benchmark fails if the main browser process changes during a round.
+It retries incomplete memory reports up to twice and records the number of
+attempts with every sample. The host measures time from the ADB launch command to the first HTTP
 request and to a callback after layout and two animation frames. The latter
 includes ADB and loopback overhead. It does not measure physical display time.
 The page also reports its own navigation time on the Android clock. After
