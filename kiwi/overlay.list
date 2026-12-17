@@ -11,6 +11,7 @@ base/android/linker/ashmem.cc
 base/android/pre_freeze_background_memory_trimmer_unittest.cc
 base/android/scoped_hardware_buffer_handle.cc
 base/android/self_compaction_manager.cc
+base/system/sys_info.cc
 build/android/gyp/optimize_resources.py
 build/android/gyp/proguard.py
 build/android/gyp/write_build_config.py

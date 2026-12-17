@@ -49,6 +49,11 @@ On a checkout that predates this change, run once online to fetch the
 sample profile before using `--offline`. Use `--out Tune` to build in
 `src/out/Tune` alongside an existing build in `src/out/Kiwi`.
 
+On ARMv7 devices with up to 2 GiB of RAM, Kiwi also opts into Chromium's
+partial low-end mode. It uses smaller caches for inactive web storage and
+thread allocations, and avoids duplicate buffers during partial image decodes.
+The mode also adjusts media buffering. It leaves site isolation intact.
+
 Android version code `763216110` identifies this revision of the unofficial
 APK. The browser version remains `145.0.7632.161`. To upgrade from
 `763216100` while retaining your profile, install an APK signed with the
