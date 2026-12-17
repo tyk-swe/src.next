@@ -5,6 +5,7 @@
 package org.chromium.ui.edge_to_edge;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.os.Build;
 import android.view.Window;
 
@@ -22,6 +23,10 @@ public class WindowSystemBarColorHelper extends BaseSystemBarColorHelper {
         mWindow = window;
 
         mStatusBarColor = mWindow.getStatusBarColor();
+        // Nougat always draws white navigation buttons, even on light themes.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            mWindow.setNavigationBarColor(Color.BLACK);
+        }
         mNavBarColor = mWindow.getNavigationBarColor();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             mNavBarDividerColor = mWindow.getNavigationBarDividerColor();
@@ -47,7 +52,8 @@ public class WindowSystemBarColorHelper extends BaseSystemBarColorHelper {
     /** Wrapper call to {@link Window#setNavigationBarColor(int)}. */
     @Override
     public void applyNavBarColor() {
-        mWindow.setNavigationBarColor(mNavBarColor);
+        mWindow.setNavigationBarColor(
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O ? Color.BLACK : mNavBarColor);
     }
 
     /** Wrapper call to {@link Window#setNavigationBarDividerColor(int)}} */
