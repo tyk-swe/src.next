@@ -12,6 +12,9 @@ build_webui("build") {
   grd_prefix = "extensions"
 
   static_files = [ "extensions.html" ]
+  if (is_android) {
+    static_files += [ "kiwi_logo_circle.svg" ]
+  }
 
   ts_files = [
     "activity_log/activity_log.html.ts",
