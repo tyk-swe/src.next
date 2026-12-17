@@ -40,6 +40,7 @@ python3 kiwi/build.py ../kiwi-build --offline -j 16
 python3 -m unittest discover -s kiwi/tests
 python3 kiwi/tests/run_api_probe.py ../kiwi-build --serial emulator-5554 --api 24
 python3 kiwi/tests/run_egl_probe.py ../kiwi-build --serial emulator-5554
+python3 kiwi/tests/run_class_probe.py ../kiwi-build --serial emulator-5554
 ```
 
 ## What the checks cover
@@ -56,8 +57,10 @@ python3 kiwi/verify_apk.py ../kiwi-build
 The API probe runs the same R8 and L8 steps on a small Java program and executes
 it with Android's runtime. It tests time calculations and file I/O. Pass
 `--api 25` for Android 7.1. The EGL probe draws a pixel using an ARMv7
-binary and checks the color it reads back on the device. Browser
-startup and navigation require separate tests of the complete APK.
+binary and checks the color it reads back on the device. The class probe
+selects the manifest components and key UI classes from the R8 mapping and
+loads them in a 32-bit ART process without initializing the native engine.
+Browser startup and navigation require separate tests of the complete APK.
 
 ## Source and attribution
 
