@@ -4,8 +4,10 @@
 
 package org.chromium.base;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -295,10 +297,8 @@ public abstract class PathUtils {
     }
 
     /**
-     * Returns the downloads directory. Before Android Q, this returns the public download directory
-     * for Chrome app. On Q+, this returns the first private download directory for the app, since Q
-     * will block public directory access. May return empty string when there are no external
-     * storage volumes mounted.
+     * Before Android Q, use the shared Downloads directory if storage access was granted.
+     * Otherwise use app-specific storage. Returns an empty string if no volume is mounted.
      */
     @SuppressWarnings("unused")
     @CalledByNative
@@ -306,7 +306,14 @@ public abstract class PathUtils {
         if (sDownloadsDirectoryForTesting != null) return sDownloadsDirectoryForTesting;
         // TODO(crbug.com/41187555): Move calls to getDownloadsDirectory() to background thread.
         try (StrictModeContext ignored = StrictModeContext.allowDiskReads()) {
-            // https://developer.android.com/preview/privacy/scoped-storage
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                    && ContextUtils.getApplicationContext()
+                                    .checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            == PackageManager.PERMISSION_GRANTED
+                    && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) {
+                return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                        .getAbsolutePath();
+            }
             String[] dirs = getAllPrivateDownloadsDirectories();
             assert dirs != null;
             return dirs.length == 0 ? "" : dirs[0];

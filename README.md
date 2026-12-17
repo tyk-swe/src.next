@@ -93,6 +93,15 @@ against the same FFmpeg and Opus archives to check decoded video and audio
 directly on the device. Features that need newer system APIs, such as notification channels
 and system autofill, are gated by OS version.
 
+## Downloads on Android 7
+
+With Android's Storage permission, Kiwi can use the shared **Download**
+folder. Without it, the default is
+`Android/data/com.kiwibrowser.browser.unofficial/files/Download` on the
+primary storage volume. Open the browser's **Downloads** menu to access these
+files. Move any files you want to keep out of the app-specific folder before
+uninstalling Kiwi.
+
 ## Browser smoke test
 
 After installing the complete APK and finishing first-run setup, connect
