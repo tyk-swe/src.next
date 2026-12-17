@@ -13,6 +13,7 @@ import zipfile
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Build directory containing src/')
+    parser.add_argument('--api', type=int, choices=(24, 25), default=24)
     parser.add_argument('--serial', required=True, help='ADB serial of the test device')
     args = parser.parse_args()
     src = args.work.resolve() / 'src'
@@ -55,8 +56,8 @@ def main():
                 '/system/bin', 'KiwiApiProbe', '7', f'{device}/probe.txt',
             ], text=True)
             print(output, end='')
-            if 'API 24, armeabi-v7a' not in output or 'PASS ' not in output:
-                raise SystemExit('The API 24 ARMv7 test did not pass.')
+            if f'API {args.api}, armeabi-v7a' not in output or 'PASS ' not in output:
+                raise SystemExit(f'The API {args.api} ARMv7 test did not pass.')
         finally:
             subprocess.run([*adb, 'shell', 'rm', '-rf', device], check=False)
 
