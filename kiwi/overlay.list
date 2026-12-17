@@ -11,8 +11,12 @@ base/android/linker/ashmem.cc
 base/android/pre_freeze_background_memory_trimmer_unittest.cc
 base/android/scoped_hardware_buffer_handle.cc
 base/android/self_compaction_manager.cc
+build/android/gyp/optimize_resources.py
 build/android/gyp/proguard.py
+build/android/gyp/write_build_config.py
 build/config/android/internal_rules.gni
+build/config/android/rules.gni
+chrome/android/chrome_public_apk_tmpl.gni
 chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
 chrome/android/java/AndroidManifest.xml
 chrome/android/java/res/values/ids.xml

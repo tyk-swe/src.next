@@ -20,6 +20,9 @@ import("//device/vr/buildflags/buildflags.gni")
 import("channel.gni")
 
 declare_args() {
+  # Run the Android resource shrinker when distributing a standalone APK.
+  optimize_chrome_public_apk_resources = false
+
   # Android package name to use when compiling the public chrome targets
   # (chrome_public_apk, trichrome_chrome_bundle, etc. as well as the
   # *_bundle variants). This defaults to the Chromium browser package name.
@@ -322,9 +325,14 @@ template("chrome_common_apk_or_module_tmpl") {
         proguard_configs += invoker.proguard_configs
       }
 
-      # We only optimize resources for bundles since APKs are not shipped.
-      # Resources only live in the base module atm as such we only need to set
-      # these on the base module
+      if (optimize_chrome_public_apk_resources && _target_type == "android_apk" &&
+          target_name == "chrome_public_apk") {
+        # Keep names available for Resources.getIdentifier() on older Android.
+        short_resource_paths = true
+        strip_unused_resources = true
+      }
+
+      # Bundle resources only live in the base module.
       if (_is_bundle) {
         # Removes metadata needed for Resources.getIdentifier("resource_name").
         strip_resource_names = true
