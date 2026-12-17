@@ -171,7 +171,7 @@ public class WebContentsDarkModeMessageControllerUnitTest {
         when(mMockActivity.getResources()).thenReturn(mMockResources);
         when(mMockResources.getString(anyInt())).thenReturn(TEST_LINK_STRING);
         when(mMockResources.getString(eq(R.string.auto_dark_message_title)))
-                .thenReturn(TEST_OPT_OUT_TITLE);
+                .thenReturn(TEST_OPT_OUT_TITLE + " Chrome");
         when(mMockResources.getString(eq(R.string.auto_dark_message_opt_in_title)))
                 .thenReturn(TEST_OPT_IN_TITLE);
 
@@ -203,7 +203,7 @@ public class WebContentsDarkModeMessageControllerUnitTest {
         reset(mMockWebContents, mMockSettingsNavigation, mMockTracker);
         setOptOut(true);
         String enabledFeature = USER_ED_FEATURE;
-        String messageTitle = TEST_OPT_OUT_TITLE;
+        String messageTitle = TEST_OPT_OUT_TITLE + " Kiwi";
         when(mMockTracker.shouldTriggerHelpUi(eq(enabledFeature))).thenReturn(true);
 
         // Successfully send message.

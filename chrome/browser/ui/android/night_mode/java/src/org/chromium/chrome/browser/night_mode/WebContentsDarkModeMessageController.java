@@ -140,7 +140,9 @@ public class WebContentsDarkModeMessageController {
                                 MessageBannerProperties.TINT_NONE)
                         .with(
                                 MessageBannerProperties.TITLE,
-                                resources.getString(R.string.auto_dark_message_title))
+                                // Keep the translated message and use the name of this browser.
+                                resources.getString(R.string.auto_dark_message_title)
+                                        .replace("Chrome", "Kiwi"))
                         .with(MessageBannerProperties.DESCRIPTION, description)
                         .with(
                                 MessageBannerProperties.PRIMARY_BUTTON_TEXT,

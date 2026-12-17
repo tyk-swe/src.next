@@ -58,10 +58,13 @@ chrome/android/java/src/org/chromium/chrome/browser/signin/SigninFirstRunFragmen
 chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
+chrome/android/java/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreator.java
 chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationManager.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
+chrome/android/junit/BUILD.gn
 chrome/android/junit/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelperTest.java
+chrome/android/junit/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreatorUnitTest.java
 chrome/android/webapk/libs/common/src/org/chromium/webapk/lib/common/splash/SplashLayout.java
 chrome/app/chromium_strings.grd
 chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
@@ -100,6 +103,8 @@ chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/ext
 chrome/browser/ui/android/logo/java/src/org/chromium/chrome/browser/logo/LogoMediator.java
 chrome/browser/ui/android/night_mode/BUILD.gn
 chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java
+chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeMessageController.java
+chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeMessageControllerUnitTest.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/LocationBarCoordinator.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/OmniboxSuggestionsDropdownEmbedderImpl.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
