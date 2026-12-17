@@ -1,5 +1,6 @@
 import io
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 import zipfile
@@ -20,6 +21,33 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
         self.assertEqual(verify_apk.check_manifest(self.MANIFEST), '145.0.7632.161')
         with self.assertRaisesRegex(ValueError, 'OpenGL ES'):
             verify_apk.check_manifest(self.MANIFEST.replace('0x20000', '0x30000'))
+
+    def test_locale_resources_and_aliases(self):
+        def pack(second=3, alias=0):
+            return (struct.pack('<IBxxxHH', 5, 1, 1, 1) + struct.pack('<HI', 1, 28)
+                    + struct.pack('<HI', 0, 29) + struct.pack('<HH', second, alias) + b'X')
+
+        self.assertEqual(verify_apk.locale_ids(pack(), 'test'), {1, 3})
+        for malformed in (b'', pack()[:-1], pack(second=1), pack(alias=1)):
+            with self.assertRaisesRegex(ValueError, 'locale'):
+                verify_apk.locale_ids(malformed, 'test')
+
+        def check(spanish):
+            output = io.BytesIO()
+            with zipfile.ZipFile(output, 'w') as z:
+                for locale in verify_apk.LOCALES:
+                    data = spanish if locale == 'es' else pack()
+                    if data is not None:
+                        z.writestr(f'assets/locales/{locale}.pak', data)
+            with zipfile.ZipFile(output) as z:
+                verify_apk.check_locales(z)
+
+        self.assertEqual(len(verify_apk.LOCALES), 83)
+        check(pack())
+        with self.assertRaisesRegex(ValueError, 'Missing locale: es'):
+            check(None)
+        with self.assertRaisesRegex(ValueError, 'Translation IDs differ'):
+            check(pack(second=4))
 
     def test_startup_assets(self):
         def verify(snapshot, compression=zipfile.ZIP_STORED):

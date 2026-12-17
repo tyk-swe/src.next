@@ -16,6 +16,14 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.kiwibrowser.browser.unofficial'
 ABI = 'armeabi-v7a'
+# Base locale packs shipped by the original standalone M145 build. Gender
+# variants are supplemental packs and can legitimately contain no entries.
+LOCALES = frozenset('''
+    af am ar ar-XB as az be bg bn bs ca cs da de el en-GB en-US en-XA es es-419 et eu fa
+    fi fil fr fr-CA gl gu he hi hr hu hy id is it ja ka kk km kn ko ky lo lt lv mk ml mn
+    mr ms my nb ne nl or pa pl pt-BR pt-PT ro ru si sk sl sq sr sr-Latn sv sw ta te th
+    tr uk ur uz vi zh-CN zh-HK zh-TW zu
+'''.split())
 
 
 def require(condition, reason):
@@ -99,6 +107,44 @@ def dynamic_symbols(readelf, files):
     return defined, required
 
 
+def locale_ids(data, name):
+    """Read IDs from a GRIT v5 UTF-8 pack, including translated string aliases."""
+    require(len(data) >= 18, f'Truncated locale header: {name}')
+    version, encoding, count, aliases = struct.unpack_from('<IBxxxHH', data)
+    require(version == 5 and encoding == 1 and count, f'Invalid locale pack: {name}')
+    alias_start = 12 + 6 * (count + 1)  # Includes the end-of-data sentinel.
+    start = alias_start + 4 * aliases
+    require(start < len(data), f'Truncated locale table: {name}')
+    entries = list(struct.iter_unpack('<HI', data[12:alias_start]))
+    require(entries[0][1] == start and entries[-1] == (0, len(data)),
+            f'Invalid locale data bounds: {name}')
+    ids = set()
+    previous = 0
+    for key, offset in entries[:-1]:
+        require(previous < key and start <= offset <= len(data),
+                f'Invalid locale index: {name}')
+        ids.add(key)
+        previous, start = key, offset
+    for key, index in struct.iter_unpack('<HH', data[alias_start:entries[0][1]]):
+        require(key and key not in ids and index < count, f'Invalid locale alias: {name}')
+        ids.add(key)
+    return ids
+
+
+def check_locales(archive):
+    names = set(archive.namelist())
+    reference = None
+    for locale in ['en-US', *sorted(LOCALES - {'en-US'})]:
+        name = f'assets/locales/{locale}.pak'
+        require(name in names, f'Missing locale: {locale}')
+        require(archive.getinfo(name).compress_type == zipfile.ZIP_STORED,
+                f'Compressed locale: {locale}')
+        ids = locale_ids(archive.read(name), name)
+        if reference is None:
+            reference = ids
+        require(ids == reference, f'Translation IDs differ from en-US: {locale}')
+
+
 def check_assets(archive):
     # Chromium maps these assets directly out of the standalone APK.
     mapped = ('snapshot_blob_32.bin', 'icudtl.dat', 'resources.pak',
@@ -129,6 +175,7 @@ def check_contents(apk, third):
         require(f'lib/{ABI}/libchrome.so' in libs, 'Missing 32-bit browser library')
         require(all(n.startswith(f'lib/{ABI}/') for n in libs), 'Unexpected ABI in APK')
         check_assets(z)
+        check_locales(z)
         available = system | {Path(n).name for n in libs}
         exported, _ = dynamic_symbols(readelf, [ndk / n for n in sorted(system)])
         imports = {}

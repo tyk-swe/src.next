@@ -79,7 +79,8 @@ python3 kiwi/tests/run_image_probe.py ../kiwi-build --serial emulator-5554
 The build runs `kiwi/verify_apk.py` after signing. It checks the package and
 version, launcher, SDK and OpenGL ES requirements, signature, ZIP alignment,
 V8 snapshot, ICU data, resource packs, DEX headers, Java backport, and 32-bit
-ARM shared objects.
+ARM shared objects. It validates the indexes of all 83 base locale packs and
+compares their translation IDs, including aliases, with the US English pack.
 It checks native dependencies against the Android 7 system libraries.
 Run it separately with the command below.
 
