@@ -195,3 +195,26 @@ responses when `--extensions` is set.
 adb -s emulator-5554 push kiwi/tests/extensions /sdcard/Download/kiwi-tests
 python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --extensions
 ```
+
+## Startup and memory measurements
+
+Use a disposable test profile with first-run setup complete and the screen
+unlocked. The benchmark force-stops Kiwi between rounds and opens local test
+tabs. It leaves app data intact. Put Android platform tools on your PATH.
+
+```sh
+python3 kiwi/tests/run_benchmark.py --serial emulator-5554 --test-profile \
+  --rounds 5 --settle 45 --timeout 900 --report /tmp/kiwi-benchmark.json
+```
+
+Each round starts the stopped app, then opens the same workload with Kiwi
+running. The host measures time from the ADB launch command to the first HTTP
+request and to a callback after layout and two animation frames. The latter
+includes ADB and loopback overhead. It does not measure physical display time.
+The page also reports its own navigation time on the Android clock. After
+each settling interval the script records proportional set size (PSS) from
+Android 7 across the browser and its child processes.
+
+Compare medians on the same device with matching profiles, screen size,
+extensions and background activity. Report emulator timings separately from
+hardware measurements. Keep the JSON from incomplete runs separate.

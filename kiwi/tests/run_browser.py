@@ -132,10 +132,11 @@ def device_info(adb):
     ], text=True).split('\n', 2)
     version = re.search(r'^\s*versionName=(\S+)', package, re.M)
     abi = re.search(r'^\s*primaryCpuAbi=(\S+)', package, re.M)
-    if not version or not abi:
+    code = re.search(r'^\s*versionCode=(\d+)\b', package, re.M)
+    if not version or not code or not abi:
         raise SystemExit('Could not verify the installed Kiwi version and ABI')
     return {'androidRelease': release, 'androidApi': int(api), 'package': PACKAGE,
-            'versionName': version[1], 'primaryCpuAbi': abi[1]}
+            'versionName': version[1], 'versionCode': int(code[1]), 'primaryCpuAbi': abi[1]}
 
 
 def main():

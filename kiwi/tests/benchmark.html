@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiwi startup test</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px sans-serif; color: #152c39; padding: 1em; margin: auto; max-width: 40em; }
+  h1 { font-size: 1.5em; }
+  main { display: grid; gap: .7em; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  article { background: #e7f5fa; border-radius: .6em; padding: 1em; }
+  article:nth-child(3n) { background: #e2f6e6; }
+</style>
+<h1>Kiwi startup test</h1>
+<main></main>
+<script>
+  const list = document.querySelector("main");
+  for (let i = 0; i < 80; ++i) {
+    const item = document.createElement("article");
+    item.textContent = "Local browser test " + (i + 1);
+    list.appendChild(item);
+  }
+  // Wait for layout and an opportunity to paint. This is a readiness
+  // signal, not a measurement of when the pixels reach the display.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (document.visibilityState !== "visible" || !list.lastChild.offsetHeight) return;
+    fetch("ready", {method: "POST", body: JSON.stringify({
+      count: list.children.length, navigationMs: performance.now()
+    })});
+  }));
+</script>

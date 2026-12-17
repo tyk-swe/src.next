@@ -48,10 +48,12 @@ class BrowserReportTest(unittest.TestCase):
     def test_device_details(self, check_output):
         check_output.return_value = (
             '7.1.1\n25\nPackages:\n    versionName=145.0.7632.161\n'
+            '    versionCode=763216100 minSdk=24 targetSdk=36\n'
             '    primaryCpuAbi=armeabi-v7a\n    secondaryCpuAbi=null\n')
         self.assertEqual(run_browser.device_info(['adb']), {
             'androidRelease': '7.1.1', 'androidApi': 25, 'package': run_browser.PACKAGE,
-            'versionName': '145.0.7632.161', 'primaryCpuAbi': 'armeabi-v7a'})
+            'versionName': '145.0.7632.161', 'versionCode': 763216100,
+            'primaryCpuAbi': 'armeabi-v7a'})
 
     @patch('subprocess.check_output')
     def test_missing_browser(self, check_output):
