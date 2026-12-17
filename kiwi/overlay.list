@@ -65,6 +65,7 @@ chrome/browser/commerce/price_tracking/android/java/src/org/chromium/chrome/brow
 chrome/browser/content_settings/host_content_settings_map_factory.cc
 chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
 chrome/browser/educational_tip/java/src/org/chromium/chrome/browser/educational_tip/EducationalTipModuleUtils.java
+chrome/browser/extensions/api/developer_private/developer_private_functions.cc
 chrome/browser/fullscreen/android/java/src/org/chromium/chrome/browser/fullscreen/FullscreenOptions.java
 chrome/browser/hub/internal/android/java/src/org/chromium/chrome/browser/hub/ApplyButtonData.java
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/NotificationUmaTracker.java
@@ -121,6 +122,7 @@ content/public/android/java/src/org/chromium/content/browser/input/ImeAdapterImp
 content/public/android/java/src/org/chromium/content/browser/input/ImeUtils.java
 content/public/android/java/src/org/chromium/content/browser/selection/SmartSelectionProvider.java
 content/public/android/java/src/org/chromium/content_public/browser/PendingSelectionMenu.java
+content/renderer/render_thread_impl.cc
 extensions/common/extension_features.cc
 gpu/command_buffer/client/internal/mappable_buffer_ahb.cc
 gpu/command_buffer/service/image_reader_gl_owner.h
