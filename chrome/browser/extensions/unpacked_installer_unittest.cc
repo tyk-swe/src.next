@@ -2,8 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "chrome/browser/extensions/unpacked_installer.h"
+#include "extensions/browser/unpacked_installer.h"
 
+#include "base/command_line.h"
 #include "base/files/file_util.h"
 #include "base/test/metrics/histogram_tester.h"
 #include "base/test/scoped_feature_list.h"
@@ -12,6 +13,7 @@
 #include "chrome/browser/extensions/extension_service_test_with_install.h"
 #include "chrome/browser/extensions/extension_util.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/common/buildflags.h"
 #include "chrome/common/pref_names.h"
 #include "components/crx_file/id_util.h"
 #include "extensions/browser/extension_registry.h"
@@ -19,9 +21,12 @@
 #include "extensions/browser/permissions_manager.h"
 #include "extensions/browser/test_extension_registry_observer.h"
 #include "extensions/browser/test_management_policy.h"
+#include "extensions/buildflags/buildflags.h"
 #include "extensions/common/extension_features.h"
 #include "extensions/common/mojom/manifest.mojom-shared.h"
 #include "extensions/common/switches.h"
+
+static_assert(BUILDFLAG(ENABLE_EXTENSIONS_CORE));
 
 namespace extensions {
 
@@ -56,7 +61,7 @@ TEST_P(UnpackedInstallerUnitTest, WithheldHostPermissionsWithFlag) {
   TestExtensionRegistryObserver observer(registry());
   base::FilePath extension_path =
       data_dir().AppendASCII("api_test/simple_all_urls");
-  extensions::UnpackedInstaller::Create(service())->Load(extension_path);
+  extensions::UnpackedInstaller::Create(profile())->Load(extension_path);
   scoped_refptr<const Extension> loaded_extension =
       observer.WaitForExtensionLoaded();
 
@@ -72,6 +77,9 @@ TEST_P(UnpackedInstallerUnitTest, WithheldHostPermissionsWithFlag) {
             flag_enabled);
 }
 
+// --load-extension is not allowed in Google Chrome branded builds (except on
+// ChromeOS), so these tests are skipped in that configuration.
+#if !BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_CHROMEOS)
 TEST_P(UnpackedInstallerUnitTest,
        RecordCommandLineDeveloperModeMetrics_EnabledDeveloperModeOff) {
   // Developer Mode is disabled by default.
@@ -183,6 +191,7 @@ TEST_P(UnpackedInstallerUnitTest,
       /*sample=*/1,
       /*expected_count=*/1);
 }
+#endif
 
 INSTANTIATE_TEST_SUITE_P(All, UnpackedInstallerUnitTest, testing::Bool());
 

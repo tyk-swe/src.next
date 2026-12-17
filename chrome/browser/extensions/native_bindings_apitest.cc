@@ -8,13 +8,13 @@
 #include "base/run_loop.h"
 #include "base/strings/stringprintf.h"
 #include "base/test/metrics/histogram_tester.h"
+#include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/extensions/extension_action_dispatcher.h"
 #include "chrome/browser/extensions/extension_apitest.h"
 #include "chrome/browser/extensions/extension_util.h"
 #include "chrome/browser/renderer_context_menu/render_view_context_menu_test_util.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
-#include "chrome/test/base/ui_test_utils.h"
 #include "components/sessions/content/session_tab_helper.h"
 #include "content/public/test/browser_test.h"
 #include "content/public/test/browser_test_utils.h"
@@ -28,6 +28,7 @@
 #include "extensions/browser/extension_util.h"
 #include "extensions/browser/process_manager.h"
 #include "extensions/browser/script_result_queue.h"
+#include "extensions/common/extension_features.h"
 #include "extensions/common/mojom/view_type.mojom.h"
 #include "extensions/common/switches.h"
 #include "extensions/test/extension_test_message_listener.h"
@@ -44,6 +45,43 @@ namespace {
 // a boolean "is API available") so we can better verify expected errors and
 // give more meaningful messages in the case of failure.
 constexpr char kCheckApiAvailability[] =
+    R"(
+       async function verifyApiIsAvailable() {
+         let message;
+         try {
+           const tabs = await chrome.tabs.query({});
+           chrome.test.assertEq(1, tabs.length);
+           const debuggee = {tabId: tabs[0].id};
+           await chrome.debugger.attach(debuggee, '1.3');
+           await chrome.debugger.detach(debuggee);
+           message = 'success';
+         } catch (e) {
+           message = 'Unexpected error: ' + e.toString();
+         }
+         chrome.test.sendScriptResult(message);
+       }
+
+       async function verifyApiIsNotAvailable() {
+         let message;
+         try {
+           // Note: we try to call a method on the API (and not just test
+           // accessing it) since, if it was previously instantiated when the
+           // API was available, it would still be present.
+           await chrome.debugger.getTargets();
+           message = 'API unexpectedly available.';
+         } catch(e) {
+           const expectedError =
+               `Error: Failed to read the 'debugger' property from ` +
+               `'Object': The 'debugger' API is only available for users ` +
+               'in developer mode.';
+           message = e.toString() == expectedError
+               ? 'success'
+               : 'Unexpected error: ' + e.toString();
+         }
+         chrome.test.sendScriptResult(message);
+       })";
+
+constexpr char kCheckApiAvailabilityUserScripts[] =
     R"(const script =
            {
              id: 'script',
@@ -89,17 +127,32 @@ constexpr char kCheckApiAvailability[] =
          chrome.test.sendScriptResult(message);
        })";
 
+bool ApiExists(content::WebContents* web_contents,
+               const std::string& api_name) {
+  return content::EvalJs(web_contents,
+                         base::StringPrintf("!!%s;", api_name.c_str()))
+      .ExtractBool();
+}
+
+bool ObjectIsDefined(content::WebContents* web_contents,
+                     const std::string& object_name) {
+  return content::EvalJs(web_contents,
+                         base::StringPrintf("self.hasOwnProperty('%s');",
+                                            object_name.c_str()))
+      .ExtractBool();
+}
+
 }  // namespace
 
 // And end-to-end test for extension APIs using native bindings.
 class NativeBindingsApiTest : public ExtensionApiTest {
  public:
-  NativeBindingsApiTest() {}
+  NativeBindingsApiTest() = default;
 
   NativeBindingsApiTest(const NativeBindingsApiTest&) = delete;
   NativeBindingsApiTest& operator=(const NativeBindingsApiTest&) = delete;
 
-  ~NativeBindingsApiTest() override {}
+  ~NativeBindingsApiTest() override = default;
 
   void SetUpCommandLine(base::CommandLine* command_line) override {
     ExtensionApiTest::SetUpCommandLine(command_line);
@@ -157,16 +210,15 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, DeclarativeEvents) {
   // The extension's page action should currently be hidden.
   ExtensionAction* action =
       ExtensionActionManager::Get(profile())->GetExtensionAction(*extension);
-  content::WebContents* web_contents =
-      browser()->tab_strip_model()->GetActiveWebContents();
+  content::WebContents* web_contents = GetActiveWebContents();
   int tab_id = sessions::SessionTabHelper::IdForTab(web_contents).id();
   EXPECT_FALSE(action->GetIsVisible(tab_id));
   EXPECT_TRUE(action->GetDeclarativeIcon(tab_id).IsEmpty());
 
   // Navigating to example.com should show the page action.
-  ASSERT_TRUE(ui_test_utils::NavigateToURL(
-      browser(), embedded_test_server()->GetURL(
-                     "example.com", "/native_bindings/simple.html")));
+  ASSERT_TRUE(NavigateToURL(
+      web_contents, embedded_test_server()->GetURL(
+                        "example.com", "/native_bindings/simple.html")));
   base::RunLoop().RunUntilIdle();
   EXPECT_TRUE(action->GetIsVisible(tab_id));
   EXPECT_FALSE(action->GetDeclarativeIcon(tab_id).IsEmpty());
@@ -226,16 +278,14 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, WebRequest) {
   ASSERT_TRUE(extension);
   ASSERT_TRUE(catcher.GetNextResult()) << catcher.message();
 
-  ASSERT_TRUE(ui_test_utils::NavigateToURL(
-      browser(), embedded_test_server()->GetURL(
-                     "example.com", "/native_bindings/simple.html")));
+  auto* web_contents = GetActiveWebContents();
+  ASSERT_TRUE(NavigateToURL(
+      web_contents, embedded_test_server()->GetURL(
+                        "example.com", "/native_bindings/simple.html")));
 
   GURL expected_url = embedded_test_server()->GetURL(
       "example.com", "/native_bindings/simple2.html");
-  EXPECT_EQ(expected_url, browser()
-                              ->tab_strip_model()
-                              ->GetActiveWebContents()
-                              ->GetLastCommittedURL());
+  EXPECT_EQ(expected_url, web_contents->GetLastCommittedURL());
 }
 
 // Tests the context menu API, which includes calling sendRequest with an
@@ -269,8 +319,7 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, ContextMenusTest) {
     EXPECT_TRUE(listener.WaitUntilSatisfied());
   }
 
-  content::WebContents* web_contents =
-      browser()->tab_strip_model()->GetActiveWebContents();
+  content::WebContents* web_contents = GetActiveWebContents();
   std::unique_ptr<TestRenderViewContextMenu> menu(
       TestRenderViewContextMenu::Create(web_contents,
                                         GURL("https://www.example.com")));
@@ -315,9 +364,10 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, ErrorsInCallbackTest) {
            });
          });)");
 
-  ASSERT_TRUE(ui_test_utils::NavigateToURL(
-      browser(), embedded_test_server()->GetURL(
-                     "example.com", "/native_bindings/simple.html")));
+  ASSERT_TRUE(
+      NavigateToURL(GetActiveWebContents(),
+                    embedded_test_server()->GetURL(
+                        "example.com", "/native_bindings/simple.html")));
 
   ExtensionTestMessageListener listener("callback");
   ASSERT_TRUE(LoadExtension(test_dir.UnpackedPath()));
@@ -326,23 +376,17 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, ErrorsInCallbackTest) {
 
 // Tests that bindings are available in WebUI pages.
 IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, WebUIBindings) {
-  ASSERT_TRUE(
-      ui_test_utils::NavigateToURL(browser(), GURL("chrome://extensions")));
-  content::WebContents* web_contents =
-      browser()->tab_strip_model()->GetActiveWebContents();
-  auto api_exists = [web_contents](const std::string& api_name) {
-    return content::EvalJs(web_contents,
-                           base::StringPrintf("!!%s;", api_name.c_str()))
-        .ExtractBool();
-  };
+  auto* web_contents = GetActiveWebContents();
+  ASSERT_TRUE(NavigateToURL(web_contents, GURL("chrome://extensions")));
 
-  EXPECT_TRUE(api_exists("chrome.developerPrivate"));
-  EXPECT_TRUE(api_exists("chrome.developerPrivate.getProfileConfiguration"));
-  EXPECT_TRUE(api_exists("chrome.management"));
-  EXPECT_TRUE(api_exists("chrome.management.setEnabled"));
-  EXPECT_FALSE(api_exists("chrome.networkingPrivate"));
-  EXPECT_FALSE(api_exists("chrome.sockets"));
-  EXPECT_FALSE(api_exists("chrome.browserAction"));
+  EXPECT_TRUE(ApiExists(web_contents, "chrome.developerPrivate"));
+  EXPECT_TRUE(ApiExists(web_contents,
+                        "chrome.developerPrivate.getProfileConfiguration"));
+  EXPECT_TRUE(ApiExists(web_contents, "chrome.management"));
+  EXPECT_TRUE(ApiExists(web_contents, "chrome.management.setEnabled"));
+  EXPECT_FALSE(ApiExists(web_contents, "chrome.networkingPrivate"));
+  EXPECT_FALSE(ApiExists(web_contents, "chrome.sockets"));
+  EXPECT_FALSE(ApiExists(web_contents, "chrome.browserAction"));
 }
 
 // Tests creating an API from a context that hasn't been initialized yet
@@ -607,7 +651,7 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, MV2PromisesNotSupported) {
 
   // The above test makes 2 calls to chrome.tabs.create, so check that those
   // have been logged in the histograms we expect, but not to the histograms
-  // specifcally tracking service worker and MV3 calls.
+  // specifically tracking service worker and MV3 calls.
   EXPECT_EQ(2, histogram_tester.GetBucketCount(
                    "Extensions.Functions.ExtensionCalls",
                    functions::HistogramValue::TABS_CREATE));
@@ -619,58 +663,415 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest, MV2PromisesNotSupported) {
                    functions::HistogramValue::TABS_CREATE));
 }
 
-IN_PROC_BROWSER_TEST_F(
-    NativeBindingsApiTest,
+class NativeBindingsBrowserNamespaceTest : public NativeBindingsApiTest {
+ public:
+  NativeBindingsBrowserNamespaceTest() {
+    scoped_feature_list_.InitAndEnableFeature(
+        extensions_features::kExtensionBrowserNamespaceAlternative);
+  }
+
+  NativeBindingsBrowserNamespaceTest(
+      const NativeBindingsBrowserNamespaceTest&) = delete;
+  const NativeBindingsBrowserNamespaceTest& operator=(
+      const NativeBindingsBrowserNamespaceTest&) = delete;
+  ~NativeBindingsBrowserNamespaceTest() override = default;
+
+ protected:
+  base::test::ScopedFeatureList scoped_feature_list_;
+};
+
+// Tests that extension background script contexts have access to
+// `chrome.<extension_api>` and `browser.<extension_api>` objects.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       ChromeAndBrowserObjects_ExtensionBackground) {
+  ASSERT_TRUE(RunExtensionTest("browser_object/background_context"))
+      << message_;
+}
+
+// Tests that extension foreground script contexts (e.g. content script,
+// extension page) have access to `chrome.<extension_api>` and
+// `browser.<extension_api>` objects.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       ChromeAndBrowserObjects_ExtensionForeground) {
+  ASSERT_TRUE(StartEmbeddedTestServer());
+  const GURL& test_website =
+      embedded_test_server()->GetURL("a.com", "/title1.html");
+
+  const Extension* extension = LoadExtension(
+      test_data_dir_.AppendASCII("browser_object/foreground_context"));
+  ASSERT_TRUE(extension);
+
+  // Content script.
+  ResultCatcher catcher;
+  auto* web_contents = GetActiveWebContents();
+  ASSERT_TRUE(NavigateToURL(web_contents, test_website));
+  ASSERT_TRUE(catcher.GetNextResult()) << catcher.message();
+
+  // Extension page.
+  ResultCatcher extension_resource_catcher;
+  ASSERT_TRUE(NavigateToURL(
+      web_contents,
+      GURL(extension->GetResourceURL("extension_resource_page.html"))));
+  ASSERT_TRUE(catcher.GetNextResult()) << catcher.message();
+}
+
+// Tests that an externally connectable webpage has access to
+// `chrome.<extension_api>` and `browser.<extension_api>` objects. Additionally
+// it tests that `chrome.app` is bound, but `browser.app` is not.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       ChromeAndBrowserObjects_ExternallyConnectableWebpage) {
+  ASSERT_TRUE(StartEmbeddedTestServer());
+  const GURL& test_website =
+      embedded_test_server()->GetURL("a.com", "/title1.html");
+
+  TestExtensionDir test_dir;
+  test_dir.WriteManifest(
+      R"({
+          "name": "Externally connectable test extension",
+          "version": "0.1",
+          "manifest_version": 3,
+          "externally_connectable": {
+            "matches": ["*://a.com/*"]
+          }
+        })");
+  test_dir.WriteFile(FILE_PATH_LITERAL("background.js"), "");
+  ASSERT_TRUE(LoadExtension(test_dir.UnpackedPath()));
+
+  auto* web_contents = GetActiveWebContents();
+  ASSERT_TRUE(NavigateToURL(web_contents, test_website));
+
+  EXPECT_TRUE(ApiExists(web_contents, "chrome.runtime"));
+  EXPECT_TRUE(ApiExists(web_contents, "browser.runtime"));
+  EXPECT_TRUE(ApiExists(web_contents, "chrome.app"));
+  EXPECT_FALSE(ApiExists(web_contents, "browser.app"));
+}
+
+// Tests that the `browser` namespace is not available in WebUI.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest, WebUIBindings) {
+  ASSERT_TRUE(StartEmbeddedTestServer());
+  auto* web_contents = GetActiveWebContents();
+  ASSERT_TRUE(NavigateToURL(web_contents, GURL("chrome://extensions")));
+
+  EXPECT_TRUE(ObjectIsDefined(web_contents, "chrome"));
+  EXPECT_FALSE(ObjectIsDefined(web_contents, "browser"));
+}
+
+// Tests that an arbitrary web page with no extension API access has access to
+// the `chrome` namespace, but not the browser namespace.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       TestNonExtensionChromeAndBrowserObjects) {
+  ASSERT_TRUE(StartEmbeddedTestServer());
+  const GURL& test_website =
+      embedded_test_server()->GetURL("a.com", "/title1.html");
+  auto* web_contents = GetActiveWebContents();
+  ASSERT_TRUE(NavigateToURL(web_contents, test_website));
+
+  EXPECT_TRUE(ObjectIsDefined(web_contents, "chrome"));
+  EXPECT_FALSE(ObjectIsDefined(web_contents, "browser"));
+}
+
+// Tests that the browser namespace includes the devtools API.
+// Regression test for https://crbug.com/470092691.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       ChromeAndBrowserObjects_DevTools) {
+  // Load an extension that creates a devtools page/panel.
+  TestExtensionDir test_dir;
+  test_dir.WriteManifest(
+      R"({
+          "name": "DevTools test extension",
+          "version": "0.1",
+          "manifest_version": 3,
+          "devtools_page": "devtools.html"
+        })");
+  test_dir.WriteFile(FILE_PATH_LITERAL("devtools.html"),
+                     "<script src='devtools.js'></script>");
+  // Tests that the extension devtools page can access the devtools API.
+  test_dir.WriteFile(FILE_PATH_LITERAL("devtools.js"),
+                     R"(chrome.test.runTests([
+                        function checkDevTools() {
+                          chrome.test.assertTrue(chrome.devtools !== undefined,
+                                                 'chrome.devtools');
+                          chrome.test.assertTrue(browser.devtools !== undefined,
+                                                 'browser.devtools');
+                          chrome.test.succeed();
+                        }
+                      ]);)");
+
+  ResultCatcher catcher;
+  const Extension* extension = LoadExtension(test_dir.UnpackedPath());
+  ASSERT_TRUE(extension);
+
+  // Open a devtools window to get the extension devtools page (and tests) to
+  // load.
+  DevToolsWindow::OpenDevToolsWindow(GetActiveWebContents(),
+                                     DevToolsToggleAction::Show(),
+                                     DevToolsOpenedByAction::kUnknown);
+
+  // Wait for the devtools tests to run.
+  ASSERT_TRUE(catcher.GetNextResult()) << catcher.message();
+}
+
+// Tests that standard APIs like `runtime` are distinct objects in the `chrome`
+// and `browser` namespaces, even if they point to the same underlying API.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       ChromeAndBrowserObjects_ApiAliasing) {
+  TestExtensionDir test_dir;
+  test_dir.WriteManifest(
+      R"({
+          "name": "Api Aliasing test",
+          "version": "0.1",
+          "manifest_version": 3,
+          "background": {"service_worker": "background.js"}
+        })");
+  test_dir.WriteFile(FILE_PATH_LITERAL("background.js"),
+                     R"(chrome.test.runTests([
+                        function checkApiAliasing() {
+                          // Standard APIs like runtime are independently
+                          // created for both chrome and browser namespaces.
+                          // They are not aliases of each other identity-wise,
+                          // but they provide the same functionality.
+
+                          // Try to modify chrome.runtime as representative of
+                          // most APIs since they use the same bindings
+                          // accessor. In a non-devtools-page context like this,
+                          // the API root on chrome is typically writable.
+                          let originalRuntimeApi = chrome.runtime;
+                          chrome.runtime = 'bar';
+                          chrome.test.assertEq('bar', chrome.runtime);
+
+                          // Verify that browser.runtime was not affected by
+                          // the change to chrome.runtime, confirming it's an
+                          // independent object instance.
+                          chrome.test.assertEq(originalRuntimeApi,
+                                               browser.runtime);
+
+                          // Revert modification for the following tests.
+                          chrome.runtime = originalRuntimeApi;
+                          chrome.test.assertEq(originalRuntimeApi,
+                                               chrome.runtime);
+
+                          // Modify a member of chrome.runtime and confirm
+                          // browser.runtime reflects that change, because
+                          // both independent binding objects point to the
+                          // same underlying API implementation.
+                          chrome.runtime.sendMessage = 'bar';
+                          chrome.test.assertEq('bar',
+                                               chrome.runtime.sendMessage);
+                          chrome.test.assertEq(chrome.runtime.sendMessage,
+                                               browser.runtime.sendMessage);
+
+                          chrome.test.succeed();
+                        }
+                      ]);)");
+
+  ResultCatcher catcher;
+  const Extension* extension = LoadExtension(test_dir.UnpackedPath());
+  ASSERT_TRUE(extension);
+  ASSERT_TRUE(catcher.GetNextResult()) << catcher.message();
+}
+
+// Tests that browser.devtools is aliased to chrome.devtools in a devtools
+// context. This is unique because devtools API is injected by the devtools
+// frontend rather than the standard extension bindings system.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       ChromeAndBrowserObjects_DevToolsApiAliasing) {
+  TestExtensionDir test_dir;
+  test_dir.WriteManifest(
+      R"({
+          "name": "DevTools Aliasing test",
+          "version": "0.1",
+          "manifest_version": 3,
+          "devtools_page": "devtools.html"
+        })");
+  test_dir.WriteFile(FILE_PATH_LITERAL("devtools.html"),
+                     "<script src='devtools.js'></script>");
+  test_dir.WriteFile(FILE_PATH_LITERAL("devtools.js"),
+                     R"(chrome.test.runTests([
+                        function checkDevtoolsApiAliasing() {
+                          // Unlike other APIs, browser.devtools is a dynamic
+                          // alias (via a getter) to chrome.devtools. This is
+                          // necessary because devtools is injected by the
+                          // devtools frontend.
+
+                          // Attempts to overwrite the root chrome.devtools
+                          // object do not succeed though. In this context
+                          // (devtools page), it is non-writable/configurable.
+                          let originalDevtoolsApi = chrome.devtools;
+                          chrome.devtools = 'bar';
+                          chrome.test.assertEq(originalDevtoolsApi,
+                                               chrome.devtools);
+
+                          // Since browser.devtools is a getter that looks up
+                          // chrome.devtools, it still matches whatever is on
+                          // chrome.
+                          chrome.test.assertEq(chrome.devtools,
+                                               browser.devtools);
+
+                          // Modify a member of chrome.devtools and confirm
+                          // browser.devtools reflects that change, because
+                          // it is a direct dynamic alias to the same
+                          // underlying object.
+                          chrome.devtools.panels = 'bar';
+                          chrome.test.assertEq('bar', browser.devtools.panels);
+
+                          chrome.test.succeed();
+                        }
+                      ]);)");
+
+  ResultCatcher catcher;
+  const Extension* extension = LoadExtension(test_dir.UnpackedPath());
+  ASSERT_TRUE(extension);
+
+  DevToolsWindow::OpenDevToolsWindow(GetActiveWebContents(),
+                                     DevToolsToggleAction::Show(),
+                                     DevToolsOpenedByAction::kUnknown);
+
+  ASSERT_TRUE(catcher.GetNextResult()) << catcher.message();
+}
+
+// Tests that devtools is NOT available if the extension doesn't have a
+// devtools page.
+IN_PROC_BROWSER_TEST_F(NativeBindingsBrowserNamespaceTest,
+                       ChromeAndBrowserObjects_NoDevTools) {
+  TestExtensionDir test_dir;
+  test_dir.WriteManifest(
+      R"({
+          "name": "No DevTools test extension",
+          "version": "0.1",
+          "manifest_version": 3
+        })");
+  test_dir.WriteFile(FILE_PATH_LITERAL("page.html"),
+                     "<script src='page.js'></script>");
+  test_dir.WriteFile(FILE_PATH_LITERAL("page.js"),
+                     R"(chrome.test.runTests([
+                        function checkNoDevTools() {
+                          chrome.test.assertEq(undefined, chrome.devtools);
+                          chrome.test.assertEq(undefined, browser.devtools);
+                          chrome.test.succeed();
+                        }
+                      ]);)");
+
+  ResultCatcher catcher;
+  const Extension* extension = LoadExtension(test_dir.UnpackedPath());
+  ASSERT_TRUE(extension);
+
+  // Navigate to the extension page to run devtools tests.
+  ASSERT_TRUE(NavigateToURL(GetActiveWebContents(),
+                            extension->GetResourceURL("page.html")));
+
+  // Wait for the devtools tests to run.
+  ASSERT_TRUE(catcher.GetNextResult()) << catcher.message();
+}
+
+// TODO(crbug.com/401226626): Test that the browser object also has dev mode
+// restricted APIs set on correctly as well.
+
+class DeveloperModeNativeBindingsApiTest
+    : public NativeBindingsApiTest,
+      public testing::WithParamInterface<bool> {
+ public:
+  DeveloperModeNativeBindingsApiTest() {
+    if (GetParam()) {
+      // Ensure chrome.debugger is controlled by Developer Mode.
+      scoped_feature_list_.InitWithFeatures(
+          /*enabled_features=*/
+          {extensions_features::kUserScriptUserExtensionToggle,
+           extensions_features::kDebuggerAPIRestrictedToDevMode},
+          /*disabled_features=*/{});
+
+    } else {
+      // Ensure chrome.userScripts is controlled by Developer Mode.
+      scoped_feature_list_.InitWithFeatures(
+          /*enabled_features=*/{}, /*disabled_features=*/{
+              extensions_features::kUserScriptUserExtensionToggle,
+              extensions_features::kDebuggerAPIRestrictedToDevMode});
+    }
+  }
+
+ private:
+  base::test::ScopedFeatureList scoped_feature_list_;
+};
+
+// TODO(crbug.com/390138269): Revert the user scripts specific testing once the
+// extensions::kUserScriptUserExtensionToggle feature is launched.
+IN_PROC_BROWSER_TEST_P(
+    DeveloperModeNativeBindingsApiTest,
     DeveloperModeOnlyWithAPIPermissionUserIsNotInDeveloperMode) {
-  // With kDeveloperModeRestriction enabled, developer mode-only APIs
-  // should not be available if the user is not in developer mode.
+  // Developer mode-only APIs should not be available if the user is not in
+  // developer mode.
   SetCustomArg("not_in_developer_mode");
   util::SetDeveloperModeForProfile(profile(), false);
-  ASSERT_TRUE(RunExtensionTest(
-      "native_bindings/developer_mode_only_with_api_permission"))
-      << message_;
+  if (GetParam()) {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/developer_mode_only_with_api_permission"))
+        << message_;
+  } else {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/developer_mode_only_with_user_scripts_api_permission"))
+        << message_;
+  }
 }
 
-IN_PROC_BROWSER_TEST_F(
-    NativeBindingsApiTest,
+IN_PROC_BROWSER_TEST_P(
+    DeveloperModeNativeBindingsApiTest,
     DeveloperModeOnlyWithAPIPermissionUserIsInDeveloperMode) {
-  // With kDeveloperModeRestriction enabled, developer mode-only APIs
-  // should be available if the user is in developer mode.
+  // Developer mode-only APIs should be available if the user is in developer
+  // mode.
   SetCustomArg("in_developer_mode");
   util::SetDeveloperModeForProfile(profile(), true);
-  ASSERT_TRUE(RunExtensionTest(
-      "native_bindings/developer_mode_only_with_api_permission"))
-      << message_;
+  if (GetParam()) {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/developer_mode_only_with_api_permission"))
+        << message_;
+  } else {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/developer_mode_only_with_user_scripts_api_permission"))
+        << message_;
+  }
 }
 
-IN_PROC_BROWSER_TEST_F(
-    NativeBindingsApiTest,
+IN_PROC_BROWSER_TEST_P(
+    DeveloperModeNativeBindingsApiTest,
     DeveloperModeOnlyWithoutAPIPermissionUserIsNotInDeveloperMode) {
   util::SetDeveloperModeForProfile(profile(), false);
-  ASSERT_TRUE(RunExtensionTest(
-      "native_bindings/developer_mode_only_without_api_permission"))
-      << message_;
+  if (GetParam()) {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/developer_mode_only_without_api_permission"))
+        << message_;
+  } else {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/"
+        "developer_mode_only_without_user_scripts_api_permission"))
+        << message_;
+  }
 }
 
-IN_PROC_BROWSER_TEST_F(
-    NativeBindingsApiTest,
+IN_PROC_BROWSER_TEST_P(
+    DeveloperModeNativeBindingsApiTest,
     DeveloperModeOnlyWithoutAPIPermissionUserIsInDeveloperMode) {
   util::SetDeveloperModeForProfile(profile(), true);
-  ASSERT_TRUE(RunExtensionTest(
-      "native_bindings/developer_mode_only_without_api_permission"))
-      << message_;
+  if (GetParam()) {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/developer_mode_only_without_api_permission"))
+        << message_;
+  } else {
+    ASSERT_TRUE(RunExtensionTest(
+        "native_bindings/"
+        "developer_mode_only_without_user_scripts_api_permission"))
+        << message_;
+  }
 }
 
 // Tests that changing the developer mode setting affects existing renderers
 // for page-based contexts (i.e., the main renderer thread).
-IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
+IN_PROC_BROWSER_TEST_P(DeveloperModeNativeBindingsApiTest,
                        SwitchingDeveloperModeAffectsExistingRenderers_Pages) {
   static constexpr char kManifest[] =
       R"({
            "name": "Test",
            "manifest_version": 3,
            "version": "0.1",
-           "permissions": ["userScripts"]
+           "permissions": ["%s"]
          })";
   static constexpr char kPageHtml[] =
       R"(<!doctype html>
@@ -679,9 +1080,12 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
          </html>)";
 
   TestExtensionDir test_dir;
-  test_dir.WriteManifest(kManifest);
+  test_dir.WriteManifest(
+      base::StringPrintf(kManifest, GetParam() ? "debugger" : "userScripts"));
   test_dir.WriteFile(FILE_PATH_LITERAL("page.html"), kPageHtml);
-  test_dir.WriteFile(FILE_PATH_LITERAL("page.js"), kCheckApiAvailability);
+  test_dir.WriteFile(
+      FILE_PATH_LITERAL("page.js"),
+      GetParam() ? kCheckApiAvailability : kCheckApiAvailabilityUserScripts);
   test_dir.WriteFile(FILE_PATH_LITERAL("script.js"), "// blank");
 
   const Extension* extension = LoadExtension(test_dir.UnpackedPath());
@@ -690,9 +1094,8 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
   const GURL extension_url = extension->GetResourceURL("page.html");
 
   // Navigate to the extension page.
-  ASSERT_TRUE(ui_test_utils::NavigateToURL(browser(), extension_url));
-  content::WebContents* existing_tab =
-      browser()->tab_strip_model()->GetActiveWebContents();
+  auto* existing_tab = GetActiveWebContents();
+  ASSERT_TRUE(NavigateToURL(existing_tab, extension_url));
   ASSERT_EQ(extension_url, existing_tab->GetLastCommittedURL());
 
   ScriptResultQueue result_queue;
@@ -715,7 +1118,7 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
 // Tests that incognito windows use the developer mode setting from the
 // original, on-the-record profile (since incognito windows can't separately
 // set developer mode).
-IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
+IN_PROC_BROWSER_TEST_P(DeveloperModeNativeBindingsApiTest,
                        IncognitoRenderersUseOriginalProfilesDevModeSetting) {
   static constexpr char kManifest[] =
       R"({
@@ -723,7 +1126,7 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
            "manifest_version": 3,
            "version": "0.1",
            "incognito": "split",
-           "permissions": ["userScripts"]
+           "permissions": ["%s"]
          })";
   static constexpr char kPageHtml[] =
       R"(<!doctype html>
@@ -732,9 +1135,12 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
          </html>)";
 
   TestExtensionDir test_dir;
-  test_dir.WriteManifest(kManifest);
+  test_dir.WriteManifest(
+      base::StringPrintf(kManifest, GetParam() ? "debugger" : "userScripts"));
   test_dir.WriteFile(FILE_PATH_LITERAL("page.html"), kPageHtml);
-  test_dir.WriteFile(FILE_PATH_LITERAL("page.js"), kCheckApiAvailability);
+  test_dir.WriteFile(
+      FILE_PATH_LITERAL("page.js"),
+      GetParam() ? kCheckApiAvailability : kCheckApiAvailabilityUserScripts);
   test_dir.WriteFile(FILE_PATH_LITERAL("script.js"), "// blank");
 
   const Extension* extension =
@@ -768,21 +1174,24 @@ IN_PROC_BROWSER_TEST_F(NativeBindingsApiTest,
 // Tests that changing the developer mode setting affects existing renderers
 // for service worker contexts (which run off the main thread in the renderer).
 // TODO(crbug.com/40946312): Test flaky on multiple platforms
-IN_PROC_BROWSER_TEST_F(
-    NativeBindingsApiTest,
+IN_PROC_BROWSER_TEST_P(
+    DeveloperModeNativeBindingsApiTest,
     DISABLED_SwitchingDeveloperModeAffectsExistingRenderers_ServiceWorkers) {
   static constexpr char kManifest[] =
       R"({
            "name": "Test",
            "manifest_version": 3,
            "version": "0.1",
-           "permissions": ["userScripts"],
+           "permissions": ["%s"],
            "background": {"service_worker": "background.js"}
          })";
 
   TestExtensionDir test_dir;
-  test_dir.WriteManifest(kManifest);
-  test_dir.WriteFile(FILE_PATH_LITERAL("background.js"), kCheckApiAvailability);
+  test_dir.WriteManifest(
+      base::StringPrintf(kManifest, GetParam() ? "debugger" : "userScripts"));
+  test_dir.WriteFile(
+      FILE_PATH_LITERAL("background.js"),
+      GetParam() ? kCheckApiAvailability : kCheckApiAvailabilityUserScripts);
   test_dir.WriteFile(FILE_PATH_LITERAL("script.js"), "// blank");
 
   const Extension* extension = LoadExtension(test_dir.UnpackedPath());
@@ -818,5 +1227,10 @@ IN_PROC_BROWSER_TEST_F(
   renderer_round_trip();
   EXPECT_EQ("success", call_in_service_worker("verifyApiIsNotAvailable();"));
 }
+
+INSTANTIATE_TEST_SUITE_P(All,
+                         DeveloperModeNativeBindingsApiTest,
+                         // extensions_features::kDebuggerAPIRestrictedToDevMode
+                         testing::Bool());
 
 }  // namespace extensions

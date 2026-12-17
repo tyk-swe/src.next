@@ -22,11 +22,10 @@
 #include "base/test/scoped_feature_list.h"
 #include "base/values.h"
 #include "build/build_config.h"
-#include "build/chromeos_buildflags.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/apps/app_service/app_service_test.h"
-#include "chrome/browser/apps/link_capturing/link_capturing_features.h"
 #include "chrome/browser/chrome_content_browser_client.h"
+#include "chrome/browser/extensions/browsertest_util.h"
 #include "chrome/browser/extensions/extension_browsertest.h"
 #include "chrome/browser/preloading/prerender/prerender_utils.h"
 #include "chrome/browser/renderer_context_menu/render_view_context_menu_test_util.h"
@@ -36,6 +35,7 @@
 #include "chrome/browser/ui/browser_dialogs.h"
 #include "chrome/browser/ui/browser_finder.h"
 #include "chrome/browser/ui/browser_window.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/toolbar/app_menu_model.h"
 #include "chrome/browser/ui/web_applications/app_browser_controller.h"
@@ -44,6 +44,7 @@
 #include "chrome/browser/ui/web_applications/web_app_launch_utils.h"
 #include "chrome/browser/ui/web_applications/web_app_menu_model.h"
 #include "chrome/browser/web_applications/external_install_options.h"
+#include "chrome/browser/web_applications/link_capturing_features.h"
 #include "chrome/browser/web_applications/mojom/user_display_mode.mojom.h"
 #include "chrome/browser/web_applications/os_integration/os_integration_manager.h"
 #include "chrome/browser/web_applications/test/os_integration_test_override_impl.h"
@@ -62,6 +63,7 @@
 #include "components/webapps/common/web_app_id.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/context_menu_params.h"
+#include "content/public/browser/prerender_handle.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
 #include "content/public/browser/web_contents.h"
@@ -102,10 +104,9 @@
 #include "pdf/pdf_features.h"
 #endif
 
-#if BUILDFLAG(IS_CHROMEOS_ASH)
+#if BUILDFLAG(IS_CHROMEOS)
 #include "ash/constants/ash_features.h"
 #include "base/containers/extend.h"
-#include "chromeos/ash/components/standalone_browser/feature_refs.h"
 #endif
 
 using content::RenderFrameHost;
@@ -138,8 +139,8 @@ constexpr const char kAppDotComManifest[] =
 constexpr const char kExampleURL[] = "https://www.example.com/empty.html";
 
 enum class AppType {
-  HOSTED_APP,    // Using HostedAppBrowserController
-  WEB_APP,       // Using WebAppBrowserController, WebAppRegistrar
+  HOSTED_APP,  // Using HostedAppBrowserController
+  WEB_APP,     // Using WebAppBrowserController, WebAppRegistrar
 };
 
 std::string AppTypeParamToString(
@@ -184,14 +185,6 @@ bool TryToLoadImage(const content::ToRenderFrameHost& adapter,
   return content::EvalJs(adapter, script).ExtractBool();
 }
 
-// On Lacros, due to the wayland async UI flow, when a test switches between
-// multiple active browsers, BrowserList::GetLastActive() may not return
-// the right browser due to the race. See details in b/325634285.
-// However, ui_test_utils::WaitUntilBrowserBecomeActive works reliably by using
-// WidgetActivationWaiter to wait for the browser widget to become active.
-// Therefore, we use different approach to wait and verify the expected browser
-// to become the active or last active browser in test.
-
 // TODO(b/342491793): On Mac, the expected browser window (to be activated) is
 // occasionally deactivated after being activated. So the test will fail
 // (correctly) and become flaky if we use WidgetActivationWaiter to wait for the
@@ -199,20 +192,12 @@ bool TryToLoadImage(const content::ToRenderFrameHost& adapter,
 // potential UI issue on mac. We should fix the issue on mac and remove its
 // dependency on BrowserList::GetLastActive().
 
-void WaitUntilBrowserBecomeActiveOrLastActive(Browser* browser) {
-#if BUILDFLAG(IS_CHROMEOS_LACROS)
-  ui_test_utils::WaitUntilBrowserBecomeActive(browser);
-#else
+void WaitUntilBrowserBecomeLastActive(Browser* browser) {
   ui_test_utils::WaitForBrowserSetLastActive(browser);
-#endif
 }
 
 void ExpectBrowserBecomesActiveOrLastActive(Browser* browser) {
-#if BUILDFLAG(IS_CHROMEOS_LACROS)
-  EXPECT_TRUE(ui_test_utils::IsBrowserActive(browser));
-#else
   EXPECT_EQ(browser, chrome::FindLastActive());
-#endif
 }
 
 }  // namespace
@@ -230,9 +215,7 @@ class HostedOrWebAppTest : public extensions::ExtensionBrowserTest,
         // tests.
         features::kHttpsUpgrades,
     };
-#if BUILDFLAG(IS_CHROMEOS_ASH)
-    base::Extend(disabled, ash::standalone_browser::GetFeatureRefs());
-#endif
+
     scoped_feature_list_.InitWithFeatures(/*enabled_features=*/{}, disabled);
   }
 
@@ -287,7 +270,8 @@ class HostedOrWebAppTest : public extensions::ExtensionBrowserTest,
     app_id_ = app->id();
 
     // Launch app in a window.
-    app_browser_ = LaunchAppBrowser(app);
+    app_browser_ =
+        extensions::browsertest_util::LaunchAppBrowser(profile(), app);
     ASSERT_TRUE(app_browser_);
     ASSERT_TRUE(app_browser_ != browser());
   }
@@ -340,7 +324,7 @@ class HostedOrWebAppTest : public extensions::ExtensionBrowserTest,
   // that navigated to |target_url| in the main browser window.
   void TestAppActionOpensForegroundTab(base::OnceClosure action,
                                        const GURL& target_url) {
-    WaitUntilBrowserBecomeActiveOrLastActive(app_browser_);
+    WaitUntilBrowserBecomeLastActive(app_browser_);
     ExpectBrowserBecomesActiveOrLastActive(app_browser_);
 
     size_t num_browsers = chrome::GetBrowserCount(profile());
@@ -351,7 +335,7 @@ class HostedOrWebAppTest : public extensions::ExtensionBrowserTest,
     ASSERT_NO_FATAL_FAILURE(std::move(action).Run());
 
     // Wait until the main browser becomes active.
-    WaitUntilBrowserBecomeActiveOrLastActive(browser());
+    WaitUntilBrowserBecomeLastActive(browser());
 
     EXPECT_EQ(num_browsers, chrome::GetBrowserCount(profile()));
     ExpectBrowserBecomesActiveOrLastActive(browser());
@@ -433,7 +417,7 @@ IN_PROC_BROWSER_TEST_P(HostedOrWebAppTest, MAYBE_CtrlClickLink) {
     GTEST_SKIP() << "Ctrl-click tests for web apps are thoroughly handled in "
                     "WebAppLinkCapturingParameterizedBrowserTest";
   }
-  WaitUntilBrowserBecomeActiveOrLastActive(browser());
+  WaitUntilBrowserBecomeLastActive(browser());
   ExpectBrowserBecomesActiveOrLastActive(browser());
 
   ASSERT_TRUE(embedded_test_server()->Start());
@@ -447,7 +431,7 @@ IN_PROC_BROWSER_TEST_P(HostedOrWebAppTest, MAYBE_CtrlClickLink) {
   url_observer.Wait();
 
   // Wait until app_browser_ becomes active.
-  WaitUntilBrowserBecomeActiveOrLastActive(app_browser_);
+  WaitUntilBrowserBecomeLastActive(app_browser_);
   ExpectBrowserBecomesActiveOrLastActive(app_browser_);
 
   const GURL url = embedded_test_server()->GetURL(
@@ -462,6 +446,11 @@ IN_PROC_BROWSER_TEST_P(HostedOrWebAppTest, MAYBE_CtrlClickLink) {
 #else
             ctrl_key = blink::WebInputEvent::Modifiers::kControlKey;
 #endif
+
+            // Before sending a click, end paint-holding to enable input event
+            // processing.
+            content::SimulateEndOfPaintHoldingOnPrimaryMainFrame(app_contents);
+
             content::SimulateMouseClick(app_contents, ctrl_key,
                                         blink::WebMouseEvent::Button::kLeft);
             url_observer.Wait();
@@ -488,11 +477,11 @@ IN_PROC_BROWSER_TEST_P(HostedOrWebAppTest,
       browser()->tab_strip_model()->GetActiveWebContents();
   CheckWebContentsDoesNotHaveAppPrefs(current_tab);
 
-  ui_test_utils::BrowserChangeObserver app_browser_observer(
-      nullptr, ui_test_utils::BrowserChangeObserver::ChangeType::kAdded);
-  Browser* app_browser =
+  ui_test_utils::BrowserCreatedObserver browser_created_observer;
+  BrowserWindowInterface* app_browser =
       web_app::ReparentWebContentsIntoAppBrowser(current_tab, app_id_);
-  ASSERT_NE(browser(), app_browser);
+  ASSERT_NE(browser(),
+            app_browser ? app_browser->GetBrowserForMigrationOnly() : nullptr);
 
   // Wait for the target parent app browser window to become the last active
   // one.
@@ -503,7 +492,7 @@ IN_PROC_BROWSER_TEST_P(HostedOrWebAppTest,
   } else {  // WEB_APP
     // For web app, |current_tab| will be reparent-ed to a new created app
     // window.
-    ui_test_utils::WaitForBrowserSetLastActive(app_browser_observer.Wait());
+    ui_test_utils::WaitForBrowserSetLastActive(browser_created_observer.Wait());
   }
 
   CheckWebContentsHasAppPrefs(
@@ -552,7 +541,7 @@ using HostedAppTest = HostedOrWebAppTest;
 // Tests that hosted apps are not web apps.
 IN_PROC_BROWSER_TEST_P(HostedAppTest, NotWebApp) {
   SetupApp("app");
-  EXPECT_FALSE(registrar().IsInstalled(app_id_));
+  EXPECT_FALSE(registrar().IsInRegistrar(app_id_));
   const Extension* app =
       ExtensionRegistry::Get(profile())->enabled_extensions().GetByID(app_id_);
   EXPECT_TRUE(app->is_hosted_app());
@@ -616,16 +605,12 @@ IN_PROC_BROWSER_TEST_P(HostedAppTestWithPrerendering, EffectiveUrlOnTrigger) {
   // Start prerendering on the app's context. This should fail as the app's
   // context has the effective URL.
   std::unique_ptr<content::PrerenderHandle> prerender_handle =
-      GetAppWebContents()->StartPrerendering(
-          prerendering_url, content::PreloadingTriggerType::kEmbedder,
+      content::test::PrerenderTestHelper::AddEmbedderTriggeredPrerenderAsync(
+          *GetAppWebContents(), prerendering_url,
+          content::PreloadingTriggerType::kEmbedder,
           prerender_utils::kDirectUrlInputMetricSuffix,
           ui::PageTransitionFromInt(ui::PAGE_TRANSITION_TYPED |
-                                    ui::PAGE_TRANSITION_FROM_ADDRESS_BAR),
-          /*should_warm_up_compositor=*/false,
-          /*should_prepare_paint_tree=*/false,
-          content::PreloadingHoldbackStatus::kUnspecified,
-          /*preloading_attempt=*/nullptr, /*url_match_predicate=*/{},
-          /*prerender_navigation_handle_callback=*/{});
+                                    ui::PAGE_TRANSITION_FROM_ADDRESS_BAR));
   EXPECT_FALSE(prerender_handle);
 
   histogram_tester().ExpectUniqueSample(
@@ -673,7 +658,7 @@ IN_PROC_BROWSER_TEST_P(HostedAppTestWithPrerendering,
           ui::PageTransitionFromInt(ui::PAGE_TRANSITION_TYPED |
                                     ui::PAGE_TRANSITION_FROM_ADDRESS_BAR));
   EXPECT_TRUE(prerender_handle);
-  content::FrameTreeNodeId host_id =
+  content::PrerenderHostId host_id =
       prerender_helper().GetHostForUrl(prerendering_url);
   content::test::PrerenderHostObserver host_observer(*GetNonAppWebContents(),
                                                      host_id);
@@ -710,7 +695,7 @@ IN_PROC_BROWSER_TEST_P(HostedAppTestWithPrerendering,
 }
 
 // TODO(crbug.com/40890220): Flaky test.
-#if BUILDFLAG(IS_CHROMEOS_ASH)
+#if BUILDFLAG(IS_CHROMEOS)
 IN_PROC_BROWSER_TEST_P(HostedAppTest, DISABLED_LoadIcon) {
   SetupApp("hosted_app");
 
@@ -872,8 +857,9 @@ IN_PROC_BROWSER_TEST_P(HostedOrWebAppTest,
 // redirects to a platform app.  https://crbug.com/721949.
 IN_PROC_BROWSER_TEST_P(HostedOrWebAppTest, SubframeRedirectsToHostedApp) {
   // This test only applies to hosted apps.
-  if (app_type() != AppType::HOSTED_APP)
+  if (app_type() != AppType::HOSTED_APP) {
     return;
+  }
 
   ASSERT_TRUE(embedded_test_server()->Start());
 
@@ -1040,7 +1026,7 @@ class HostedAppProcessModelTest : public HostedOrWebAppTest {
         << " for " << url << " from " << rfh->GetLastCommittedURL();
 
     EXPECT_EQ(expect_app_process,
-              process_map_->Contains(new_rfh->GetProcess()->GetID()))
+              process_map_->Contains(new_rfh->GetProcess()->GetDeprecatedID()))
         << " for " << url << " from " << rfh->GetLastCommittedURL();
     EXPECT_EQ(expect_app_process,
               new_rfh->GetSiteInstance()->GetSiteURL().SchemeIs(
@@ -1071,8 +1057,9 @@ class HostedAppProcessModelTest : public HostedOrWebAppTest {
     WebContents* web_contents = WebContents::FromRenderFrameHost(parent_rfh);
     content::TestNavigationObserver nav_observer(web_contents, 1);
     std::string script = "var f = document.createElement('iframe');";
-    if (!element_id.empty())
+    if (!element_id.empty()) {
       script += "f.id = '" + element_id + "';";
+    }
     script += "f.src = '" + url.spec() + "';";
     script += "document.body.appendChild(f);";
     EXPECT_TRUE(ExecJs(parent_rfh, script));
@@ -1087,12 +1074,22 @@ class HostedAppProcessModelTest : public HostedOrWebAppTest {
         << " for " << url << " from " << parent_rfh->GetLastCommittedURL();
 
     EXPECT_EQ(expect_app_process,
-              process_map_->Contains(subframe->GetProcess()->GetID()))
+              process_map_->Contains(subframe->GetProcess()->GetDeprecatedID()))
         << " for " << url << " from " << parent_rfh->GetLastCommittedURL();
-    EXPECT_EQ(expect_app_process,
-              subframe->GetSiteInstance()->GetSiteURL().SchemeIs(
-                  extensions::kExtensionScheme))
-        << " for " << url << " from " << parent_rfh->GetLastCommittedURL();
+    if (!base::FeatureList::IsEnabled(
+            features::kSiteInstanceGroupsForDataUrls)) {
+      // When SiteInstanceGroups are enabled, same-process subframes may be in a
+      // different SiteInstance from their parent.
+      EXPECT_EQ(expect_app_process,
+                subframe->GetSiteInstance()->GetSiteURL().SchemeIs(
+                    extensions::kExtensionScheme))
+          << " for " << url << " from " << parent_rfh->GetLastCommittedURL();
+    } else if (subframe->GetLastCommittedURL().SchemeIs(url::kDataScheme)) {
+      // If SiteInstanceGroups are enabled, expect subframe data: URLs to be in
+      // the same SiteInstanceGroup as their parent.
+      EXPECT_EQ(parent_rfh->GetSiteInstance()->GetSiteInstanceGroupId(),
+                subframe->GetSiteInstance()->GetSiteInstanceGroupId());
+    }
 
     return subframe;
   }
@@ -1150,21 +1147,21 @@ IN_PROC_BROWSER_TEST_P(HostedAppProcessModelTest, IframesInsideHostedApp) {
   // Sanity-check sites of all relevant frames to verify test setup.
   GURL app_site =
       GetSiteForURL(app_browser_->profile(), app->GetLastCommittedURL());
-  EXPECT_EQ(extensions::kExtensionScheme, app_site.scheme());
+  EXPECT_EQ(extensions::kExtensionScheme, app_site.GetScheme());
 
   GURL same_dir_site =
       GetSiteForURL(app_browser_->profile(), same_dir->GetLastCommittedURL());
-  EXPECT_EQ(extensions::kExtensionScheme, same_dir_site.scheme());
+  EXPECT_EQ(extensions::kExtensionScheme, same_dir_site.GetScheme());
   EXPECT_EQ(same_dir_site, app_site);
 
   GURL diff_dir_site =
       GetSiteForURL(app_browser_->profile(), diff_dir->GetLastCommittedURL());
-  EXPECT_NE(extensions::kExtensionScheme, diff_dir_site.scheme());
+  EXPECT_NE(extensions::kExtensionScheme, diff_dir_site.GetScheme());
   EXPECT_NE(diff_dir_site, app_site);
 
   GURL same_site_site =
       GetSiteForURL(app_browser_->profile(), same_site->GetLastCommittedURL());
-  EXPECT_NE(extensions::kExtensionScheme, same_site_site.scheme());
+  EXPECT_NE(extensions::kExtensionScheme, same_site_site.GetScheme());
   EXPECT_NE(same_site_site, app_site);
   EXPECT_EQ(same_site_site, diff_dir_site);
 
@@ -1181,7 +1178,7 @@ IN_PROC_BROWSER_TEST_P(HostedAppProcessModelTest, IframesInsideHostedApp) {
   // below.
   GURL isolated_site =
       GetSiteForURL(app_browser_->profile(), isolated->GetLastCommittedURL());
-  EXPECT_EQ(extensions::kExtensionScheme, isolated_site.scheme());
+  EXPECT_EQ(extensions::kExtensionScheme, isolated_site.GetScheme());
   EXPECT_EQ(isolated_site, app_site);
   EXPECT_NE(isolated->GetSiteInstance(), app->GetSiteInstance());
   EXPECT_NE(isolated_site, diff_dir_site);
@@ -1207,19 +1204,23 @@ IN_PROC_BROWSER_TEST_P(HostedAppProcessModelTest, IframesInsideHostedApp) {
   EXPECT_EQ(diff_dir->GetProcess(), app->GetProcess());
   EXPECT_EQ(same_site->GetProcess(), app->GetProcess());
   EXPECT_NE(isolated->GetProcess(), app->GetProcess());
-  if (should_swap_for_cross_site_)
+  if (should_swap_for_cross_site_) {
     EXPECT_NE(cross_site->GetProcess(), app->GetProcess());
-  else
+  } else {
     EXPECT_EQ(cross_site->GetProcess(), app->GetProcess());
+  }
 
   // The isolated origin iframe's process should be in the ProcessMap, since
   // the isolated origin is covered by the app's extent.
-  EXPECT_TRUE(process_map_->Contains(isolated->GetProcess()->GetID()));
+  EXPECT_TRUE(
+      process_map_->Contains(isolated->GetProcess()->GetDeprecatedID()));
 
   // If we swapped processes for the |cross_site| iframe, its process should
   // not be on the ProcessMap.
-  if (should_swap_for_cross_site_)
-    EXPECT_FALSE(process_map_->Contains(cross_site->GetProcess()->GetID()));
+  if (should_swap_for_cross_site_) {
+    EXPECT_FALSE(
+        process_map_->Contains(cross_site->GetProcess()->GetDeprecatedID()));
+  }
 
   // Verify that |same_dir| and |diff_dir| can script each other.
   // (they should - they have the same origin).
@@ -1477,7 +1478,7 @@ IN_PROC_BROWSER_TEST_P(HostedAppProcessModelTest, MAYBE_FromOutsideHostedApp) {
 IN_PROC_BROWSER_TEST_P(HostedAppProcessModelTest,
                        AppRegistrarExcludesPackaged) {
   SetupApp("https_app");
-  EXPECT_FALSE(registrar().IsInstalled(app_id_));
+  EXPECT_FALSE(registrar().IsInRegistrar(app_id_));
 }
 
 // Check that we can successfully complete a navigation to an app URL with a
@@ -1526,11 +1527,12 @@ IN_PROC_BROWSER_TEST_P(HostedAppProcessModelTest,
   // The resulting page should load in an app process, and the corresponding
   // SiteInstance's site URL should be a valid, non-empty chrome-extension://
   // URL with a valid host that corresponds to the app's ID.
-  EXPECT_TRUE(process_map_->Contains(main_frame->GetProcess()->GetID()));
+  EXPECT_TRUE(
+      process_map_->Contains(main_frame->GetProcess()->GetDeprecatedID()));
   EXPECT_FALSE(main_frame->GetSiteInstance()->GetSiteURL().is_empty());
   EXPECT_TRUE(main_frame->GetSiteInstance()->GetSiteURL().SchemeIs(
       extensions::kExtensionScheme));
-  EXPECT_EQ(main_frame->GetSiteInstance()->GetSiteURL().host(), app_id_);
+  EXPECT_EQ(main_frame->GetSiteInstance()->GetSiteURL().GetHost(), app_id_);
 }
 
 class HostedAppProcessModelFencedFrameTest : public HostedAppProcessModelTest {
@@ -1594,11 +1596,11 @@ IN_PROC_BROWSER_TEST_P(HostedAppProcessModelFencedFrameTest,
   // Check that the app loaded properly.
   RenderFrameHost* app = web_contents->GetPrimaryMainFrame();
   EXPECT_EQ(extensions::kExtensionScheme,
-            app->GetSiteInstance()->GetSiteURL().scheme());
+            app->GetSiteInstance()->GetSiteURL().GetScheme());
   GURL app_site =
       GetSiteForURL(app_browser_->profile(), app->GetLastCommittedURL());
-  EXPECT_EQ(extensions::kExtensionScheme, app_site.scheme());
-  EXPECT_TRUE(process_map_->Contains(app->GetProcess()->GetID()));
+  EXPECT_EQ(extensions::kExtensionScheme, app_site.GetScheme());
+  EXPECT_TRUE(process_map_->Contains(app->GetProcess()->GetDeprecatedID()));
 
   // Load a page as a fenced frame in the app.
   GURL fenced_frame_url =
@@ -1663,11 +1665,11 @@ IN_PROC_BROWSER_TEST_P(HostedAppIsolatedOriginTest,
   // isolated origin (isolated.com), it should go into an app process.
   RenderFrameHost* app = web_contents->GetPrimaryMainFrame();
   EXPECT_EQ(extensions::kExtensionScheme,
-            app->GetSiteInstance()->GetSiteURL().scheme());
+            app->GetSiteInstance()->GetSiteURL().GetScheme());
   GURL app_site =
       GetSiteForURL(app_browser_->profile(), app->GetLastCommittedURL());
-  EXPECT_EQ(extensions::kExtensionScheme, app_site.scheme());
-  EXPECT_TRUE(process_map_->Contains(app->GetProcess()->GetID()));
+  EXPECT_EQ(extensions::kExtensionScheme, app_site.GetScheme());
+  EXPECT_TRUE(process_map_->Contains(app->GetProcess()->GetDeprecatedID()));
 
   // Add a same-site subframe on isolated.com outside the app's extent.  This
   // should stay in app process.
@@ -1702,12 +1704,12 @@ IN_PROC_BROWSER_TEST_P(HostedAppIsolatedOriginTest,
   // processes to a non-app process.
   ASSERT_TRUE(ui_test_utils::NavigateToURL(app_browser_, very_isolated_url));
   EXPECT_FALSE(process_map_->Contains(
-      web_contents->GetPrimaryMainFrame()->GetProcess()->GetID()));
+      web_contents->GetPrimaryMainFrame()->GetProcess()->GetDeprecatedID()));
 
   // Navigating main frame back to the app URL should go into an app process.
   ASSERT_TRUE(ui_test_utils::NavigateToURL(app_browser_, app_url));
   EXPECT_TRUE(process_map_->Contains(
-      web_contents->GetPrimaryMainFrame()->GetProcess()->GetID()));
+      web_contents->GetPrimaryMainFrame()->GetProcess()->GetDeprecatedID()));
 }
 
 // Check that when a hosted app's extent contains multiple origins, one of
@@ -1743,10 +1745,10 @@ IN_PROC_BROWSER_TEST_P(HostedAppIsolatedOriginTest,
 
   // The app URL should have loaded in an app process.
   RenderFrameHost* app = web_contents->GetPrimaryMainFrame();
-  EXPECT_TRUE(process_map_->Contains(app->GetProcess()->GetID()));
+  EXPECT_TRUE(process_map_->Contains(app->GetProcess()->GetDeprecatedID()));
   EXPECT_EQ(extensions::kExtensionScheme,
-            app->GetSiteInstance()->GetSiteURL().scheme());
-  int first_app_process_id = app->GetProcess()->GetID();
+            app->GetSiteInstance()->GetSiteURL().GetScheme());
+  int first_app_process_id = app->GetProcess()->GetDeprecatedID();
 
   // Creating a subframe on unisolated.com should not be allowed to share the
   // main frame's app process, since we don't want the isolated.com isolated
@@ -1764,9 +1766,10 @@ IN_PROC_BROWSER_TEST_P(HostedAppIsolatedOriginTest,
 
   ASSERT_TRUE(ui_test_utils::NavigateToURL(app_browser_, unisolated_app_url));
   EXPECT_TRUE(process_map_->Contains(
-      web_contents->GetPrimaryMainFrame()->GetProcess()->GetID()));
-  EXPECT_NE(first_app_process_id,
-            web_contents->GetPrimaryMainFrame()->GetProcess()->GetID());
+      web_contents->GetPrimaryMainFrame()->GetProcess()->GetDeprecatedID()));
+  EXPECT_NE(
+      first_app_process_id,
+      web_contents->GetPrimaryMainFrame()->GetProcess()->GetDeprecatedID());
 }
 
 class HostedAppSitePerProcessTest : public HostedAppProcessModelTest {
@@ -1886,19 +1889,19 @@ IN_PROC_BROWSER_TEST_P(HostedAppSitePerProcessTest,
 
   // Ensure each process only has access to its site's data.
   auto* policy = content::ChildProcessSecurityPolicy::GetInstance();
-  EXPECT_TRUE(policy->CanAccessDataForOrigin(foo_process->GetID(),
+  EXPECT_TRUE(policy->CanAccessDataForOrigin(foo_process->GetDeprecatedID(),
                                              url::Origin::Create(foo_app_url)));
   EXPECT_FALSE(policy->CanAccessDataForOrigin(
-      foo_process->GetID(), url::Origin::Create(bar_app_url)));
+      foo_process->GetDeprecatedID(), url::Origin::Create(bar_app_url)));
   EXPECT_FALSE(policy->CanAccessDataForOrigin(
-      bar_process->GetID(), url::Origin::Create(foo_app_url)));
-  EXPECT_TRUE(policy->CanAccessDataForOrigin(bar_process->GetID(),
+      bar_process->GetDeprecatedID(), url::Origin::Create(foo_app_url)));
+  EXPECT_TRUE(policy->CanAccessDataForOrigin(bar_process->GetDeprecatedID(),
                                              url::Origin::Create(bar_app_url)));
 
   // Both processes should still be app processes.
   auto* process_map = extensions::ProcessMap::Get(browser()->profile());
-  EXPECT_TRUE(process_map->Contains(foo_process->GetID()));
-  EXPECT_TRUE(process_map->Contains(bar_process->GetID()));
+  EXPECT_TRUE(process_map->Contains(foo_process->GetDeprecatedID()));
+  EXPECT_TRUE(process_map->Contains(bar_process->GetDeprecatedID()));
 }
 
 #if BUILDFLAG(ENABLE_PDF)
@@ -1960,7 +1963,8 @@ IN_PROC_BROWSER_TEST_P(HostedAppSitePerProcessPDFTest,
   // Ensure the app URL loaded in a hosted app process.
   auto* process_map = extensions::ProcessMap::Get(browser()->profile());
   content::RenderFrameHost* app_frame = foo_contents->GetPrimaryMainFrame();
-  EXPECT_TRUE(process_map->Contains(app_frame->GetProcess()->GetID()));
+  EXPECT_TRUE(
+      process_map->Contains(app_frame->GetProcess()->GetDeprecatedID()));
 
   // Add a same-site PDF subframe and wait for it to load.
   GURL pdf_url = embedded_test_server()->GetURL("foo.com", "/pdf/test.pdf");
@@ -1992,7 +1996,8 @@ IN_PROC_BROWSER_TEST_P(HostedAppSitePerProcessPDFTest,
   // The current behavior is that the PDF process is also considered to be an
   // app process, since its URL matched the app's extent. This is probably not
   // necessary and is something to consider changing in future.
-  EXPECT_TRUE(process_map->Contains(pdf_document_frame->GetProcess()->GetID()));
+  EXPECT_TRUE(process_map->Contains(
+      pdf_document_frame->GetProcess()->GetDeprecatedID()));
 }
 #endif  // BUILDFLAG(ENABLE_PDF)
 
@@ -2029,12 +2034,15 @@ class HostedAppJitTestBase : public HostedAppProcessModelTest {
 
       bool IsJitDisabledForSite(content::BrowserContext* browser_context,
                                 const GURL& site_url) override {
-        if (site_url.is_empty())
+        if (site_url.is_empty()) {
           return is_jit_disabled_by_default_;
-        if (site_url.DomainIs("jit-disabled.com"))
+        }
+        if (site_url.DomainIs("jit-disabled.com")) {
           return true;
-        if (site_url.DomainIs("jit-enabled.com"))
+        }
+        if (site_url.DomainIs("jit-enabled.com")) {
           return false;
+        }
         return is_jit_disabled_by_default_;
       }
 
@@ -2154,15 +2162,15 @@ IN_PROC_BROWSER_TEST_P(HostedAppSitePerProcessTest,
       web_contents->GetPrimaryMainFrame()->GetSiteInstance();
   auto* foo_process = foo_site_instance->GetProcess();
   auto* process_map = extensions::ProcessMap::Get(browser()->profile());
-  EXPECT_TRUE(process_map->Contains(foo_process->GetID()));
+  EXPECT_TRUE(process_map->Contains(foo_process->GetDeprecatedID()));
 
   // At this point the main frame process should have access to foo.com data
   // but not bar.com data.
   auto* policy = content::ChildProcessSecurityPolicy::GetInstance();
-  EXPECT_TRUE(policy->CanAccessDataForOrigin(foo_process->GetID(),
+  EXPECT_TRUE(policy->CanAccessDataForOrigin(foo_process->GetDeprecatedID(),
                                              url::Origin::Create(foo_app_url)));
   EXPECT_FALSE(policy->CanAccessDataForOrigin(
-      foo_process->GetID(), url::Origin::Create(bar_app_url)));
+      foo_process->GetDeprecatedID(), url::Origin::Create(bar_app_url)));
 
   // Ensure the current process is allowed to access cookies.
   EXPECT_TRUE(ExecJs(web_contents, "document.cookie = 'foo=bar';"));
@@ -2181,14 +2189,14 @@ IN_PROC_BROWSER_TEST_P(HostedAppSitePerProcessTest,
       web_contents->GetPrimaryMainFrame()->GetSiteInstance();
   EXPECT_NE(foo_site_instance, bar_site_instance);
   auto* bar_process = bar_site_instance->GetProcess();
-  EXPECT_TRUE(process_map->Contains(bar_process->GetID()));
+  EXPECT_TRUE(process_map->Contains(bar_process->GetDeprecatedID()));
   EXPECT_NE(foo_process, bar_process);
 
   // At this point the main frame process should have access to bar.com data.
-  EXPECT_TRUE(policy->CanAccessDataForOrigin(bar_process->GetID(),
+  EXPECT_TRUE(policy->CanAccessDataForOrigin(bar_process->GetDeprecatedID(),
                                              url::Origin::Create(bar_app_url)));
   EXPECT_FALSE(policy->CanAccessDataForOrigin(
-      bar_process->GetID(), url::Origin::Create(foo_app_url)));
+      bar_process->GetDeprecatedID(), url::Origin::Create(foo_app_url)));
 
   // Ensure the current process is allowed to access cookies.
   EXPECT_TRUE(ExecJs(web_contents, "document.cookie = 'foo=bar';"));
@@ -2200,7 +2208,7 @@ IN_PROC_BROWSER_TEST_P(HostedAppSitePerProcessTest,
   EXPECT_EQ(foo_app_url, web_contents->GetLastCommittedURL());
   foo_site_instance = web_contents->GetPrimaryMainFrame()->GetSiteInstance();
   foo_process = foo_site_instance->GetProcess();
-  EXPECT_TRUE(process_map->Contains(foo_process->GetID()));
+  EXPECT_TRUE(process_map->Contains(foo_process->GetDeprecatedID()));
 
   GURL foo_nonapp_url(
       embedded_test_server()->GetURL("foo.com", "/title1.html"));
@@ -2215,12 +2223,13 @@ IN_PROC_BROWSER_TEST_P(HostedAppSitePerProcessTest,
             web_contents->GetPrimaryMainFrame()->GetSiteInstance());
   auto* foo_nonapp_process = web_contents->GetPrimaryMainFrame()->GetProcess();
   EXPECT_NE(foo_process, foo_nonapp_process);
-  EXPECT_FALSE(process_map->Contains(foo_nonapp_process->GetID()));
+  EXPECT_FALSE(process_map->Contains(foo_nonapp_process->GetDeprecatedID()));
 
   // Ensure the current non-app foo.com process is allowed to access foo.com
   // data.
-  EXPECT_TRUE(policy->CanAccessDataForOrigin(
-      foo_nonapp_process->GetID(), url::Origin::Create(foo_nonapp_url)));
+  EXPECT_TRUE(
+      policy->CanAccessDataForOrigin(foo_nonapp_process->GetDeprecatedID(),
+                                     url::Origin::Create(foo_nonapp_url)));
   EXPECT_TRUE(ExecJs(web_contents, "document.cookie = 'foo=bar';"));
   EXPECT_EQ("foo=bar", EvalJs(web_contents, "document.cookie"));
 }
@@ -2295,8 +2304,8 @@ IN_PROC_BROWSER_TEST_P(HostedAppProcessModelTest,
 
   // Ensure all tabs are in app processes.
   auto* process_map = extensions::ProcessMap::Get(browser()->profile());
-  EXPECT_TRUE(process_map->Contains(foo_process->GetID()));
-  EXPECT_TRUE(process_map->Contains(bar_process->GetID()));
+  EXPECT_TRUE(process_map->Contains(foo_process->GetDeprecatedID()));
+  EXPECT_TRUE(process_map->Contains(bar_process->GetDeprecatedID()));
 
   // Open a background page from the first foo.com window.
   {
@@ -2410,12 +2419,12 @@ class HostedAppOriginIsolationTest : public HostedOrWebAppTest {
   void RunTest(const GURL& main_origin_url, const GURL& nested_origin_url) {
     content::URLLoaderInterceptor interceptor(base::BindLambdaForTesting(
         [&](content::URLLoaderInterceptor::RequestParams* params) {
-          bool isolate = params->url_request.url.path() == "/isolate";
+          bool isolate = params->url_request.url.GetPath() == "/isolate";
           const std::string headers = base::StringPrintf(
               "HTTP/1.1 200 OK\n%s"
               "Content-Type: text/html\n",
               (isolate ? "Origin-Agent-Cluster: ?1\n" : ""));
-          if (params->url_request.url.host() == main_origin_url.host()) {
+          if (params->url_request.url.GetHost() == main_origin_url.GetHost()) {
             const std::string body = base::StringPrintf(
                 "<html><body>\n"
                 "This is '%s'</p>\n"
@@ -2427,8 +2436,8 @@ class HostedAppOriginIsolationTest : public HostedOrWebAppTest {
                 headers, body, params->client.get(),
                 std::optional<net::SSLInfo>());
             return true;
-          } else if (params->url_request.url.host() ==
-                     nested_origin_url.host()) {
+          } else if (params->url_request.url.GetHost() ==
+                     nested_origin_url.GetHost()) {
             const std::string body = base::StringPrintf(
                 "<html><body>\n"
                 "This is '%s'\n"
@@ -2526,10 +2535,9 @@ INSTANTIATE_TEST_SUITE_P(All,
                          HostedAppTestWithAutoupgradesDisabled,
                          ::testing::Values(AppType::HOSTED_APP));
 
-INSTANTIATE_TEST_SUITE_P(
-    All,
-    HostedAppProcessModelTest,
-    ::testing::Values(AppType::HOSTED_APP));
+INSTANTIATE_TEST_SUITE_P(All,
+                         HostedAppProcessModelTest,
+                         ::testing::Values(AppType::HOSTED_APP));
 
 INSTANTIATE_TEST_SUITE_P(All,
                          HostedAppProcessModelFencedFrameTest,
@@ -2539,15 +2547,13 @@ INSTANTIATE_TEST_SUITE_P(All,
                          HostedAppOriginIsolationTest,
                          ::testing::Values(AppType::HOSTED_APP));
 
-INSTANTIATE_TEST_SUITE_P(
-    All,
-    HostedAppIsolatedOriginTest,
-    ::testing::Values(AppType::HOSTED_APP));
+INSTANTIATE_TEST_SUITE_P(All,
+                         HostedAppIsolatedOriginTest,
+                         ::testing::Values(AppType::HOSTED_APP));
 
-INSTANTIATE_TEST_SUITE_P(
-    All,
-    HostedAppSitePerProcessTest,
-    ::testing::Values(AppType::HOSTED_APP));
+INSTANTIATE_TEST_SUITE_P(All,
+                         HostedAppSitePerProcessTest,
+                         ::testing::Values(AppType::HOSTED_APP));
 
 #if BUILDFLAG(ENABLE_PDF)
 INSTANTIATE_TEST_SUITE_P(All,

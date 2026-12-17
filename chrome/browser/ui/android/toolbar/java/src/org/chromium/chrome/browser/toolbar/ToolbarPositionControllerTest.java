@@ -7,15 +7,28 @@ package org.chromium.chrome.browser.toolbar;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import static org.chromium.chrome.browser.toolbar.ToolbarPositionController.BOTTOM_OMNIBOX_EVER_USED_PREF;
+import static org.chromium.chrome.browser.url_constants.UrlConstantResolver.getOriginalNativeNtpUrl;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
-import android.widget.FrameLayout.LayoutParams;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
 
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 
@@ -28,14 +41,17 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowPackageManager;
 
-import org.chromium.base.BuildInfo;
 import org.chromium.base.ContextUtils;
+import org.chromium.base.ResettersForTesting;
 import org.chromium.base.supplier.ObservableSupplierImpl;
 import org.chromium.base.test.BaseRobolectricTestRunner;
 import org.chromium.base.test.util.Features.DisableFeatures;
 import org.chromium.base.test.util.Features.EnableFeatures;
+import org.chromium.base.test.util.HistogramWatcher;
+import org.chromium.build.annotations.Nullable;
 import org.chromium.chrome.browser.browser_controls.BottomControlsLayer;
 import org.chromium.chrome.browser.browser_controls.BottomControlsStacker;
 import org.chromium.chrome.browser.browser_controls.BottomControlsStacker.LayerScrollBehavior;
@@ -45,10 +61,26 @@ import org.chromium.chrome.browser.browser_controls.BrowserControlsSizer;
 import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider.ControlsPosition;
 import org.chromium.chrome.browser.browser_controls.BrowserStateBrowserControlsVisibilityDelegate;
 import org.chromium.chrome.browser.flags.ChromeFeatureList;
-import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+import org.chromium.chrome.browser.preferences.Pref;
+import org.chromium.chrome.browser.prefs.LocalStatePrefs;
+import org.chromium.chrome.browser.prefs.LocalStatePrefsJni;
+import org.chromium.chrome.browser.profiles.Profile;
+import org.chromium.chrome.browser.tab.Tab;
+import org.chromium.chrome.browser.toolbar.ToolbarPositionController.BottomControlsLayerWithOffset;
+import org.chromium.chrome.browser.toolbar.ToolbarPositionController.StateTransition;
+import org.chromium.chrome.browser.toolbar.ToolbarPositionController.ToolbarPositionAndSource;
+import org.chromium.chrome.browser.toolbar.settings.AddressBarPreference;
+import org.chromium.chrome.browser.toolbar.top.ToolbarLayout;
+import org.chromium.components.embedder_support.util.UrlConstants;
+import org.chromium.components.prefs.PrefService;
+import org.chromium.components.user_prefs.UserPrefs;
+import org.chromium.components.user_prefs.UserPrefsJni;
 import org.chromium.ui.KeyboardVisibilityDelegate;
+import org.chromium.ui.base.WindowAndroid;
+import org.chromium.ui.display.DisplayAndroid;
+import org.chromium.url.GURL;
 
-import java.util.Observer;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Unit tests for {@link ToolbarPositionController}. */
 @RunWith(BaseRobolectricTestRunner.class)
@@ -59,13 +91,15 @@ public class ToolbarPositionControllerTest {
     private static final int TOOLBAR_HEIGHT = 56;
     private static final int CONTROL_CONTAINER_ID = 12356;
 
-    private BrowserControlsSizer mBrowserControlsSizer =
+    private final BrowserControlsSizer mBrowserControlsSizer =
             new BrowserControlsSizer() {
                 @ControlsPosition private int mControlsPosition = ControlsPosition.TOP;
                 private int mTopControlsHeight;
                 private int mTopControlsMinHeight;
+                private int mRendererTopControlsOffset;
                 private int mBottomControlsHeight;
                 private int mBottomControlsMinHeight;
+                private int mRendererBottomControlsOffset;
 
                 @Override
                 public void setBottomControlsHeight(
@@ -73,6 +107,9 @@ public class ToolbarPositionControllerTest {
                     mBottomControlsHeight = bottomControlsHeight;
                     mBottomControlsMinHeight = bottomControlsMinHeight;
                 }
+
+                @Override
+                public void setBottomControlsAdditionalHeight(int height) {}
 
                 @Override
                 public void setTopControlsHeight(int topControlsHeight, int topControlsMinHeight) {
@@ -89,12 +126,16 @@ public class ToolbarPositionControllerTest {
 
                 @Override
                 public void setControlsPosition(
-                        int controlsPosition,
+                        @ControlsPosition int controlsPosition,
                         int newTopControlsHeight,
                         int newTopControlsMinHeight,
+                        int newRendererTopControlsOffset,
                         int newBottomControlsHeight,
-                        int newBottomControlsMinHeight) {
+                        int newBottomControlsMinHeight,
+                        int newRendererBottomControlsOffset) {
                     mControlsPosition = controlsPosition;
+                    mRendererTopControlsOffset = newRendererTopControlsOffset;
+                    mRendererBottomControlsOffset = newRendererBottomControlsOffset;
                     setTopControlsHeight(newTopControlsHeight, newTopControlsMinHeight);
                     setBottomControlsHeight(newBottomControlsHeight, newBottomControlsMinHeight);
                 }
@@ -136,13 +177,18 @@ public class ToolbarPositionControllerTest {
                 }
 
                 @Override
+                public int getTopControlsHairlineHeight() {
+                    return 0;
+                }
+
+                @Override
                 public int getTopControlsMinHeight() {
                     return mTopControlsMinHeight;
                 }
 
                 @Override
                 public int getTopControlOffset() {
-                    return 0;
+                    return mRendererTopControlsOffset;
                 }
 
                 @Override
@@ -171,13 +217,8 @@ public class ToolbarPositionControllerTest {
                 }
 
                 @Override
-                public boolean shouldUpdateOffsetsWhenConstraintsChange() {
-                    return false;
-                }
-
-                @Override
                 public int getBottomControlOffset() {
-                    return 0;
+                    return mRendererBottomControlsOffset;
                 }
 
                 @Override
@@ -204,30 +245,65 @@ public class ToolbarPositionControllerTest {
                 public int getControlsPosition() {
                     return mControlsPosition;
                 }
+
+                @Override
+                public boolean isVisibilityForced() {
+                    return false;
+                }
             };
 
-    private CoordinatorLayout.LayoutParams mControlContainerLayoutParams =
+    private final CoordinatorLayout.LayoutParams mControlContainerLayoutParams =
             new CoordinatorLayout.LayoutParams(400, TOOLBAR_HEIGHT);
-    private CoordinatorLayout.LayoutParams mProgressBarLayoutParams =
+    private final CoordinatorLayout.LayoutParams mProgressBarLayoutParams =
             new CoordinatorLayout.LayoutParams(400, 5);
-    private FrameLayout.LayoutParams mHairlineLayoutParams = new LayoutParams(400, 5);
+    private final CoordinatorLayout.LayoutParams mToolbarLayoutParams =
+            new CoordinatorLayout.LayoutParams(400, 80);
+    private final CoordinatorLayout.LayoutParams mHairlineLayoutParams =
+            new CoordinatorLayout.LayoutParams(400, 5);
     @Mock private ControlContainer mControlContainer;
+    @Mock private ToolbarLayout mToolbarLayout;
     @Mock private View mControlContainerView;
     @Mock private View mProgressBarContainer;
+    @Mock private ViewGroup mProgressBarParent;
+    @Mock private View mRootView;
+    @Mock private Profile mProfile;
+    @Mock private UserPrefs.Natives mUserPrefsNatives;
+    @Mock private PrefService mPrefs;
+    @Mock private LocalStatePrefs.Natives mLocalStatePrefsNatives;
+    @Mock private PrefService mLocalPrefService;
+    @Mock private WindowAndroid mWindowAndroid;
+    @Mock private DisplayAndroid mDisplayAndroid;
 
     private Context mContext;
-    private ObservableSupplierImpl<Boolean> mIsNtpShowing = new ObservableSupplierImpl<>(false);
-    private ObservableSupplierImpl<Boolean> mIsTabSwitcherShowing = new ObservableSupplierImpl<>(false);
-    private ObservableSupplierImpl<Boolean> mIsOmniboxFocused = new ObservableSupplierImpl<>(false);
-    private ObservableSupplierImpl<Boolean> mIsFindInPageShowing =
+    private final ObservableSupplierImpl<Boolean> mIsNtpShowing =
             new ObservableSupplierImpl<>(false);
-    private FormFieldFocusedSupplier mIsFormFieldFocused = new FormFieldFocusedSupplier();
+    private final ObservableSupplierImpl<Boolean> mIsIncognitoNtpShowing =
+            new ObservableSupplierImpl<>(false);
+    private final ObservableSupplierImpl<Boolean> mIsTabSwitcherShowing =
+            new ObservableSupplierImpl<>(false);
+    private final ObservableSupplierImpl<Boolean> mIsOmniboxFocused =
+            new ObservableSupplierImpl<>(false);
+    private final ObservableSupplierImpl<Boolean> mIsFindInPageShowing =
+            new ObservableSupplierImpl<>(false);
+    private final ObservableSupplierImpl<@ControlsPosition Integer> mToolbarPosition =
+            new ObservableSupplierImpl<>(ControlsPosition.NONE);
+    private final FormFieldFocusedSupplier mIsFormFieldFocused = new FormFieldFocusedSupplier();
     private BottomControlsStacker mBottomControlsStacker;
     private ToolbarPositionController mController;
-    private ObservableSupplierImpl<Integer> mBottomToolbarOffsetSupplier =
+    private final ObservableSupplierImpl<Integer> mBottomToolbarOffsetSupplier =
             new ObservableSupplierImpl<>();
+    private final ObservableSupplierImpl<Integer> mKeyboardAccessoryHeightSupplier =
+            new ObservableSupplierImpl<>(0);
+    private final ObservableSupplierImpl<Integer> mControlContainerTranslationSupplier =
+            new ObservableSupplierImpl<>(0);
+    private final ObservableSupplierImpl<Integer> mControlContainerHeightSupplier =
+            new ObservableSupplierImpl<>(TOOLBAR_HEIGHT);
+    private final ObservableSupplierImpl<Integer> mKeyboardHeightSupplier =
+            new ObservableSupplierImpl<>(0);
+    private final ObservableSupplierImpl<Profile> mProfileSupplier = new ObservableSupplierImpl<>();
+    private HistogramWatcher mStartupExpectation;
 
-    static class FakeKeyboardVisibilityDelegate extends KeyboardVisibilityDelegate {
+    public static class FakeKeyboardVisibilityDelegate extends KeyboardVisibilityDelegate {
         private boolean mIsShowing;
 
         public void setVisibilityForTests(boolean isShowing) {
@@ -236,52 +312,112 @@ public class ToolbarPositionControllerTest {
         }
 
         @Override
-        public boolean isKeyboardShowing(Context context, View view) {
+        public boolean isKeyboardShowing(View view) {
             return mIsShowing;
         }
     }
-    ;
 
-    private FakeKeyboardVisibilityDelegate mKeyboardVisibilityDelegate =
+    private final FakeKeyboardVisibilityDelegate mKeyboardVisibilityDelegate =
             new FakeKeyboardVisibilityDelegate();
 
     @Before
     public void setUp() {
         doReturn(TOOLBAR_HEIGHT).when(mControlContainer).getToolbarHeight();
         doReturn(mControlContainerLayoutParams).when(mControlContainer).mutateLayoutParams();
-        mHairlineLayoutParams.topMargin = TOOLBAR_HEIGHT;
+        mHairlineLayoutParams.anchorGravity = Gravity.BOTTOM;
+        mHairlineLayoutParams.gravity = Gravity.BOTTOM;
+        mToolbarLayoutParams.bottomMargin = 1;
         doReturn(mHairlineLayoutParams).when(mControlContainer).mutateHairlineLayoutParams();
+        doReturn(mToolbarLayoutParams).when(mControlContainer).mutateToolbarLayoutParams();
         doReturn(mControlContainerView).when(mControlContainer).getView();
         doReturn(CONTROL_CONTAINER_ID).when(mControlContainerView).getId();
         doReturn(mProgressBarLayoutParams).when(mProgressBarContainer).getLayoutParams();
+        doReturn(mProgressBarParent).when(mProgressBarContainer).getParent();
         mContext = ContextUtils.getApplicationContext();
         doReturn(mContext.getResources()).when(mProgressBarContainer).getResources();
-        mBottomControlsStacker = new BottomControlsStacker(mBrowserControlsSizer);
-        mBrowserControlsSizer.setControlsPosition(ControlsPosition.TOP, TOOLBAR_HEIGHT, 0, 0, 0);
+        mBottomControlsStacker =
+                new BottomControlsStacker(mBrowserControlsSizer, mContext, mWindowAndroid);
+        mBrowserControlsSizer.setControlsPosition(
+                ControlsPosition.TOP, TOOLBAR_HEIGHT, 0, 0, 0, 0, 0);
         mControlContainerLayoutParams.gravity = Gravity.START | Gravity.TOP;
-        mProgressBarLayoutParams.gravity = Gravity.TOP;
+        mProgressBarLayoutParams.gravity = Gravity.BOTTOM;
         mProgressBarLayoutParams.anchorGravity = Gravity.BOTTOM;
         mProgressBarLayoutParams.setAnchorId(CONTROL_CONTAINER_ID);
+        mProfileSupplier.set(mProfile);
+        UserPrefsJni.setInstanceForTesting(mUserPrefsNatives);
+        when(mUserPrefsNatives.get(mProfile)).thenReturn(mPrefs);
+
+        ResettersForTesting.register(
+                ToolbarPositionController::resetCachedToolbarConfigurationForTesting);
+        mStartupExpectation =
+                HistogramWatcher.newSingleRecordWatcher(
+                        "Android.ToolbarPosition.PositionAtStartup", ControlsPosition.TOP);
+
         mController =
                 new ToolbarPositionController(
                         mBrowserControlsSizer,
                         ContextUtils.getAppSharedPreferences(),
                         mIsNtpShowing,
+                        mIsIncognitoNtpShowing,
                         mIsTabSwitcherShowing,
                         mIsOmniboxFocused,
-                        mIsFormFieldFocused,
+                        mIsFormFieldFocused.getObservable(),
                         mIsFindInPageShowing,
+                        mKeyboardAccessoryHeightSupplier,
                         mKeyboardVisibilityDelegate,
                         mControlContainer,
+                        mToolbarLayout,
                         mBottomControlsStacker,
                         mBottomToolbarOffsetSupplier,
                         mProgressBarContainer,
-                        mContext);
+                        mControlContainerTranslationSupplier,
+                        mControlContainerHeightSupplier,
+                        new Handler(Looper.getMainLooper()),
+                        mContext,
+                        mToolbarPosition,
+                        mProfileSupplier,
+                        mKeyboardHeightSupplier,
+                        mWindowAndroid);
+
+        LocalStatePrefs.setNativePrefsLoadedForTesting(true);
+        LocalStatePrefsJni.setInstanceForTesting(mLocalStatePrefsNatives);
+        when(mLocalStatePrefsNatives.getPrefService()).thenReturn(mLocalPrefService);
+
+        AtomicReference<@Nullable Boolean> localPrefValue = new AtomicReference<>();
+        doAnswer(
+                        invocation -> {
+                            localPrefValue.set(invocation.getArgument(1));
+                            return null;
+                        })
+                .when(mLocalPrefService)
+                .setBoolean(eq(Pref.IS_OMNIBOX_IN_BOTTOM_POSITION), anyBoolean());
+        when(mLocalPrefService.hasPrefPath(Pref.IS_OMNIBOX_IN_BOTTOM_POSITION))
+                .thenAnswer(invocation -> localPrefValue.get() != null);
+        when(mLocalPrefService.getBoolean(Pref.IS_OMNIBOX_IN_BOTTOM_POSITION))
+                .thenAnswer(invocation -> localPrefValue.get() != null && localPrefValue.get());
+    }
+
+    /**
+     * Simulate user changing toolbar anchor preference.
+     *
+     * @param showToolbarOnTop desired preference, or null to remove the key from settings,
+     *     simulating the "default" state.
+     */
+    void setUserToolbarAnchorPreference(Boolean showToolbarOnTop) {
+        if (showToolbarOnTop == null) {
+            AddressBarPreference.setToolbarPositionAndSource(ToolbarPositionAndSource.TOP_SETTINGS);
+            ToolbarPositionController.resetCachedToolbarConfigurationForTesting();
+        } else {
+            AddressBarPreference.setToolbarPositionAndSource(
+                    showToolbarOnTop
+                            ? ToolbarPositionAndSource.TOP_LONG_PRESS
+                            : ToolbarPositionAndSource.BOTTOM_LONG_PRESS);
+        }
+        ShadowLooper.runUiThreadTasks();
     }
 
     @Test
     @Config(qualifiers = "ldltr-sw600dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
     public void testIsToolbarPositionCustomizationEnabled_tablet() {
         assertFalse(
                 ToolbarPositionController.isToolbarPositionCustomizationEnabled(mContext, false));
@@ -289,7 +425,6 @@ public class ToolbarPositionControllerTest {
 
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
     public void testIsToolbarPositionCustomizationEnabled_phone() {
         assertFalse(
                 ToolbarPositionController.isToolbarPositionCustomizationEnabled(mContext, true));
@@ -298,56 +433,48 @@ public class ToolbarPositionControllerTest {
     }
 
     @Test
-    @Config(qualifiers = "sw400dp")
-    @DisableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
-    public void testIsToolbarPositionCustomizationEnabled_featureDisabled() {
-        assertFalse(
-                ToolbarPositionController.isToolbarPositionCustomizationEnabled(mContext, true));
-        assertFalse(
+    @Config(qualifiers = "sw400dp", sdk = android.os.Build.VERSION_CODES.R)
+    public void testIsToolbarPositionCustomizationEnabled_foldable() {
+        ShadowPackageManager shadowPackageManager = Shadows.shadowOf(mContext.getPackageManager());
+        shadowPackageManager.setSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE, true);
+        assertTrue(
                 ToolbarPositionController.isToolbarPositionCustomizationEnabled(mContext, false));
     }
 
     @Test
-    @Config(qualifiers = "sw400dp", minSdk = android.os.Build.VERSION_CODES.R)
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
-    public void testIsToolbarPositionCustomizationEnabled_foldable() {
-        ShadowPackageManager shadowPackageManager = Shadows.shadowOf(mContext.getPackageManager());
-        shadowPackageManager.setSystemFeature(PackageManager.FEATURE_SENSOR_HINGE_ANGLE, true);
-        // Foldable check is disabled on debug builds to work around emulators reporting as
-        // foldable.
-        if (!BuildInfo.isDebugApp()) {
-            assertFalse(
-                    ToolbarPositionController.isToolbarPositionCustomizationEnabled(
-                            mContext, false));
-        }
+    @Config(qualifiers = "sw400dp")
+    public void testMetrics() {
+        mStartupExpectation.assertExpected();
+        HistogramWatcher watcher =
+                HistogramWatcher.newBuilder()
+                        .expectIntRecords(
+                                "Android.ToolbarPosition.PositionPrefChanged",
+                                ControlsPosition.BOTTOM,
+                                ControlsPosition.TOP)
+                        .build();
+
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ true);
+        watcher.assertExpected();
     }
 
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
     public void testUpdatePositionChangesWithPref() {
         assertControlsAtTop();
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
         assertControlsAtBottom();
+        verify(mPrefs, times(1)).setBoolean(eq(BOTTOM_OMNIBOX_EVER_USED_PREF), eq(true));
 
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, true)
-                .commit();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ true);
         assertControlsAtTop();
+        verify(mPrefs, times(1)).setBoolean(eq(BOTTOM_OMNIBOX_EVER_USED_PREF), eq(true));
     }
 
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
     public void testUpdatePositionChangesWithNtpState() {
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
         assertControlsAtBottom();
 
         mIsNtpShowing.set(true);
@@ -359,12 +486,8 @@ public class ToolbarPositionControllerTest {
 
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
     public void testUpdatePositionChangesWithTabSwitcherState() {
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
         assertControlsAtBottom();
 
         mIsTabSwitcherShowing.set(true);
@@ -376,12 +499,9 @@ public class ToolbarPositionControllerTest {
 
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
+    @DisableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR_V2)
     public void testUpdatePositionChangesWithOmniboxFocusState() {
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
         assertControlsAtBottom();
 
         mIsOmniboxFocused.set(true);
@@ -391,38 +511,22 @@ public class ToolbarPositionControllerTest {
         assertControlsAtBottom();
     }
 
+
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
-    public void testUpdatePositionChangesWithFormFieldFocusState() {
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+    public void testUpdatePositionFormField_MiniOriginBar() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
         assertControlsAtBottom();
 
         mIsFormFieldFocused.onNodeAttributeUpdated(true, false);
         mKeyboardVisibilityDelegate.setVisibilityForTests(true);
-        assertControlsAtTop();
-
-        mKeyboardVisibilityDelegate.setVisibilityForTests(false);
-        assertControlsAtBottom();
-
-        mKeyboardVisibilityDelegate.setVisibilityForTests(true);
-        assertControlsAtTop();
-
-        mIsFormFieldFocused.onNodeAttributeUpdated(false, false);
         assertControlsAtBottom();
     }
 
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
     public void testUpdatePositionChangesWithFindInPage() {
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
         assertControlsAtBottom();
 
         mIsFindInPageShowing.set(true);
@@ -434,81 +538,552 @@ public class ToolbarPositionControllerTest {
 
     @Test
     @Config(qualifiers = "sw400dp")
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
     public void testBottomControlsStacker() {
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
         assertControlsAtBottom();
 
-        assertEquals(mBottomControlsStacker.getTotalHeight(), TOOLBAR_HEIGHT);
-        BottomControlsLayer toolbarLayer =
-                mBottomControlsStacker.getLayerForTesting(LayerType.BOTTOM_TOOLBAR);
-        assertEquals(toolbarLayer.getHeight(), TOOLBAR_HEIGHT);
-        assertEquals(toolbarLayer.getLayerVisibility(), LayerVisibility.VISIBLE);
-        assertEquals(toolbarLayer.getScrollBehavior(), LayerScrollBehavior.DEFAULT_SCROLL_OFF);
-
-        toolbarLayer.onBrowserControlsOffsetUpdate(12);
-        verify(mControlContainerView).setTranslationY(12);
-        assertEquals(mBottomToolbarOffsetSupplier.get().intValue(), 12);
-
-        BottomControlsLayer progressBarLayer =
-                mBottomControlsStacker.getLayerForTesting(LayerType.PROGRESS_BAR);
-        assertEquals(progressBarLayer.getHeight(), 0);
-        assertEquals(progressBarLayer.getLayerVisibility(), LayerVisibility.VISIBLE);
-        assertEquals(progressBarLayer.getScrollBehavior(), LayerScrollBehavior.DEFAULT_SCROLL_OFF);
-
-        progressBarLayer.onBrowserControlsOffsetUpdate(-12);
-        verify(mProgressBarContainer).setTranslationY(-12);
-
-        mIsOmniboxFocused.set(true);
-        assertControlsAtTop();
-        assertEquals(toolbarLayer.getLayerVisibility(), LayerVisibility.HIDDEN);
-        verify(mControlContainerView).setTranslationY(0);
-        assertEquals(progressBarLayer.getLayerVisibility(), LayerVisibility.HIDDEN);
-        verify(mProgressBarContainer).setTranslationY(0);
+        assertEquals(TOOLBAR_HEIGHT, mBottomControlsStacker.getTotalHeight());
     }
 
     @Test
-    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR)
-    public void testGetToolbarPositionResId() {
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, true)
-                .commit();
-        assertEquals(
-                R.string.address_bar_settings_top,
-                ToolbarPositionController.getToolbarPositionResId());
+    @Config(qualifiers = "sw400dp")
+    public void testBottomControlsStacker_toolbarLayer() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        assertControlsAtBottom();
 
-        ContextUtils.getAppSharedPreferences()
-                .edit()
-                .putBoolean(ChromePreferenceKeys.TOOLBAR_TOP_ANCHORED, false)
-                .commit();
+        BottomControlsLayer toolbarLayer =
+                mBottomControlsStacker.getLayerForTesting(LayerType.BOTTOM_TOOLBAR);
+        assertEquals(TOOLBAR_HEIGHT, toolbarLayer.getHeight());
+        assertEquals(LayerVisibility.VISIBLE, toolbarLayer.getLayerVisibility());
+        assertEquals(LayerScrollBehavior.DEFAULT_SCROLL_OFF, toolbarLayer.getScrollBehavior());
+
+        toolbarLayer.onBrowserControlsOffsetUpdate(12);
+        verify(mControlContainerView).setTranslationY(12);
+        assertEquals(12, mBottomToolbarOffsetSupplier.get().intValue());
+    }
+
+    @Test
+    @Config(qualifiers = "sw400dp")
+    public void testBottomControlsStacker_progressBarLayer() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        assertControlsAtBottom();
+
+        BottomControlsLayer progressBarLayer =
+                mBottomControlsStacker.getLayerForTesting(LayerType.PROGRESS_BAR);
+        assertEquals(0, progressBarLayer.getHeight());
+        assertEquals(LayerVisibility.VISIBLE, progressBarLayer.getLayerVisibility());
+        assertEquals(LayerScrollBehavior.DEFAULT_SCROLL_OFF, progressBarLayer.getScrollBehavior());
+
+        progressBarLayer.onBrowserControlsOffsetUpdate(-12);
+        verify(mProgressBarContainer).setTranslationY(-12);
+    }
+
+    @Test
+    @Config(qualifiers = "sw400dp")
+    @DisableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR_V2)
+    public void testBottomControlsStacker_visibilityChanges() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        assertControlsAtBottom();
+
+        BottomControlsLayer toolbarLayer =
+                mBottomControlsStacker.getLayerForTesting(LayerType.BOTTOM_TOOLBAR);
+        BottomControlsLayer progressBarLayer =
+                mBottomControlsStacker.getLayerForTesting(LayerType.PROGRESS_BAR);
+
+        mIsOmniboxFocused.set(true);
+        assertControlsAtTop();
+
+        assertEquals(LayerVisibility.HIDDEN, toolbarLayer.getLayerVisibility());
+        verify(mControlContainerView, atLeast(1)).setTranslationY(0);
+        assertEquals(LayerVisibility.HIDDEN, progressBarLayer.getLayerVisibility());
+        verify(mProgressBarContainer, atLeast(1)).setTranslationY(0);
+    }
+
+    @Test
+    @DisableFeatures({ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR_V2})
+    public void testCalculateStateTransition() {
+        boolean prefStateChanged = false;
+        boolean ntpShowing = false;
+        boolean tabSwitcherShowing = false;
+        boolean isOmniboxFocused = false;
+        boolean isFindInPageShowing = false;
+        boolean isFormFieldFocusedWithKeyboardVisible = false;
+        boolean doesUserPreferTopToolbar = false;
+
         assertEquals(
-                R.string.address_bar_settings_bottom,
-                ToolbarPositionController.getToolbarPositionResId());
+                StateTransition.NONE,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.BOTTOM));
+
+        assertEquals(
+                StateTransition.SNAP_TO_TOP,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        true,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.BOTTOM));
+
+        assertEquals(
+                StateTransition.SNAP_TO_TOP,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        true,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.BOTTOM));
+
+        assertEquals(
+                StateTransition.SNAP_TO_TOP,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        true,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.BOTTOM));
+
+        assertEquals(
+                StateTransition.SNAP_TO_TOP,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        true,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.BOTTOM));
+
+        assertEquals(
+                StateTransition.SNAP_TO_TOP,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        true,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.BOTTOM));
+
+        assertEquals(
+                StateTransition.NONE,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        true,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.BOTTOM));
+
+        assertEquals(
+                StateTransition.SNAP_TO_BOTTOM,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.TOP));
+
+        assertEquals(
+                StateTransition.SNAP_TO_BOTTOM,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.TOP));
+
+        AddressBarPreference.setToolbarPositionAndSource(
+                ToolbarPositionAndSource.BOTTOM_LONG_PRESS);
+        assertEquals(
+                StateTransition.ANIMATE_TO_BOTTOM,
+                ToolbarPositionController.calculateStateTransition(
+                        true,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.TOP));
+
+        AddressBarPreference.setToolbarPositionAndSource(ToolbarPositionAndSource.BOTTOM_SETTINGS);
+        assertEquals(
+                StateTransition.SNAP_TO_BOTTOM,
+                ToolbarPositionController.calculateStateTransition(
+                        true,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.TOP));
+
+        AddressBarPreference.setToolbarPositionAndSource(ToolbarPositionAndSource.TOP_LONG_PRESS);
+        assertEquals(
+                StateTransition.ANIMATE_TO_TOP,
+                ToolbarPositionController.calculateStateTransition(
+                        true,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        true,
+                        ControlsPosition.BOTTOM));
+
+        AddressBarPreference.setToolbarPositionAndSource(ToolbarPositionAndSource.TOP_SETTINGS);
+        assertEquals(
+                StateTransition.SNAP_TO_TOP,
+                ToolbarPositionController.calculateStateTransition(
+                        true,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        true,
+                        ControlsPosition.BOTTOM));
+    }
+
+    @Test
+    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR_V2)
+    public void testForceBottomForFocusedOmnibox() {
+        ChromeFeatureList.sAndroidBottomToolbarV2ForceBottomForFocusedOmnibox.setForTesting(true);
+        boolean prefStateChanged = false;
+        boolean ntpShowing = true;
+        boolean tabSwitcherShowing = false;
+        boolean isOmniboxFocused = true;
+        boolean isFindInPageShowing = false;
+        boolean isFormFieldFocusedWithKeyboardVisible = false;
+        boolean doesUserPreferTopToolbar = true;
+
+        assertEquals(
+                StateTransition.SNAP_TO_BOTTOM,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.TOP));
+
+        ChromeFeatureList.sAndroidBottomToolbarV2ForceBottomForFocusedOmnibox.setForTesting(false);
+        doesUserPreferTopToolbar = false;
+
+        assertEquals(
+                StateTransition.SNAP_TO_BOTTOM,
+                ToolbarPositionController.calculateStateTransition(
+                        prefStateChanged,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        isOmniboxFocused,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.TOP));
+
+        AddressBarPreference.setToolbarPositionAndSource(
+                ToolbarPositionAndSource.BOTTOM_LONG_PRESS);
+        assertEquals(
+                StateTransition.SNAP_TO_BOTTOM,
+                ToolbarPositionController.calculateStateTransition(
+                        true,
+                        ntpShowing,
+                        tabSwitcherShowing,
+                        true,
+                        isFindInPageShowing,
+                        isFormFieldFocusedWithKeyboardVisible,
+                        doesUserPreferTopToolbar,
+                        ControlsPosition.TOP));
+    }
+
+    @Test
+    public void shouldShowToolbarOnTop_withNtpUrl() {
+        Tab tab = mock(Tab.class);
+        doReturn(new GURL(getOriginalNativeNtpUrl())).when(tab).getUrl();
+
+        // By default, Toolbar should be anchored on top.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ null);
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        // When the user explicitly asks for bottom toolbar, NTP should still show that toolbar on
+        // top.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        // ... NTP always shows toolbar on top.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ true);
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+    }
+
+    @Test
+    public void shouldShowToolbarOnTop_withIncognitoNtpUrl() {
+        Tab tab = mock(Tab.class);
+        doReturn(new GURL(getOriginalNativeNtpUrl())).when(tab).getUrl();
+        doReturn(true).when(tab).isIncognitoBranded();
+
+        // By default, Toolbar should be anchored on top.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ null);
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        // When the user explicitly asks for bottom toolbar the incognito NTP should show toolbar on
+        // the bottom.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        assertFalse(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        // ... same for the explicit top toolbar.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ true);
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+    }
+
+    @Test
+    public void shouldShowToolbarOnTop_withNonNtpUrl() {
+        // This test does not instantiate ToolbarPositionController, meaning there is no Preference
+        // observer watching for settings changes.
+        Tab tab = mock(Tab.class);
+        doReturn(new GURL(UrlConstants.ABOUT_URL)).when(tab).getUrl();
+
+        // By default, Toolbar should be anchored on top.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ null);
+        ToolbarPositionController.resetCachedToolbarConfigurationForTesting();
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        // When the user explicitly asks for bottom toolbar, non-NTP URLs should obey.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        ToolbarPositionController.resetCachedToolbarConfigurationForTesting();
+        assertFalse(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        // ... same if the User wants explicitly Top toolbar.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ true);
+        ToolbarPositionController.resetCachedToolbarConfigurationForTesting();
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+    }
+
+    @Test
+    public void shouldShowToolbarOnTop_edgeCases() {
+        // This test does not instantiate ToolbarPositionController, meaning there is no Preference
+        // observer watching for settings changes.
+        Tab tab = mock(Tab.class);
+
+        // By default, Toolbar should be anchored on top.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ null);
+        ToolbarPositionController.resetCachedToolbarConfigurationForTesting();
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(null));
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        // In the absence of relevant signals, assume regular tab.
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        ToolbarPositionController.resetCachedToolbarConfigurationForTesting();
+        assertFalse(ToolbarPositionController.shouldShowToolbarOnTop(null));
+        assertFalse(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ true);
+        ToolbarPositionController.resetCachedToolbarConfigurationForTesting();
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(null));
+        assertTrue(ToolbarPositionController.shouldShowToolbarOnTop(tab));
+    }
+
+    @Test
+    public void testControlContainerTranslationAdjustments() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        mIsFormFieldFocused.onNodeAttributeUpdated(true, false);
+        mKeyboardVisibilityDelegate.setVisibilityForTests(true);
+        assertControlsAtBottom();
+
+        int baseTranslation = 12;
+        BottomControlsLayerWithOffset toolbarLayer =
+                (BottomControlsLayerWithOffset)
+                        mBottomControlsStacker.getLayerForTesting(LayerType.BOTTOM_TOOLBAR);
+        toolbarLayer.onBrowserControlsOffsetUpdate(baseTranslation);
+        verify(mControlContainerView).setTranslationY(baseTranslation);
+
+        final int chinHeight = 36;
+        int keyboardAccessoryHeight = 100;
+        mKeyboardAccessoryHeightSupplier.set(keyboardAccessoryHeight);
+        mBottomControlsStacker.addLayer(
+                new BottomControlsLayer() {
+                    @Override
+                    public int getType() {
+                        return LayerType.BOTTOM_CHIN;
+                    }
+
+                    @Override
+                    public int getScrollBehavior() {
+                        return LayerScrollBehavior.DEFAULT_SCROLL_OFF;
+                    }
+
+                    @Override
+                    public int getHeight() {
+                        return chinHeight;
+                    }
+
+                    @Override
+                    public int getLayerVisibility() {
+                        return LayerVisibility.VISIBLE;
+                    }
+                });
+        mBottomControlsStacker.requestLayerUpdate(false);
+        toolbarLayer.onBrowserControlsOffsetUpdate(baseTranslation);
+        verify(mControlContainerView).setTranslationY(baseTranslation + chinHeight);
+        assertEquals(baseTranslation + chinHeight, mBottomToolbarOffsetSupplier.get().intValue());
+
+        mKeyboardAccessoryHeightSupplier.set(0);
+        mControlContainerTranslationSupplier.set(10);
+        verify(mControlContainerView).setTranslationY(baseTranslation + 10);
+        assertEquals(baseTranslation + 10, mBottomToolbarOffsetSupplier.get().intValue());
+
+        mControlContainerTranslationSupplier.set(20);
+        verify(mControlContainerView).setTranslationY(baseTranslation + 20);
+        assertEquals(baseTranslation + 20, mBottomToolbarOffsetSupplier.get().intValue());
+    }
+
+    @Test
+    public void testKeyboardAccessoryHeight() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        mIsFormFieldFocused.onNodeAttributeUpdated(true, false);
+        mKeyboardVisibilityDelegate.setVisibilityForTests(true);
+        assertControlsAtBottom();
+        int keyboardAccessoryHeight = 100;
+        mKeyboardAccessoryHeightSupplier.set(keyboardAccessoryHeight);
+
+        assertEquals(100, mControlContainerLayoutParams.bottomMargin);
+    }
+
+    @Test
+    public void testParentLayoutInLayoutDuringPositionChange() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        assertControlsAtBottom();
+
+        doReturn(true).when(mProgressBarParent).isInLayout();
+        mIsNtpShowing.set(true);
+
+        // Progress bar params should not have changed yet; changing them mid-layout pass can cause
+        // a crash.
+        assertEquals(Gravity.BOTTOM, mProgressBarLayoutParams.gravity);
+        assertEquals(Gravity.NO_GRAVITY, mProgressBarLayoutParams.anchorGravity);
+        assertEquals(View.NO_ID, mProgressBarLayoutParams.getAnchorId());
+
+        // Run the posted task to complete changing the progress bar layout params.
+        ShadowLooper.idleMainLooper();
+        assertControlsAtTop();
+    }
+
+    @Test
+    public void testOnToEdgeChange() {
+        int topInset = 50;
+
+        // Test case to apply the top inset.
+        mController.onToEdgeChange(topInset, /* consumeTopInset= */ true);
+        // Verifies that the topInset is sent to toolbar as a top padding.
+        verify(mToolbarLayout).onToEdgeChange(eq(topInset));
+
+        // Test case to remove the top inset.
+        mController.onToEdgeChange(topInset, /* consumeTopInset= */ false);
+        verify(mToolbarLayout).onToEdgeChange(eq(0));
+    }
+
+    @Test
+    public void testControlContainerHeightAdjustments() {
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        mIsFormFieldFocused.onNodeAttributeUpdated(true, false);
+        mKeyboardVisibilityDelegate.setVisibilityForTests(true);
+        assertControlsAtBottom();
+        assertEquals(TOOLBAR_HEIGHT, mBottomControlsStacker.getTotalHeight());
+
+        mControlContainerHeightSupplier.set(15);
+        assertEquals(15, mBottomControlsStacker.getTotalHeight());
+    }
+
+    @Test
+    @Config(qualifiers = "sw400dp", sdk = 30)
+    @EnableFeatures(ChromeFeatureList.ANDROID_BOTTOM_TOOLBAR_V2)
+    public void testBottomAnchoredFocusedOmnibox() {
+        doReturn(mDisplayAndroid).when(mWindowAndroid).getDisplay();
+        doReturn(1000).when(mDisplayAndroid).getDisplayHeight();
+        doReturn(mRootView).when(mControlContainerView).getRootView();
+        int statusBarHeight = 10;
+        WindowInsets rootViewInsets =
+                new WindowInsets.Builder()
+                        .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 400))
+                        .setInsets(
+                                WindowInsets.Type.statusBars(), Insets.of(0, statusBarHeight, 0, 0))
+                        .build();
+        doReturn(rootViewInsets).when(mControlContainerView).getRootWindowInsets();
+
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        mIsOmniboxFocused.set(true);
+        assertControlsAtBottom();
+
+        mKeyboardHeightSupplier.set(400);
+        verify(mControlContainerView).setTranslationY(-400f);
+
+        // If the window is too short to accommodate the keyboard + the full height of the toolbar,
+        // the toolbar should be translated up to the top of the screen but no further.
+        doReturn(430).when(mDisplayAndroid).getDisplayHeight();
+        mKeyboardHeightSupplier.set(401);
+        verify(mControlContainerView).setTranslationY(-(430f - TOOLBAR_HEIGHT - statusBarHeight));
+        verify(mControlContainer, atLeast(1)).setMaxHeight(20);
+    }
+
+    @Test
+    public void testDestroy() {
+        mController.destroy();
+        setUserToolbarAnchorPreference(/* showToolbarOnTop= */ false);
+        assertControlsAtTop();
     }
 
     private void assertControlsAtBottom() {
-        assertEquals(mBrowserControlsSizer.getControlsPosition(), ControlsPosition.BOTTOM);
-        assertEquals(mBrowserControlsSizer.getTopControlsHeight(), 0);
-        assertEquals(mBrowserControlsSizer.getBottomControlsHeight(), TOOLBAR_HEIGHT);
-        assertEquals(mHairlineLayoutParams.topMargin, 0);
-        assertEquals(mControlContainerLayoutParams.gravity, Gravity.START | Gravity.BOTTOM);
-        assertEquals(mProgressBarLayoutParams.gravity, Gravity.BOTTOM);
-        assertEquals(mProgressBarLayoutParams.anchorGravity, Gravity.NO_GRAVITY);
-        assertEquals(mProgressBarLayoutParams.getAnchorId(), View.NO_ID);
+        assertEquals(ControlsPosition.BOTTOM, mBrowserControlsSizer.getControlsPosition());
+        assertEquals(0, mBrowserControlsSizer.getTopControlsHeight());
+        assertEquals(TOOLBAR_HEIGHT, mBrowserControlsSizer.getBottomControlsHeight());
+        assertEquals(Gravity.TOP, mHairlineLayoutParams.anchorGravity);
+        assertEquals(Gravity.TOP, mHairlineLayoutParams.gravity);
+        assertEquals(Gravity.START | Gravity.BOTTOM, mControlContainerLayoutParams.gravity);
+        assertEquals(1, mToolbarLayoutParams.topMargin);
+        assertEquals(Gravity.BOTTOM, mProgressBarLayoutParams.gravity);
+        assertEquals(Gravity.NO_GRAVITY, mProgressBarLayoutParams.anchorGravity);
+        assertEquals(View.NO_ID, mProgressBarLayoutParams.getAnchorId());
     }
 
     private void assertControlsAtTop() {
-        assertEquals(mBrowserControlsSizer.getControlsPosition(), ControlsPosition.TOP);
-        assertEquals(mBrowserControlsSizer.getTopControlsHeight(), TOOLBAR_HEIGHT);
-        assertEquals(mBrowserControlsSizer.getBottomControlsHeight(), 0);
-        assertEquals(mHairlineLayoutParams.topMargin, TOOLBAR_HEIGHT);
-        assertEquals(mControlContainerLayoutParams.gravity, Gravity.START | Gravity.TOP);
-        assertEquals(mProgressBarLayoutParams.gravity, Gravity.TOP);
-        assertEquals(mProgressBarLayoutParams.anchorGravity, Gravity.BOTTOM);
-        assertEquals(mProgressBarLayoutParams.getAnchorId(), CONTROL_CONTAINER_ID);
+        assertEquals(ControlsPosition.TOP, mBrowserControlsSizer.getControlsPosition());
+        assertEquals(TOOLBAR_HEIGHT, mBrowserControlsSizer.getTopControlsHeight());
+        assertEquals(0, mBrowserControlsSizer.getBottomControlsHeight());
+        assertEquals(Gravity.BOTTOM, mHairlineLayoutParams.anchorGravity);
+        assertEquals(Gravity.BOTTOM, mHairlineLayoutParams.gravity);
+        assertEquals(Gravity.START | Gravity.TOP, mControlContainerLayoutParams.gravity);
+        assertEquals(1, mToolbarLayoutParams.bottomMargin);
+        assertEquals(Gravity.BOTTOM, mProgressBarLayoutParams.gravity);
+        assertEquals(Gravity.BOTTOM, mProgressBarLayoutParams.anchorGravity);
+        assertEquals(CONTROL_CONTAINER_ID, mProgressBarLayoutParams.getAnchorId());
     }
 }

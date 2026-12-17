@@ -37,6 +37,7 @@
 #include "services/network/public/cpp/resource_request.h"
 #include "third_party/blink/public/mojom/fetch/fetch_api_request.mojom-blink.h"
 #include "third_party/blink/public/web/web_frame_serializer.h"
+#include "third_party/blink/renderer/bindings/core/v8/v8_observable_array_css_style_sheet.h"
 #include "third_party/blink/renderer/core/css/css_font_face_rule.h"
 #include "third_party/blink/renderer/core/css/css_font_face_src_value.h"
 #include "third_party/blink/renderer/core/css/css_image_value.h"
@@ -104,6 +105,7 @@
 #include "third_party/blink/renderer/platform/weborigin/kurl.h"
 #include "third_party/blink/renderer/platform/wtf/hash_set.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
+#include "third_party/blink/renderer/platform/wtf/text/strcat.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/blink/renderer/platform/wtf/text/text_encoding.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -112,7 +114,7 @@
 namespace blink {
 
 namespace internal {
-// TODO(crbug.com/363289333): Try to add this functionality to wtf::String.
+// TODO(crbug.com/363289333): Try to add this functionality to blink::String.
 String ReplaceAllCaseInsensitive(
     String source,
     const String& from,
@@ -150,13 +152,8 @@ const char kShadowDelegatesFocusAttributeName[] = "shadowdelegatesfocus";
 using mojom::blink::FormControlType;
 
 KURL MakePseudoUrl(StringView type) {
-  StringBuilder pseudo_sheet_url_builder;
-  pseudo_sheet_url_builder.Append("cid:");
-  pseudo_sheet_url_builder.Append(type);
-  pseudo_sheet_url_builder.Append("-");
-  pseudo_sheet_url_builder.Append(WTF::CreateCanonicalUUIDString());
-  pseudo_sheet_url_builder.Append("@mhtml.blink");
-  return KURL(pseudo_sheet_url_builder.ToString());
+  return KURL(
+      StrCat({"cid:", type, "-", CreateCanonicalUUIDString(), "@mhtml.blink"}));
 }
 
 KURL MakePseudoCSSUrl() {
@@ -496,7 +493,7 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
       center_y = page->GetChromeClient().WindowToViewportScalar(
           window->GetFrame(), center_y);
     }
-    if (!PhysicalRect(box->PhysicalLocation(), box->Size())
+    if (!PhysicalRect(box->PhysicalLocation(), box->StitchedSize())
              .Contains(LayoutUnit(center_x), LayoutUnit(center_y))) {
       return false;
     }
@@ -819,7 +816,7 @@ class SerializerMarkupAccumulator : public MarkupAccumulator {
     // page.
     auto metadata = std::make_unique<JSONObject>();
     auto custom_elements = std::make_unique<JSONArray>();
-    CustomElementRegistry* custom_registry = CustomElement::Registry(document);
+    CustomElementRegistry* custom_registry = document.customElementRegistry();
     if (custom_registry) {
       for (const AtomicString& name : custom_registry->DefinedNames()) {
         CustomElementDefinition* definition =
@@ -984,8 +981,8 @@ function main(metadata) {
   }
 
   void AppendAttributeValue(const String& attribute_value) {
-    MarkupFormatter::AppendAttributeValue(
-        markup_, attribute_value, IsA<HTMLDocument>(document_), *document_);
+    MarkupFormatter::AppendAttributeValue(markup_, attribute_value,
+                                          IsA<HTMLDocument>(document_));
   }
 
   void AppendRewrittenAttribute(const Element& element,
@@ -1096,10 +1093,8 @@ function main(metadata) {
     // tag.
     return blink::internal::ReplaceAllCaseInsensitive(
         css_text.ToString(), "</style", [](const String& text) {
-          StringBuilder builder;
-          builder.Append("\\3C/");  // \3C = '<'.
-          builder.Append(text.Substring(2));
-          return builder.ReleaseString();
+          // \3C = '<'.
+          return StrCat({"\\3C/", text.Substring(2)});
         });
   }
 
@@ -1165,17 +1160,18 @@ function main(metadata) {
       String text_string = css_text.ToString();
       std::string text;
       if (charset.IsValid()) {
-        WTF::TextEncoding text_encoding(charset);
-        text = text_encoding.Encode(text_string,
-                                    WTF::kCSSEncodedEntitiesForUnencodables);
+        TextEncoding text_encoding(charset);
+        text = text_encoding.Encode(
+            text_string,
+            UnencodableHandling::kCSSEncodedEntitiesForUnencodables);
       } else {
-        text = WTF::UTF8Encoding().Encode(
-            text_string, WTF::kCSSEncodedEntitiesForUnencodables);
+        text = Utf8Encoding().Encode(
+            text_string,
+            UnencodableHandling::kCSSEncodedEntitiesForUnencodables);
       }
 
-      resource_serializer_->AddToResources(
-          String("text/css"), SharedBuffer::Create(text.c_str(), text.length()),
-          url);
+      resource_serializer_->AddToResources(String("text/css"),
+                                           SharedBuffer::Create(text), url);
     }
 
     // Sub resources need to be serialized even if the CSS definition doesn't
@@ -1219,14 +1215,17 @@ function main(metadata) {
       // Rules inheriting CSSGroupingRule
       case CSSRule::kNestedDeclarationsRule:
       case CSSRule::kMediaRule:
+      case CSSRule::kMixinRule:
+      case CSSRule::kNavigationRule:
       case CSSRule::kSupportsRule:
       case CSSRule::kContainerRule:
       case CSSRule::kLayerBlockRule:
       case CSSRule::kScopeRule:
       case CSSRule::kStartingStyleRule: {
-        CSSRuleList* rule_list = rule->cssRules();
-        for (unsigned i = 0; i < rule_list->length(); ++i) {
-          SerializeCSSRuleResources(rule_list->item(i));
+        if (CSSRuleList* rule_list = rule->cssRules()) {
+          for (unsigned i = 0; i < rule_list->length(); ++i) {
+            SerializeCSSRuleResources(rule_list->item(i));
+          }
         }
         break;
       }
@@ -1265,6 +1264,16 @@ function main(metadata) {
       case CSSRule::kLayerStatementRule:
       case CSSRule::kViewTransitionRule:
       case CSSRule::kPositionTryRule:
+      case CSSRule::kFunctionDeclarationsRule:
+      case CSSRule::kFunctionRule:
+      case CSSRule::kCustomMediaRule:
+      case CSSRule::kContentsMixinRule:
+      case CSSRule::kRouteRule:
+        break;
+
+      // FIXME(sesse): We can reference external resources in a @contents
+      // argument.
+      case CSSRule::kApplyMixinRule:
         break;
     }
   }
@@ -1279,10 +1288,8 @@ function main(metadata) {
     // The background-image and list-style-image (for ul or ol) are the CSS
     // properties that make use of images. We iterate to make sure we include
     // any other image properties there might be.
-    unsigned property_count = style_declaration->PropertyCount();
-    for (unsigned i = 0; i < property_count; ++i) {
-      const CSSValue& css_value = style_declaration->PropertyAt(i).Value();
-      RetrieveResourcesForCSSValue(css_value, document);
+    for (const CSSPropertyValue& property : style_declaration->Properties()) {
+      RetrieveResourcesForCSSValue(property.Value(), document);
     }
   }
 
@@ -1371,11 +1378,10 @@ void FrameSerializer::SerializeFrame(
     String text =
         accumulator.SerializeNodes<EditingStrategy>(document, kIncludeNode);
 
-    std::string frame_html =
-        document.Encoding().Encode(text, WTF::kEntitiesForUnencodables);
-    resource_serializer->AddMainResource(
-        document.SuggestedMIMEType(),
-        SharedBuffer::Create(frame_html.c_str(), frame_html.length()), url);
+    std::string frame_html = document.Encoding().Encode(
+        text, UnencodableHandling::kEntitiesForUnencodables);
+    resource_serializer->AddMainResource(document.SuggestedMIMEType(),
+                                         SharedBuffer::Create(frame_html), url);
     resource_serializer->Finish(std::move(callback));
   }
 }
@@ -1405,8 +1411,7 @@ String FrameSerializer::MarkOfTheWebDeclaration(const KURL& url) {
 // static
 String FrameSerializer::GetContentID(Frame* frame) {
   DCHECK(frame);
-  const String& frame_id = frame->GetFrameIdForTracing();
-  return "<frame-" + frame_id + "@mhtml.blink>";
+  return StrCat({"<frame-", frame->GetFrameIdForTracing(), "@mhtml.blink>"});
 }
 
 }  // namespace blink
