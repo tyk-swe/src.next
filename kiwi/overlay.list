@@ -70,6 +70,7 @@ chrome/browser/fullscreen/android/java/src/org/chromium/chrome/browser/fullscree
 chrome/browser/hub/internal/android/java/src/org/chromium/chrome/browser/hub/ApplyButtonData.java
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/NotificationUmaTracker.java
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/channels/ChannelsUpdater.java
+chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
 chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteController.java
 chrome/browser/resources/extensions/BUILD.gn
 chrome/browser/resources/extensions/extensions.html

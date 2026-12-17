@@ -145,6 +145,7 @@ import org.chromium.chrome.browser.metrics.UmaActivityObserver;
 import org.chromium.chrome.browser.modaldialog.TabModalLifetimeHandler;
 import org.chromium.chrome.browser.multiwindow.MultiInstanceManager;
 import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
+import org.chromium.chrome.browser.night_mode.NightModeUtils;
 import org.chromium.chrome.browser.night_mode.SystemNightModeMonitor;
 import org.chromium.chrome.browser.night_mode.ThemeType;
 import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
@@ -2839,13 +2840,28 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
         }
 
         if (id == R.id.kiwi_night_mode_id || id == R.id.kiwi_night_mode_check_id) {
-            boolean dark = !getNightModeStateProvider().isInNightMode();
-            boolean systemDark = SystemNightModeMonitor.getInstance().isSystemNightModeOn();
-            int theme =
-                    dark == systemDark
-                            ? ThemeType.SYSTEM_DEFAULT
-                            : (dark ? ThemeType.DARK : ThemeType.LIGHT);
-            ChromeSharedPreferences.getInstance().writeInt(ChromePreferenceKeys.UI_THEME_SETTING, theme);
+            Profile profile = getProfileProviderSupplier().get().getOriginalProfile();
+            if (!WebsitePreferenceBridge.isContentSettingUserModifiable(
+                    profile, ContentSettingsType.AUTO_DARK_WEB_CONTENT)) {
+                return false;
+            }
+            boolean enable = !WebContentsDarkModeController.isFeatureEnabled(this, profile);
+            var prefs = ChromeSharedPreferences.getInstance();
+            int theme = NightModeUtils.getThemeSetting();
+            String previousTheme = ChromePreferenceKeys.KIWI_NIGHT_MODE_PREVIOUS_THEME;
+            if (enable) {
+                prefs.writeInt(previousTheme, theme);
+                theme = ThemeType.DARK;
+            } else {
+                // Preserve a theme the user selected separately while night mode was on.
+                if (theme == ThemeType.DARK) theme = prefs.readInt(previousTheme, theme);
+                prefs.removeKey(previousTheme);
+            }
+            WebsitePreferenceBridge.setContentSettingEnabled(
+                    profile, ContentSettingsType.AUTO_DARK_WEB_CONTENT, enable);
+            prefs.writeInt(ChromePreferenceKeys.UI_THEME_SETTING, theme);
+            var webContents = currentTab.getWebContents();
+            if (webContents != null) webContents.notifyRendererPreferenceUpdate();
             return true;
         }
 

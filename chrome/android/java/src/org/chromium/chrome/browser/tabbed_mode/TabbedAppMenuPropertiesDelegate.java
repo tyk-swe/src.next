@@ -8,7 +8,6 @@ import static org.chromium.build.NullUtil.assertNonNull;
 import static org.chromium.build.NullUtil.assumeNonNull;
 
 import android.content.Context;
-import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.util.SparseArray;
@@ -50,6 +49,7 @@ import org.chromium.chrome.browser.layouts.LayoutStateProvider;
 import org.chromium.chrome.browser.multiwindow.MultiInstanceManager.PersistedInstanceType;
 import org.chromium.chrome.browser.multiwindow.MultiWindowModeStateDispatcher;
 import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
+import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
 import org.chromium.chrome.browser.offlinepages.OfflinePageUtils;
 import org.chromium.chrome.browser.omaha.UpdateMenuItemHelper;
 import org.chromium.chrome.browser.pdf.PdfPage;
@@ -398,19 +398,22 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                         currentTab, isNativePage, shouldShowIconBeforeItem());
         if (rdsListItem != null) modelList.add(rdsListItem);
 
-        // Keep Kiwi's quick theme choice independent from per-site automatic darkening.
-        boolean nightMode =
-                (mContext.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                        == Configuration.UI_MODE_NIGHT_YES;
-        modelList.add(
-                new MVCListAdapter.ListItem(
-                        AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
-                        buildModelForMenuItemWithCheckbox(
-                                R.id.kiwi_night_mode_id,
-                                R.string.kiwi_night_mode,
-                                shouldShowIconBeforeItem() ? R.drawable.ic_brightness_medium_24dp : 0,
-                                R.id.kiwi_night_mode_check_id,
-                                nightMode)));
+        Profile nightProfile = getProfileFromTabModel();
+        if (WebsitePreferenceBridge.isContentSettingUserModifiable(
+                nightProfile, ContentSettingsType.AUTO_DARK_WEB_CONTENT)) {
+            boolean nightMode = WebContentsDarkModeController.isFeatureEnabled(mContext, nightProfile);
+            modelList.add(
+                    new MVCListAdapter.ListItem(
+                            AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
+                            buildModelForMenuItemWithCheckbox(
+                                    R.id.kiwi_night_mode_id,
+                                    R.string.kiwi_night_mode,
+                                    shouldShowIconBeforeItem()
+                                            ? R.drawable.ic_brightness_medium_24dp
+                                            : 0,
+                                    R.id.kiwi_night_mode_check_id,
+                                    nightMode)));
+        }
 
         if (currentTab != null
                 && UrlUtilities.isHttpOrHttps(currentTab.getUrl())
