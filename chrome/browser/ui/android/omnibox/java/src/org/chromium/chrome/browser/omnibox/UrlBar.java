@@ -244,7 +244,9 @@ public class UrlBar extends AutocompleteEditText {
         int endPadding = getResources().getDimensionPixelSize(R.dimen.url_bar_end_padding);
         setPaddingRelative(0, verticalPadding, endPadding, verticalPadding);
 
-        setTextClassifier(TextClassifier.NO_OP);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            setTextClassifier(TextClassifier.NO_OP);
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             setIsHandwritingDelegate(true);
         }
@@ -494,9 +496,11 @@ public class UrlBar extends AutocompleteEditText {
         // the domain changes. We restore this behavior by mimicking the relevant part of
         // TextView.notifyListeningManagersAfterTextChanged().
         // https://cs.android.com/android/platform/superproject/+/5d123b67756dffcfdebdb936ab2de2b29c799321:frameworks/base/core/java/android/widget/TextView.java;l=10618;drc=master;bpv=0
-        final AutofillManager afm = getContext().getSystemService(AutofillManager.class);
-        if (afm != null) {
-            afm.notifyValueChanged(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            final AutofillManager afm = getContext().getSystemService(AutofillManager.class);
+            if (afm != null) {
+                afm.notifyValueChanged(this);
+            }
         }
 
         limitDisplayableLength();
