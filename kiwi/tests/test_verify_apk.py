@@ -30,3 +30,25 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
                 lib.write_bytes(data)
                 with self.assertRaises(ValueError):
                     verify_apk.check_elf(lib, 'readelf', set())
+
+    def test_aapt2_with_launcher_alias(self):
+        badging = self.MANIFEST.split('launchable-activity')[0].replace(
+            'sdkVersion:', 'minSdkVersion:')
+        xml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application>
+              <activity android:name=".Browser" />
+              <activity-alias android:name=".Main" android:targetActivity=".Browser"
+                              android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity-alias>
+            </application>
+          </manifest>"""
+        self.assertEqual(verify_apk.check_manifest(badging, xml), '145.0.7632.161')
+        for invalid in (xml.replace('.Browser"', '.Missing"', 1),
+                        xml.replace('true', 'false'),
+                        xml.replace('LAUNCHER', 'DEFAULT')):
+            with self.assertRaisesRegex(ValueError, 'Missing launcher'):
+                verify_apk.check_manifest(badging, invalid)

@@ -10,6 +10,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,16 +23,41 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def check_manifest(badging):
+def has_launcher(manifest):
+    # aapt2 omits launchable-activity from badging when Chrome uses an alias.
+    root = ET.fromstring(manifest)
+    for node in root.iter():
+        node.attrib = {k.split('}')[-1]: v for k, v in node.attrib.items()}
+    app = root.find('application')
+    if app is None or app.get('enabled') == 'false':
+        return False
+    activities = {n.get('name') for n in app.findall('activity')
+                  if n.get('enabled') != 'false'}
+    for node in app:
+        if node.tag not in ('activity', 'activity-alias'):
+            continue
+        if node.get('enabled') == 'false' or node.get('exported') != 'true':
+            continue
+        if node.tag == 'activity-alias' and node.get('targetActivity') not in activities:
+            continue
+        for intent in node.findall('intent-filter'):
+            if (intent.find("action[@name='android.intent.action.MAIN']") is not None and
+                    intent.find("category[@name='android.intent.category.LAUNCHER']") is not None):
+                return True
+    return False
+
+
+def check_manifest(badging, manifest=None):
     version = '.'.join(line.split('=')[1] for line in
                        (ROOT / 'chrome/VERSION').read_text().splitlines())
     package = next((line for line in badging.splitlines()
                     if line.startswith('package: ')), '')
     require(f"name='{PACKAGE}'" in package, f'Unexpected package: {package}')
     require(f"versionName='{version}'" in package, f'Unexpected version: {package}')
-    require(re.search(r"^sdkVersion:'24'$", badging, re.M), 'Expected minSdkVersion 24')
+    require(re.search(r"^(?:minSdkVersion|sdkVersion):'24'$", badging, re.M), 'Expected minSdkVersion 24')
     require(re.search(r"^targetSdkVersion:'36'$", badging, re.M), 'Expected targetSdkVersion 36')
-    require(re.search(r"^launchable-activity: name='[^']+'", badging, re.M),
+    require(has_launcher(manifest) if manifest is not None else
+            re.search(r"^launchable-activity: name='[^']+'", badging, re.M),
             'Missing launcher activity')
     require(re.search(r"^application-label:'Kiwi Browser \(unofficial\)'", badging, re.M),
             'Missing Kiwi application label')
@@ -92,7 +118,9 @@ def verify(work, apk):
     tools = third / 'android_sdk/public/build-tools/36.0.0'
     env = dict(os.environ, JAVA_HOME=str(third / 'jdk/current'))
     badging = subprocess.check_output([tools / 'aapt2', 'dump', 'badging', apk], text=True)
-    version = check_manifest(badging)
+    analyzer = third / 'android_sdk/public/cmdline-tools/latest/bin/apkanalyzer'
+    manifest = subprocess.check_output([analyzer, 'manifest', 'print', apk], env=env)
+    version = check_manifest(badging, manifest)
     subprocess.run([tools / 'apksigner', 'verify', '--verbose', '--print-certs',
                     '--min-sdk-version', '24', apk], env=env, check=True)
     subprocess.run([tools / 'zipalign', '-c', '4', apk], check=True)
