@@ -28,7 +28,8 @@ channel. Keep the signing key so you can install future builds over this one.
 
 Use Linux x86-64 with Git, Python 3, and the
 [Chromium Android build prerequisites](https://chromium.googlesource.com/chromium/src/+/1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8/docs/android_build_instructions.md).
-Allow at least 100 GB of free space. The ARMv7 build runs 32-bit V8 generators on
+Allow at least 100 GB of free space. ThinLTO also keeps an incremental link cache.
+The ARMv7 build runs 32-bit V8 generators on
 the host. On Ubuntu, make sure `gperf`, `libc6-i386`, and `lib32gcc-s1` are installed.
 
 Run from this repository. Choose a dedicated build directory outside it.
@@ -41,6 +42,17 @@ The APK is written to
 `../kiwi-build/src/out/Kiwi/apks/ChromePublic.apk`. The profile turns off
 Android debugging. Chromium still signs local builds with its public debug
 key by default. Use that key only for disposable test installs.
+
+The optimized profile uses ThinLTO, Chromium's Android sample profile and
+the ARM startup order file. The build checks the profile before using it.
+On a checkout that predates this change, run once online to fetch the
+sample profile before using `--offline`. Use `--out Tune` to build in
+`src/out/Tune` alongside an existing build in `src/out/Kiwi`.
+
+Android version code `763216110` identifies this revision of the unofficial
+APK. The browser version remains `145.0.7632.161`. To upgrade from
+`763216100` while retaining your profile, install an APK signed with the
+same private key over the existing app.
 
 The repository contains a selection of upstream files. The script fetches the
 full source and dependencies, checks revisions, applies only the files named

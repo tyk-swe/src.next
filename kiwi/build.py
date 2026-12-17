@@ -10,8 +10,9 @@ import shutil
 import subprocess
 
 if __package__:
-    from . import desugar, verify_apk
+    from . import afdo, desugar, verify_apk
 else:
+    import afdo
     import desugar
     import verify_apk
 
@@ -152,16 +153,24 @@ def apply(work, revision, root=ROOT):
     print(f'Updated {len(pending)} of {len(paths)} Kiwi source files.')
 
 
+def output_path(name):
+    require(name not in ('', '.', '..') and Path(name).name == name,
+            'Choose a single output directory name under src/out.')
+    return Path('out') / name
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Dedicated parent of Chromium src/')
     parser.add_argument('-j', '--jobs', type=int, default=min(os.cpu_count() or 1, 16))
+    parser.add_argument('--out', default='Kiwi', help='GN output directory name under src/out')
     parser.add_argument('--offline', action='store_true',
                         help='Use an already synced checkout and local depot_tools')
     parser.add_argument('--apply-only', action='store_true',
                         help='Only apply to the pinned checkout, without fetching or building')
     parser.add_argument('--gen-only', action='store_true', help='Stop after GN generation')
     args = parser.parse_args()
+    build_dir = output_path(args.out)
     work = args.work.expanduser().resolve()
     require(work != ROOT and ROOT not in work.parents and work / 'src' != ROOT,
             'Choose a separate build directory outside the Kiwi repository.')
@@ -177,15 +186,16 @@ def main():
     if args.apply_only:
         return
     src = work / 'src'
+    afdo.prepare(src, args.offline)
     desugar.prepare(src, args.offline)
-    out = src / 'out/Kiwi'
+    out = src / build_dir
     out.mkdir(parents=True, exist_ok=True)
     profile = out / 'args.gn'
     if not profile.exists() or profile.read_bytes() != PROFILE.read_bytes():
         shutil.copyfile(PROFILE, profile)
-    run(src, 'gn', 'gen', '--fail-on-unused-args', 'out/Kiwi')
+    run(src, 'gn', 'gen', '--fail-on-unused-args', build_dir)
     if not args.gen_only:
-        run(src, src / 'third_party/ninja/ninja', '-C', 'out/Kiwi', '-j', str(args.jobs),
+        run(src, src / 'third_party/ninja/ninja', '-C', build_dir, '-j', str(args.jobs),
             'chrome_public_apk')
         apk = out / 'apks/ChromePublic.apk'
         verify_apk.verify(work, apk)

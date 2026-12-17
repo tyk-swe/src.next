@@ -36,6 +36,26 @@ class ProfileTest(unittest.TestCase):
         self.assertNotIn(args['chrome_public_manifest_package'],
                          ('"org.chromium.chrome"', '"com.kiwibrowser.browser"'))
 
+    def test_optimized_apk(self):
+        args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
+        for key in ('use_thin_lto', 'thin_lto_enable_optimizations',
+                    'clang_use_default_sample_profile', 'enable_resource_allowlist_generation',
+                    'optimize_chrome_public_apk_resources'):
+            self.assertEqual(args[key], 'true', key)
+        self.assertEqual(args['chrome_orderfile_path'],
+                         '"//chrome/android/orderfiles/arm/orderfile.arm.out"')
+        code = int(args['android_override_version_code'].strip('"'))
+        self.assertGreater(code, 763216100)
+        self.assertLess(code, 763216200)
+        self.assertEqual(code % 10, 0)
+
+    def test_build_output_directory(self):
+        self.assertEqual(build.output_path('Kiwi'), Path('out/Kiwi'))
+        self.assertEqual(build.output_path('Tune'), Path('out/Tune'))
+        for invalid in ('', '..', '.', 'test/build', '/tmp', '../tmp'):
+            with self.assertRaisesRegex(SystemExit, 'output directory'):
+                build.output_path(invalid)
+
     def test_software_decoders(self):
         directory = (build.ROOT / 'third_party/ffmpeg/chromium/config/Chrome'
                      / 'android/arm-neon')

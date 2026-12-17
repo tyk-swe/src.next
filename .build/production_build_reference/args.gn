@@ -7,6 +7,8 @@ default_min_sdk_version = 24
 android_ndk_api_level = 24
 chrome_public_manifest_package = "com.kiwibrowser.browser.unofficial"
 use_unofficial_version_number = false
+# Same upstream engine, second standalone Kiwi release. Leave the ARM ABI digit at zero.
+android_override_version_code = "763216110"
 
 # M145's Android implementation of the extensions system. The desktop-only
 # enable_extensions target depends on Views and cannot be used on Android.
@@ -19,6 +21,18 @@ debuggable_apks = false
 dcheck_always_on = false
 is_component_build = false
 symbol_level = 0
+
+# Use M145's default Android sample profile and ARM32 startup order file.
+# Keep Chromium's size-oriented ThinLTO settings for this architecture.
+use_thin_lto = true
+thin_lto_enable_optimizations = true
+clang_use_default_sample_profile = true
+chrome_orderfile_path = "//chrome/android/orderfiles/arm/orderfile.arm.out"
+
+# Remove unreferenced resources while keeping locales and runtime resource names.
+enable_resource_allowlist_generation = true
+optimize_chrome_public_apk_resources = true
+
 use_remoteexec = false
 use_siso = false
 android_static_analysis = "off"
