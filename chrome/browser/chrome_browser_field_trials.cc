@@ -29,6 +29,7 @@
 
 #if BUILDFLAG(IS_ANDROID)
 #include "base/android/background_thread_pool_field_trial.h"
+#include "base/android/device_info.h"
 #include "base/android/bundle_utils.h"
 #include "base/task/thread_pool/environment_config.h"
 #include "build/android_buildflags.h"
@@ -213,13 +214,14 @@ void ChromeBrowserFieldTrials::RegisterFeatureOverrides(
   feature_overrides.EnableFeature(
       chrome::android::kAndroidPinnedTabsTabletTabStrip);
 
-  // Enable ANGLE/Vulkan features.
-  // TODO (crbug.com//376280554): Enable these features with runtime checks
-  // instead.
-  feature_overrides.EnableFeature(::features::kSkipVulkanBlocklist);
-  feature_overrides.EnableFeature(::features::kDefaultANGLEVulkan);
-  feature_overrides.EnableFeature(::features::kVulkanFromANGLE);
-  feature_overrides.EnableFeature(::features::kDefaultPassthroughCommandDecoder);
+  // Kiwi also compiles the extension backend on handsets. Only override the
+  // normal Android graphics selection on actual desktop devices.
+  if (base::android::device_info::is_desktop()) {
+    feature_overrides.EnableFeature(::features::kSkipVulkanBlocklist);
+    feature_overrides.EnableFeature(::features::kDefaultANGLEVulkan);
+    feature_overrides.EnableFeature(::features::kVulkanFromANGLE);
+    feature_overrides.EnableFeature(::features::kDefaultPassthroughCommandDecoder);
+  }
 
   // Enable site-per-process by default for desktop platforms.
   // TODO(crbug.com/453856709): Remove when we determine how to ensure

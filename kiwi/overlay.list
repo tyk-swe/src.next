@@ -59,6 +59,7 @@ chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/Pack
 chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/AutofillClientProviderUtils.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/ImprovedBookmarkRow.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/bar/BookmarkBarButtonViewBinder.java
+chrome/browser/chrome_browser_field_trials.cc
 chrome/browser/commerce/android/java/src/org/chromium/chrome/browser/commerce/PriceNotificationSettingsFragment.java
 chrome/browser/commerce/price_tracking/android/java/src/org/chromium/chrome/browser/price_tracking/PriceDropNotificationManagerImpl.java
 chrome/browser/content_settings/host_content_settings_map_factory.cc
@@ -108,6 +109,7 @@ components/embedder_support/android/java/src/org/chromium/components/embedder_su
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/virtual_structure/PageContentProtoViewStructureBuilder.java
 components/location/android/java/src/org/chromium/components/location/LocationUtils.java
 components/update_client/op_xz.cc
+components/url_pattern_index/url_pattern_index.cc
 components/webapps/browser/android/java/src/org/chromium/components/webapps/WebappsIconUtils.java
 components/webapps/browser/android/java/src/org/chromium/components/webapps/pwa_universal_install/PwaUniversalInstallBottomSheetView.java
 content/browser/gpu/browser_gpu_channel_host_factory.cc
