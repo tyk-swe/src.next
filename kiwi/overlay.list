@@ -7,6 +7,7 @@ base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnection.
 base/android/scoped_hardware_buffer_handle.cc
 build/android/gyp/proguard.py
 build/config/android/internal_rules.gni
+chrome/android/java/res/values/ids.xml
 chrome/android/java/res_base/drawable/ic_launcher.xml
 chrome/android/java/res_base/drawable/ic_launcher_round.xml
 chrome/android/java/res_chromium_base/mipmap-hdpi/app_icon.png
@@ -34,6 +35,7 @@ chrome/browser/ui/android/desktop_site/java/src/org/chromium/chrome/browser/desk
 chrome/browser/ui/android/extensions/java/src/org/chromium/chrome/browser/ui/extensions/ExtensionUtilBridge.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/OmniboxSuggestionsDropdownEmbedderImpl.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
+chrome/browser/ui/android/strings/android_chrome_strings.grd
 chrome/browser/ui/android/toolbar/java/res/layout/toolbar_phone.xml
 chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionToolbarCoordinatorImpl.java
 chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java

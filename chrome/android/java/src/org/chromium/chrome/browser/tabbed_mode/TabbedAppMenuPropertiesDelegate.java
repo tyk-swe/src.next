@@ -8,6 +8,7 @@ import static org.chromium.build.NullUtil.assertNonNull;
 import static org.chromium.build.NullUtil.assumeNonNull;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.util.SparseArray;
@@ -74,6 +75,9 @@ import org.chromium.components.browser_ui.accessibility.PageZoomManager;
 import org.chromium.components.browser_ui.accessibility.PageZoomMenuItemCoordinator;
 import org.chromium.components.browser_ui.accessibility.PageZoomProperties;
 import org.chromium.components.browser_ui.accessibility.PageZoomUtils;
+import org.chromium.components.browser_ui.site_settings.WebsitePreferenceBridge;
+import org.chromium.components.content_settings.ContentSetting;
+import org.chromium.components.content_settings.ContentSettingsType;
 import org.chromium.components.dom_distiller.core.DomDistillerFeatures;
 import org.chromium.components.embedder_support.util.UrlConstants;
 import org.chromium.components.embedder_support.util.UrlUtilities;
@@ -393,6 +397,41 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                 maybeBuildRequestDesktopSiteListItem(
                         currentTab, isNativePage, shouldShowIconBeforeItem());
         if (rdsListItem != null) modelList.add(rdsListItem);
+
+        // Keep Kiwi's quick theme choice independent from per-site automatic darkening.
+        boolean nightMode =
+                (mContext.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                        == Configuration.UI_MODE_NIGHT_YES;
+        modelList.add(
+                new MVCListAdapter.ListItem(
+                        AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
+                        buildModelForMenuItemWithCheckbox(
+                                R.id.kiwi_night_mode_id,
+                                R.string.kiwi_night_mode,
+                                shouldShowIconBeforeItem() ? R.drawable.ic_brightness_medium_24dp : 0,
+                                R.id.kiwi_night_mode_check_id,
+                                nightMode)));
+
+        if (currentTab != null
+                && UrlUtilities.isHttpOrHttps(currentTab.getUrl())
+                && WebsitePreferenceBridge.isContentSettingUserModifiable(
+                        currentTab.getProfile(), ContentSettingsType.ADS)) {
+            int ads =
+                    WebsitePreferenceBridge.getContentSetting(
+                            currentTab.getProfile(),
+                            ContentSettingsType.ADS,
+                            currentTab.getUrl(),
+                            currentTab.getUrl());
+            modelList.add(
+                    new MVCListAdapter.ListItem(
+                            AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
+                            buildModelForMenuItemWithCheckbox(
+                                    R.id.kiwi_intrusive_ads_id,
+                                    R.string.kiwi_block_intrusive_ads,
+                                    Resources.ID_NULL,
+                                    R.id.kiwi_intrusive_ads_check_id,
+                                    ads == ContentSetting.BLOCK)));
+        }
 
         // Auto Dark
         if (shouldShowAutoDarkItem(currentTab, isNativePage)) {

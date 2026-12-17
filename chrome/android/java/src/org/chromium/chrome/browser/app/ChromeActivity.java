@@ -146,6 +146,7 @@ import org.chromium.chrome.browser.modaldialog.TabModalLifetimeHandler;
 import org.chromium.chrome.browser.multiwindow.MultiInstanceManager;
 import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
 import org.chromium.chrome.browser.night_mode.SystemNightModeMonitor;
+import org.chromium.chrome.browser.night_mode.ThemeType;
 import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
 import org.chromium.chrome.browser.night_mode.WebContentsDarkModeMessageController;
 import org.chromium.chrome.browser.ntp.NewTabPageUma;
@@ -224,6 +225,7 @@ import org.chromium.components.browser_ui.bottomsheet.BottomSheetController;
 import org.chromium.components.browser_ui.bottomsheet.BottomSheetControllerProvider;
 import org.chromium.components.browser_ui.modaldialog.AppModalPresenter;
 import org.chromium.components.browser_ui.settings.SettingsNavigation;
+import org.chromium.components.browser_ui.site_settings.WebsitePreferenceBridge;
 import org.chromium.components.browser_ui.util.motion.MotionEventInfo;
 import org.chromium.components.browser_ui.widget.MenuOrKeyboardActionController;
 import org.chromium.components.browser_ui.widget.gesture.BackPressHandler;
@@ -231,6 +233,8 @@ import org.chromium.components.browser_ui.widget.gesture.BackPressHandler.Type;
 import org.chromium.components.browser_ui.widget.gesture.SwipeGestureListener.SwipeHandler;
 import org.chromium.components.browser_ui.widget.textbubble.TextBubbleBackPressHandler;
 import org.chromium.components.cached_flags.CachedFlagsSafeMode;
+import org.chromium.components.content_settings.ContentSetting;
+import org.chromium.components.content_settings.ContentSettingsType;
 import org.chromium.components.dom_distiller.core.DomDistillerUrlUtils;
 import org.chromium.components.embedder_support.util.UrlConstants;
 import org.chromium.components.embedder_support.util.UrlUtilities;
@@ -2831,6 +2835,39 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
             TrackerFactory.getTrackerForProfile(profile)
                     .notifyEvent(EventConstants.APP_MENU_DESKTOP_SITE_EXCEPTION_ADDED);
             RequestDesktopUtils.recordUserChangeUserAgent(usingDesktopUserAgent, getActivityTab());
+            return true;
+        }
+
+        if (id == R.id.kiwi_night_mode_id || id == R.id.kiwi_night_mode_check_id) {
+            boolean dark = !getNightModeStateProvider().isInNightMode();
+            boolean systemDark = SystemNightModeMonitor.getInstance().isSystemNightModeOn();
+            int theme =
+                    dark == systemDark
+                            ? ThemeType.SYSTEM_DEFAULT
+                            : (dark ? ThemeType.DARK : ThemeType.LIGHT);
+            ChromeSharedPreferences.getInstance().writeInt(ChromePreferenceKeys.UI_THEME_SETTING, theme);
+            return true;
+        }
+
+        if (id == R.id.kiwi_intrusive_ads_id || id == R.id.kiwi_intrusive_ads_check_id) {
+            Profile profile = currentTab.getProfile();
+            GURL url = currentTab.getUrl();
+            if (!UrlUtilities.isHttpOrHttps(url)
+                    || !WebsitePreferenceBridge.isContentSettingUserModifiable(
+                            profile, ContentSettingsType.ADS)) {
+                return false;
+            }
+            int current =
+                    WebsitePreferenceBridge.getContentSetting(
+                            profile, ContentSettingsType.ADS, url, url);
+            int next = current == ContentSetting.BLOCK ? ContentSetting.ALLOW : ContentSetting.BLOCK;
+            if (next == WebsitePreferenceBridge.getDefaultContentSetting(
+                    profile, ContentSettingsType.ADS)) {
+                next = ContentSetting.DEFAULT;
+            }
+            WebsitePreferenceBridge.setContentSettingDefaultScope(
+                    profile, ContentSettingsType.ADS, url, url, next);
+            currentTab.reload();
             return true;
         }
 
