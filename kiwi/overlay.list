@@ -65,10 +65,16 @@ media/base/android/java/src/org/chromium/media/MediaCodecUtil.java
 media/capture/video/android/java/src/org/chromium/media/VideoCaptureCamera2.java
 media/capture/video/android/video_capture_device_android.cc
 media/gpu/BUILD.gn
+media/gpu/android/media_codec_video_decoder.cc
 media/gpu/gpu_video_encode_accelerator_factory.cc
 media/mojo/services/mojo_video_encode_accelerator_provider.cc
 net/dns/platform_dns_query_executor_android.cc
 third_party/crashpad/crashpad/snapshot/linux/system_snapshot_linux.cc
+third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config.h
+third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config_components.h
+third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/libavcodec/codec_list.c
+third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/libavcodec/parser_list.c
+third_party/ffmpeg/ffmpeg_generated.gni
 third_party/libsync/README.chromium
 third_party/libsync/src/include/ndk/sync.h
 ui/accessibility/android/java/src/org/chromium/ui/accessibility/AccessibilityState.java

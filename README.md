@@ -40,6 +40,7 @@ python3 kiwi/build.py ../kiwi-build --offline -j 16
 python3 -m unittest discover -s kiwi/tests
 python3 kiwi/tests/run_api_probe.py ../kiwi-build --serial emulator-5554 --api 24
 python3 kiwi/tests/run_egl_probe.py ../kiwi-build --serial emulator-5554
+python3 kiwi/tests/run_media_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_class_probe.py ../kiwi-build --serial emulator-5554
 ```
 
@@ -74,7 +75,11 @@ Browser startup and navigation require separate tests of the complete APK.
   runtime are pinned together.
 
 The API 24 profile uses OpenSL ES and omits the Android 10 NDK hardware video
-encoder. Features that need newer system APIs, such as notification channels
+encoder. Kiwi enables the [FFmpeg](third_party/ffmpeg/LICENSE.md) Chrome
+codec configuration. On Android 7, the bundled software H.264 decoder avoids
+the hardware-buffer video path that requires API 26. The media probe links
+against the same FFmpeg and Opus archives to check decoded video and audio
+directly on the device. Features that need newer system APIs, such as notification channels
 and system autofill, are gated by OS version.
 
 ## Browser smoke test

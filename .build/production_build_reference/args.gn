@@ -24,3 +24,9 @@ android_static_analysis = "off"
 enable_arcore = false
 enable_cardboard = false
 enable_openxr = false
+
+# Kiwi's MP4 playback profile. ARMv7 normally relies on a MediaCodec surface
+# that needs Android O, so include the FFmpeg software decoder on Nougat.
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_ffmpeg_video_decoders = true

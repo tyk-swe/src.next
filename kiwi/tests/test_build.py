@@ -25,11 +25,25 @@ class ProfileTest(unittest.TestCase):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
         expected = dict(target_os='"android"', target_cpu='"arm"', arm_version='7',
                         default_min_sdk_version='24', android_ndk_api_level='24',
-                        is_desktop_android='true', use_unofficial_version_number='false')
+                        is_desktop_android='true', use_unofficial_version_number='false',
+                        proprietary_codecs='true', ffmpeg_branding='"Chrome"',
+                        enable_ffmpeg_video_decoders='true')
         for key, value in expected.items():
             self.assertEqual(args.get(key), value, key)
         self.assertNotIn(args['chrome_public_manifest_package'],
                          ('"org.chromium.chrome"', '"com.kiwibrowser.browser"'))
+
+    def test_software_decoders(self):
+        directory = (build.ROOT / 'third_party/ffmpeg/chromium/config/Chrome'
+                     / 'android/arm-neon')
+        flags = (directory / 'config_components.h').read_text().splitlines()
+        for codec in ('aac', 'h264'):
+            for kind in ('decoder', 'parser'):
+                key = f'CONFIG_{codec.upper()}_{kind.upper()}'
+                self.assertIn(f'#define {key} 1', flags)
+                name = 'codec_list.c' if kind == 'decoder' else 'parser_list.c'
+                table = (directory / 'libavcodec' / name).read_text()
+                self.assertIn(f'&ff_{codec}_{kind},', table)
 
     def test_inventory(self):
         paths = (build.ROOT / 'kiwi/overlay.list').read_text().splitlines()
