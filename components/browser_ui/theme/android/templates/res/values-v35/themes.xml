@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright 2026 The Chromium Authors
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+-->
+
+<resources>
+    {% for mode in ['Light', 'Dark'] %}
+    {% for variant in ['', '.DialogWhenLarge', '.AlertDialog.NoActionBar'] %}
+    <style name="Theme.BrowserUI.{{ mode }}{{ variant }}" parent="Base.Theme.BrowserUI.{{ mode }}{{ variant }}">
+        <item name="android:forceDarkAllowed">false</item>
+        {% if not variant %}
+        <item name="android:windowSplashScreenBackground">@color/splash_screen_bg</item>
+        {% endif %}
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+    {% endfor %}
+    {% endfor %}
+
+    <style name="Theme.BrowserUI.Translucent.NoTitleBar">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">false</item>
+    </style>
+
+    <style name="ThemeOverlay.BrowserUI.OptOutEdgeToEdge" parent="">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">false</item>
+    </style>
+</resources>

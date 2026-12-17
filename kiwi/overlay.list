@@ -126,6 +126,11 @@ components/browser_ui/styles/android/java/res_chromium/drawable-mdpi/fre_product
 components/browser_ui/styles/android/java/res_chromium/drawable-xhdpi/fre_product_logo.png
 components/browser_ui/styles/android/java/res_chromium/drawable-xxhdpi/fre_product_logo.png
 components/browser_ui/styles/android/java/res_chromium/drawable-xxxhdpi/fre_product_logo.png
+components/browser_ui/theme/android/BUILD.gn
+components/browser_ui/theme/android/templates/res/values-v29/themes.xml
+components/browser_ui/theme/android/templates/res/values-v31/themes.xml
+components/browser_ui/theme/android/templates/res/values-v35/themes.xml
+components/browser_ui/theme/android/templates/res/values/themes.xml
 components/content_settings/core/common/features.cc
 components/download/internal/common/android/java/src/org/chromium/components/download/DownloadCollectionBridge.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/view/ContentView.java

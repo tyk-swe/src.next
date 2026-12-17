@@ -4,6 +4,7 @@ import re
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 from kiwi import build
 
@@ -55,6 +56,27 @@ class ProfileTest(unittest.TestCase):
         for invalid in ('', '..', '.', 'test/build', '/tmp', '../tmp'):
             with self.assertRaisesRegex(SystemExit, 'output directory'):
                 build.output_path(invalid)
+
+    def test_qualified_android_theme_attributes(self):
+        theme = build.ROOT / 'components/browser_ui/theme/android'
+        rules = (theme / 'BUILD.gn').read_text()
+        required = {
+            'android:forceDarkAllowed': 29,
+            'android:windowSplashScreenBackground': 31,
+            'android:windowOptOutEdgeToEdgeEnforcement': 35,
+        }
+        seen = set()
+        for template in (theme / 'templates/res').glob('values*/themes.xml'):
+            self.assertIn(f'"{template.relative_to(theme)}"', rules)
+            match = re.search(r'-v(\d+)$', template.parent.name)
+            sdk = int(match[1]) if match else 24
+            for item in ET.parse(template).iter('item'):
+                name = item.get('name')
+                if name in required:
+                    self.assertGreaterEqual(sdk, required[name], name)
+                    if sdk == required[name]:
+                        seen.add(name)
+        self.assertEqual(seen, set(required))
 
     def test_software_decoders(self):
         directory = (build.ROOT / 'third_party/ffmpeg/chromium/config/Chrome'
