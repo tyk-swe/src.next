@@ -14,10 +14,11 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = 'com.kiwibrowser.browser.unofficial'
 CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
+PLATFORM_CHECKS = {'Cookie', 'IndexedDB', 'Web Worker', 'WebAssembly'}
 
 
 def handler(prefix, reports, done, extensions=False, media=False, navigation=False,
-            download=None, check_timeout=None):
+            download=None, check_timeout=None, platform=False):
     expected = CHECKS | ({'Manifest V2', 'Manifest V3'} if extensions else set())
     page = Path(__file__).with_name('browser.html').read_bytes()
     if check_timeout is not None:
@@ -33,6 +34,9 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
     if navigation:
         page = page.replace(b'<html ', b'<html data-verify-navigation ')
         expected = expected | {'Navigation', 'Web storage', 'History'}
+    if platform:
+        page = page.replace(b'<html ', b'<html data-verify-platform ')
+        expected = expected | PLATFORM_CHECKS
     if download:
         link = f'id="download" href="{download}" download="{download}"'
         page = page.replace(b'id="download" hidden', link.encode())
@@ -44,6 +48,9 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
 
     if download:
         pages[prefix + download] = ('application/octet-stream', download.encode() + b'\n')
+    if platform:
+        pages[prefix + 'platform.js'] = (
+            'text/javascript; charset=utf-8', Path(__file__).with_name('platform.js').read_bytes())
     if navigation:
         pages[prefix + 'start'] = ('text/html; charset=utf-8', b"""<!doctype html>
 <title>Kiwi navigation test</title>
@@ -147,6 +154,8 @@ def main():
                         help='Wait for a manual download and verify its contents over ADB')
     parser.add_argument('--media', action='store_true',
                         help='Decode H.264 and AAC, then check the pixel and audio samples')
+    parser.add_argument('--platform', action='store_true',
+                        help='Check cookies, IndexedDB, Web Workers and WebAssembly')
     parser.add_argument('--extensions', action='store_true',
                         help='Require both loopback test extensions to be installed')
     args = parser.parse_args()
@@ -161,7 +170,7 @@ def main():
     prefix = '/kiwi-check/' + secrets.token_hex(12) + '/'
     download = f'kiwi-{secrets.token_hex(10)}.txt' if args.download else None
     test = handler(prefix, reports, done, args.extensions, args.media, args.navigation,
-                   download, args.check_timeout)
+                   download, args.check_timeout, args.platform)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'

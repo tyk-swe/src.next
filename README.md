@@ -7,9 +7,22 @@ available and falls back to ES 2 on older devices.
 The application ID is `com.kiwibrowser.browser.unofficial`, so installing a test
 build leaves the original Kiwi installation and its browsing data separate.
 
-This is a development branch. An APK that installs still needs device tests
-for cold start, page rendering, navigation, and extension management. It is
-not an official Kiwi release and does not receive upstream browser updates.
+This is an unofficial development build. It has no upstream browser update
+channel. Keep the signing key so you can install future builds over this one.
+
+## Using the port
+
+* **Extensions** opens a phone-sized extension manager. **Visit Chrome Web
+  Store** opens the store. The Android extension backend supports unpacked
+  Manifest V2 and V3 extensions. Individual extensions can still depend on
+  desktop-only APIs.
+* **Night mode** switches the browser theme and website darkening together.
+  Turning it off restores the previous theme. **Desktop site** and **Open
+  Developer Tools** are available from the same menu.
+* **Block intrusive ads** controls Chromium's site-level intrusive-ad filter.
+  It does not block every ad.
+* Setup runs signed out. Google account sync and automatic updates are
+  unavailable. The new-tab page starts with Discover collapsed.
 
 ## Build
 
@@ -150,6 +163,10 @@ asynchronous history, video, or extension check. By default the page uses
 Pass `--navigation` to navigate between two pages, read the values written
 to session and local storage on the first page, and exercise the browser
 history using a same-document back navigation.
+
+Pass `--platform` to test a cookie round trip, IndexedDB across two
+transactions, a Web Worker message, and an addition function compiled
+from WebAssembly. The page removes its test cookie and database.
 
 Pass `--download` to check a real download. Tap **Download a test file** on
 the page and confirm the default filename and location if prompted. The script

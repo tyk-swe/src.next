@@ -7,6 +7,23 @@ from kiwi.tests import run_browser
 
 
 class BrowserReportTest(unittest.TestCase):
+    def test_platform_module_is_opt_in(self):
+        for enabled in (True, False):
+            with self.subTest(enabled=enabled):
+                server = run_browser.handler('/test/', [], None, platform=enabled)
+                page = Mock(path='/test/', wfile=BytesIO())
+                server.do_GET(page)
+                html_tag = page.wfile.getvalue().split(b'<html ', 1)[1].split(b'>', 1)[0]
+                self.assertEqual(b'data-verify-platform' in html_tag.split(), enabled)
+                module = Mock(path='/test/platform.js', wfile=BytesIO())
+                server.do_GET(module)
+                if enabled:
+                    module.send_response.assert_called_once_with(200)
+                    for name in run_browser.PLATFORM_CHECKS:
+                        self.assertIn(name.encode(), module.wfile.getvalue())
+                else:
+                    module.send_error.assert_called_once_with(404)
+
     def test_slow_emulator_page_keeps_all_checks(self):
         def page(timeout):
             server = run_browser.handler('/test/', [], None, extensions=True, media=True,
@@ -20,8 +37,9 @@ class BrowserReportTest(unittest.TestCase):
         configured = page(240)
         self.assertIn(b'data-check-timeout-ms="240000"', configured)
         self.assertEqual(configured.replace(b'data-check-timeout-ms="240000" ', b''), default)
+        html_tag = configured.split(b'<html ', 1)[1].split(b'>', 1)[0]
         for feature in (b'extensions', b'media', b'navigation'):
-            self.assertIn(b'data-verify-' + feature, configured)
+            self.assertIn(b'data-verify-' + feature, html_tag.split())
         for invalid in (0, -1, 86401):
             with self.assertRaisesRegex(ValueError, 'timeout'):
                 page(invalid)

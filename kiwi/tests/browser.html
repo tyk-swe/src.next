@@ -115,6 +115,16 @@
     check('Manifest V2', ready(2));
     check('Manifest V3', ready(3));
   }
+  if (root.hasAttribute('data-verify-platform')) {
+    try {
+      const {checkPlatform} = await import('./platform.js');
+      await checkPlatform(check, timeoutMs);
+    } catch (e) {
+      for (const name of ['Cookie', 'IndexedDB', 'Web Worker', 'WebAssembly']) {
+        check(name, false);
+      }
+    }
+  }
   const ok = Object.values(report.checks).every(Boolean);
   document.querySelector('#result').textContent = ok ? 'Browser checks passed' : 'Check failed';
   await new Promise(requestAnimationFrame);
