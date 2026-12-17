@@ -8,7 +8,9 @@ base/android/java/src/org/chromium/base/RadioUtils.java
 base/android/java/src/org/chromium/base/process_launcher/ChildConnectionAllocator.java
 base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnection.java
 base/android/linker/ashmem.cc
+base/android/pre_freeze_background_memory_trimmer_unittest.cc
 base/android/scoped_hardware_buffer_handle.cc
+base/android/self_compaction_manager.cc
 build/android/gyp/proguard.py
 build/config/android/internal_rules.gni
 chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java

@@ -1168,6 +1168,10 @@ TEST_F(PreFreezeSelfCompactionTest, OnSelfFreezeCancel) {
     base::AutoLock locker(SelfCompactionManager::lock());
     SelfCompactionManager::Instance().OnTriggerCompact(std::move(state));
   }
+  if (!CompactionIsSupported()) {
+    EXPECT_EQ(task_environment_.GetPendingMainThreadTaskCount(), 0u);
+    return;
+  }
   EXPECT_EQ(task_environment_.GetPendingMainThreadTaskCount(), 1u);
 
   // We advance here because |MaybeCancelCompaction| relies on the current
