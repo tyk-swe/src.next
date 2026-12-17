@@ -50,6 +50,7 @@ chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdate
 chrome/android/webapk/libs/common/src/org/chromium/webapk/lib/common/splash/SplashLayout.java
 chrome/app/chromium_strings.grd
 chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
+chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/AutofillClientProviderUtils.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/ImprovedBookmarkRow.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/bar/BookmarkBarButtonViewBinder.java
 chrome/browser/content_settings/host_content_settings_map_factory.cc
@@ -83,6 +84,7 @@ chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/t
 chrome/browser/ui/browser_window/internal/android/java/src/org/chromium/chrome/browser/ui/browser_window/ChromeAndroidTaskTrackerFactory.java
 chrome/browser/util/android/java/src/org/chromium/chrome/browser/util/AndroidTaskUtils.java
 chrome/common/extensions/api/api_sources.gni
+components/android_autofill/browser/java/src/org/chromium/components/autofill/AutofillManagerWrapper.java
 components/browser_ui/http_auth/android/java/src/org/chromium/components/browser_ui/http_auth/LoginPrompt.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/NotificationWrapperStandardBuilder.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/channels/ChannelsInitializer.java
