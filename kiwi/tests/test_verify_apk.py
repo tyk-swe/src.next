@@ -1,6 +1,8 @@
+import io
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 
 from kiwi import verify_apk
 
@@ -15,6 +17,24 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
 
     def test_identity(self):
         self.assertEqual(verify_apk.check_manifest(self.MANIFEST), '145.0.7632.161')
+
+    def test_startup_assets(self):
+        def verify(snapshot, compression=zipfile.ZIP_STORED):
+            with zipfile.ZipFile(io.BytesIO(), 'w') as archive:
+                for name in ('resources.pak', 'chrome_100_percent.pak',
+                             'chrome_200_percent.pak', 'icudtl.dat', 'locales/en-US.pak'):
+                    archive.writestr('assets/' + name, b'test')
+                if snapshot is not None:
+                    archive.writestr('assets/snapshot_blob_32.bin', snapshot, compression)
+                verify_apk.check_assets(archive)
+
+        verify(b'v8')
+        with self.assertRaisesRegex(ValueError, 'Missing startup asset'):
+            verify(None)
+        with self.assertRaisesRegex(ValueError, 'Empty startup asset'):
+            verify(b'')
+        with self.assertRaisesRegex(ValueError, 'Compressed memory-mapped'):
+            verify(b'v8', zipfile.ZIP_DEFLATED)
 
     def test_wrong_manifest(self):
         for value in ("'24'", "'36'", '.unofficial', 'Kiwi Browser', 'launchable-activity',

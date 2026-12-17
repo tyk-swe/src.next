@@ -95,6 +95,21 @@ def dynamic_symbols(readelf, files):
     return defined, required
 
 
+def check_assets(archive):
+    # Chromium maps these assets directly out of the standalone APK.
+    mapped = ('snapshot_blob_32.bin', 'icudtl.dat', 'resources.pak',
+              'chrome_100_percent.pak', 'chrome_200_percent.pak')
+    names = set(archive.namelist())
+    for asset in (*mapped, 'locales/en-US.pak'):
+        path = 'assets/' + asset
+        require(path in names, f'Missing startup asset: {path}')
+        info = archive.getinfo(path)
+        require(info.file_size > 0, f'Empty startup asset: {path}')
+        if asset in mapped:
+            require(info.compress_type == zipfile.ZIP_STORED,
+                    f'Compressed memory-mapped asset: {path}')
+
+
 def check_contents(apk, third):
     ndk = (third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64'
            '/sysroot/usr/lib/arm-linux-androideabi/24')
@@ -109,6 +124,7 @@ def check_contents(apk, third):
         libs = [n for n in files if n.startswith('lib/') and n.endswith('.so')]
         require(f'lib/{ABI}/libchrome.so' in libs, 'Missing 32-bit browser library')
         require(all(n.startswith(f'lib/{ABI}/') for n in libs), 'Unexpected ABI in APK')
+        check_assets(z)
         available = system | {Path(n).name for n in libs}
         exported, _ = dynamic_symbols(readelf, [ndk / n for n in sorted(system)])
         imports = {}

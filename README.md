@@ -47,9 +47,10 @@ python3 kiwi/tests/run_class_probe.py ../kiwi-build --serial emulator-5554
 ## What the checks cover
 
 The build runs `kiwi/verify_apk.py` after signing. It checks the package and
-version, launcher, SDK levels, signature, ZIP alignment, DEX headers, Java
-backport, and 32-bit ARM shared objects. It checks native dependencies against
-the Android 7 system libraries. Run it separately with the command below.
+version, launcher, SDK levels, signature, ZIP alignment, V8 snapshot, ICU data,
+resource packs, DEX headers, Java backport, and 32-bit ARM shared objects.
+It checks native dependencies against the Android 7 system libraries.
+Run it separately with the command below.
 
 ```sh
 python3 kiwi/verify_apk.py ../kiwi-build
