@@ -57,7 +57,8 @@ python3 kiwi/verify_apk.py ../kiwi-build
 ```
 
 The API probe runs the same R8 and L8 steps on a small Java program and executes
-it with Android's runtime. It tests time calculations and file I/O. Pass
+it with Android's runtime. It tests date arithmetic, collections, file I/O,
+and the file descriptor lookup used by the system picker. Pass
 `--api 25` for Android 7.1. The EGL probe draws a pixel using an ARMv7
 binary and checks the color it reads back on the device. The class probe
 selects the manifest components and key UI classes from the R8 mapping and
