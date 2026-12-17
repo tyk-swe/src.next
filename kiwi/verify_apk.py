@@ -56,6 +56,8 @@ def check_manifest(badging, manifest=None):
     require(f"versionName='{version}'" in package, f'Unexpected version: {package}')
     require(re.search(r"^(?:minSdkVersion|sdkVersion):'24'$", badging, re.M), 'Expected minSdkVersion 24')
     require(re.search(r"^targetSdkVersion:'36'$", badging, re.M), 'Expected targetSdkVersion 36')
+    require(re.search(r"^\s*uses-gl-es:\s*'0x0*20000'$", badging, re.M),
+            'Expected OpenGL ES 2.0 minimum')
     require(has_launcher(manifest) if manifest is not None else
             re.search(r"^launchable-activity: name='[^']+'", badging, re.M),
             'Missing launcher activity')

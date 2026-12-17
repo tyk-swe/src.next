@@ -2,6 +2,8 @@
 
 This branch builds the standalone browser for **32-bit ARMv7-A with NEON**.
 It pins Chromium **145.0.7632.161** and targets Android 7.0 (API 24) or newer.
+The manifest retains Kiwi's OpenGL ES 2.0 minimum. EGL prefers ES 3 when
+available and falls back to ES 2 on older devices.
 The application ID is `com.kiwibrowser.browser.unofficial`, so installing a test
 build leaves the original Kiwi installation and its browsing data separate.
 
@@ -47,8 +49,9 @@ python3 kiwi/tests/run_class_probe.py ../kiwi-build --serial emulator-5554
 ## What the checks cover
 
 The build runs `kiwi/verify_apk.py` after signing. It checks the package and
-version, launcher, SDK levels, signature, ZIP alignment, V8 snapshot, ICU data,
-resource packs, DEX headers, Java backport, and 32-bit ARM shared objects.
+version, launcher, SDK and OpenGL ES requirements, signature, ZIP alignment,
+V8 snapshot, ICU data, resource packs, DEX headers, Java backport, and 32-bit
+ARM shared objects.
 It checks native dependencies against the Android 7 system libraries.
 Run it separately with the command below.
 

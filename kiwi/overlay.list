@@ -8,6 +8,7 @@ base/android/scoped_hardware_buffer_handle.cc
 build/android/gyp/proguard.py
 build/config/android/internal_rules.gni
 chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
+chrome/android/java/AndroidManifest.xml
 chrome/android/java/res/values/ids.xml
 chrome/android/java/res_base/drawable/ic_launcher.xml
 chrome/android/java/res_base/drawable/ic_launcher_round.xml

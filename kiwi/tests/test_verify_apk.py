@@ -11,12 +11,15 @@ class ApkTest(unittest.TestCase):
     MANIFEST = """package: name='com.kiwibrowser.browser.unofficial' versionCode='763216100' versionName='145.0.7632.161'
 sdkVersion:'24'
 targetSdkVersion:'36'
+  uses-gl-es: '0x20000'
 application-label:'Kiwi Browser (unofficial)'
 launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
 """
 
     def test_identity(self):
         self.assertEqual(verify_apk.check_manifest(self.MANIFEST), '145.0.7632.161')
+        with self.assertRaisesRegex(ValueError, 'OpenGL ES'):
+            verify_apk.check_manifest(self.MANIFEST.replace('0x20000', '0x30000'))
 
     def test_startup_assets(self):
         def verify(snapshot, compression=zipfile.ZIP_STORED):
