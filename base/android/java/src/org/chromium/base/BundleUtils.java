@@ -183,6 +183,9 @@ public class BundleUtils {
 
     /** Replaces the ClassLoader of the passed in Context. */
     public static void replaceClassLoader(Context baseContext, ClassLoader classLoader) {
+        // Nougat has no isolated split loaders or ContextImpl.mClassLoader.
+        // Services and activities already use the standalone APK's loader.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         while (baseContext instanceof ContextWrapper) {
             baseContext = ((ContextWrapper) baseContext).getBaseContext();
         }

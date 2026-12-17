@@ -21,6 +21,8 @@ use_siso = false
 android_static_analysis = "off"
 # Generate chrome://credits from the dependencies shipped with this build.
 generate_about_credits = true
+# Avoid enabling experiments from Chromium’s checked-in test configuration.
+disable_fieldtrial_testing_config = true
 
 # Don't pull newer AR/VR runtimes into the Nougat APK.
 enable_arcore = false

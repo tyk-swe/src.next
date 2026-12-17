@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.text.TextUtils;
@@ -1356,6 +1357,7 @@ public class TabbedRootUiCoordinator extends RootUiCoordinator {
     }
 
     private void maybeShowTipsOptInPromo(long timeSinceLastBackgroundedMs) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         // Only trigger the promo if the user has been 4 hours inactive and has not seen the promo
         // before. The notifications toggle cannot enabled, or a testing param is enabled. The time
         // limit ensures that the promo only shows on a cold startup, defined as the app being

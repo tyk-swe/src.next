@@ -1,5 +1,6 @@
 LICENSE.kiwi
 base/BUILD.gn
+base/android/java/src/org/chromium/base/BundleUtils.java
 base/android/java/src/org/chromium/base/PackageUtils.java
 base/android/java/src/org/chromium/base/PathUtils.java
 base/android/java/src/org/chromium/base/PowerMonitor.java
@@ -47,6 +48,7 @@ chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.ja
 chrome/android/java/src/org/chromium/chrome/browser/signin/SigninFirstRunFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationManager.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
@@ -60,6 +62,7 @@ chrome/browser/commerce/android/java/src/org/chromium/chrome/browser/commerce/Pr
 chrome/browser/commerce/price_tracking/android/java/src/org/chromium/chrome/browser/price_tracking/PriceDropNotificationManagerImpl.java
 chrome/browser/content_settings/host_content_settings_map_factory.cc
 chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
+chrome/browser/educational_tip/java/src/org/chromium/chrome/browser/educational_tip/EducationalTipModuleUtils.java
 chrome/browser/fullscreen/android/java/src/org/chromium/chrome/browser/fullscreen/FullscreenOptions.java
 chrome/browser/hub/internal/android/java/src/org/chromium/chrome/browser/hub/ApplyButtonData.java
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/NotificationUmaTracker.java
