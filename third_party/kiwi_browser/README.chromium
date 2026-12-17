@@ -1,0 +1,15 @@
+Name: Kiwi Browser
+URL: https://github.com/kiwibrowser/src.next
+Version: 7be7edd1
+Update Mechanism: Manual
+License: BSD-3-Clause
+License File: //LICENSE.kiwi
+Security Critical: no
+Shipped: yes
+
+Description:
+Kiwi Browser provides the original launcher artwork and Android user interface
+behavior for this unofficial port.
+
+Local Modifications:
+The browser menu and extension controls are adapted to Chromium 145 on Android.

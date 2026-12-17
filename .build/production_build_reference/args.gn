@@ -19,6 +19,8 @@ symbol_level = 0
 use_remoteexec = false
 use_siso = false
 android_static_analysis = "off"
+# Generate chrome://credits from the dependencies shipped with this build.
+generate_about_credits = true
 
 # Don't pull newer AR/VR runtimes into the Nougat APK.
 enable_arcore = false

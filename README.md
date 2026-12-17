@@ -70,6 +70,9 @@ Browser startup and navigation require separate tests of the complete APK.
 
 ## Source and attribution
 
+The standalone build generates `chrome://credits` with third-party notices,
+including the Kiwi artwork and Android Java backport.
+
 * The [Chromium release](https://chromium.googlesource.com/chromium/src/+/1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8/)
   supplies the engine and Android extension implementation.
 * [Kiwi Browser](https://github.com/kiwibrowser/src.next/tree/7be7edd1)
