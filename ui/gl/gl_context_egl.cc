@@ -322,21 +322,39 @@ bool GLContextEGL::InitializeImpl(GLSurface* compatible_surface,
   // it might indicate that an unsupported ES version was requested. Try
   // falling back to a lower version.
   GLint error = eglGetError();
-  bool retry_lower_version =
-      gl_display_->ext->b_EGL_KHR_no_config_context &&
-      (error == EGL_BAD_MATCH || error == EGL_BAD_ATTRIBUTE);
 #if BUILDFLAG(IS_ANDROID)
-  // Nougat's EGL translator can advertise EGL_OPENGL_ES3_BIT and still
-  // reject that version with EGL_BAD_CONFIG. The same config accepts an
-  // ES2 request. Keep the other requested attributes and the share group.
-  if (error == EGL_BAD_CONFIG && context_client_major_version == 3 &&
+  // Some Nougat EGL drivers advertise KHR_create_context but reject even
+  // a zero minor version. Retry with the legacy client version attribute
+  // (the same token as the major version), retaining the share group and
+  // all non-version attributes.
+  if ((error == EGL_BAD_ATTRIBUTE || error == EGL_BAD_CONFIG) &&
+      gl_display_->ext->b_EGL_KHR_create_context &&
       base::android::android_info::sdk_int() <
-          base::android::android_info::SDK_VERSION_OREO &&
-      gl_display_->ext->b_EGL_KHR_create_context) {
-    retry_lower_version = true;
+          base::android::android_info::SDK_VERSION_OREO) {
+    auto legacy = context_attributes;
+    auto minor = std::ranges::find(legacy, EGL_CONTEXT_MINOR_VERSION);
+    if (legacy.end() - minor >= 2) {
+      legacy.erase(minor, minor + 2);
+      for (int major = context_client_major_version; major >= 2; --major) {
+        if (!ChangeContextAttributes(legacy, EGL_CONTEXT_CLIENT_VERSION, major)) {
+          break;
+        }
+        context_ = eglCreateContext(
+            gl_display_->GetDisplay(), config_,
+            share_group() ? share_group()->GetHandle() : nullptr, legacy.data());
+        if (context_) {
+          return true;
+        }
+        error = eglGetError();
+        if (error != EGL_BAD_CONFIG && error != EGL_BAD_MATCH) {
+          break;
+        }
+      }
+    }
   }
 #endif
-  if (retry_lower_version) {
+  if (gl_display_->ext->b_EGL_KHR_no_config_context &&
+      (error == EGL_BAD_MATCH || error == EGL_BAD_ATTRIBUTE)) {
     // Set up the list of versions to try: 3.1 -> 3.0 -> 2.0
     std::vector<std::pair<EGLint, EGLint>> candidate_versions;
     if (context_client_major_version == 3 &&
