@@ -8,7 +8,7 @@ android_ndk_api_level = 24
 chrome_public_manifest_package = "com.kiwibrowser.browser.unofficial"
 use_unofficial_version_number = false
 # Same upstream engine, XoBrowser for Android 7. Leave the ARM ABI digit at zero.
-android_override_version_code = "763216130"
+android_override_version_code = "763216140"
 
 # Use Chromium's phone build and leave the extension runtime out of the APK.
 is_desktop_android = false

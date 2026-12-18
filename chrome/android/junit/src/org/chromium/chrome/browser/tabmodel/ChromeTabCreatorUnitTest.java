@@ -4,6 +4,8 @@
 
 package org.chromium.chrome.browser.tabmodel;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -18,6 +20,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.annotation.Config;
 
+import org.chromium.base.SysUtils;
 import org.chromium.base.UserDataHost;
 import org.chromium.base.supplier.OneshotSupplierImpl;
 import org.chromium.base.test.BaseRobolectricTestRunner;
@@ -28,7 +31,7 @@ import org.chromium.chrome.browser.tab.TabState;
 import org.chromium.ui.base.WindowAndroid;
 import org.chromium.url.GURL;
 
-/** Covers the reparenting path when Android recreates the browser activity. */
+/** Covers background navigation and reparenting during activity recreation. */
 @RunWith(BaseRobolectricTestRunner.class)
 @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1, Build.VERSION_CODES.Q})
 public class ChromeTabCreatorUnitTest {
@@ -55,6 +58,46 @@ public class ChromeTabCreatorUnitTest {
                         () -> null);
         mCreator.setTabModel(mModel);
         mCreator.setTabModelOrderController(mock(TabModelOrderController.class));
+    }
+
+    @Test
+    public void smallNougatPhonesDeferBackgroundWebLinks() {
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        boolean nougat = Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1;
+        assertEquals(
+                nougat,
+                ChromeTabCreator.shouldDeferBackgroundLink(
+                        TabLaunchType.FROM_LONGPRESS_BACKGROUND, mTab.getUrl(), 2));
+        assertEquals(
+                nougat,
+                ChromeTabCreator.shouldDeferBackgroundLink(
+                        TabLaunchType.FROM_LONGPRESS_BACKGROUND_IN_GROUP,
+                        new GURL("http://example.test"),
+                        1));
+    }
+
+    @Test
+    public void largerPhonesAndUnknownMemoryKeepTheExistingPolicy() {
+        int type = TabLaunchType.FROM_LONGPRESS_BACKGROUND;
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 4));
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024 + 1);
+        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 2));
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(0);
+        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 2));
+    }
+
+    @Test
+    public void localAndForegroundLinksKeepTheExistingPolicy() {
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        assertFalse(
+                ChromeTabCreator.shouldDeferBackgroundLink(
+                        TabLaunchType.FROM_LONGPRESS_FOREGROUND, mTab.getUrl(), 2));
+        assertFalse(
+                ChromeTabCreator.shouldDeferBackgroundLink(
+                        TabLaunchType.FROM_LONGPRESS_BACKGROUND,
+                        new GURL("file:///test/photo.jpg"),
+                        2));
     }
 
     private void reattach() {

@@ -13,11 +13,12 @@ them. Disable or export anything you need from your extensions before upgrading.
 
 ## Upgrading from this fork
 
-The display name is **XoBrowser**. Version code `763216130` keeps
+The display name is **XoBrowser**. Version code `763216140` keeps
 `com.kiwibrowser.browser.unofficial` so that an APK signed with the same
-key can update this fork's Kiwi builds in place. Install over the old
+key can update this fork's Kiwi and XoBrowser builds in place. Install over the old
 app to keep the profile. The official Kiwi app has a different package
-and remains separate. Skip the withdrawn build `763216110`.
+and remains separate. Skip builds `763216110` and `763216130`. The latter
+can time out waiting for graphics startup on a two-core Android 7 device.
 
 There is no automatic update channel. Google account sync is unavailable.
 
@@ -59,6 +60,12 @@ On ARMv7 devices with up to 2 GiB of RAM, XoBrowser also opts into Chromium's
 partial low-end mode. It uses smaller caches for inactive web storage and
 thread allocations, and avoids duplicate buffers during partial image decodes.
 The mode also adjusts media buffering. It leaves site isolation intact.
+
+On Android 7 phones with at most two cores and 2 GiB of RAM, opening an
+HTTP or HTTPS link in a background tab queues it until you select the tab.
+This leaves more resources for the visible page. The queued page needs a
+connection when you first switch to it. Links opened in the foreground
+still load immediately.
 
 The `kiwi/` script paths and build state remain compatible with this fork.
 To reuse a previous build output directory, pass its existing name with

@@ -9,6 +9,7 @@ import static org.chromium.build.NullUtil.assumeNonNull;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.os.Build;
 import android.text.TextUtils;
 
 import org.chromium.base.IntentUtils;
@@ -178,6 +179,25 @@ public class ChromeTabCreator implements TabCreator, NeedsTabModel, NeedsTabMode
         TabCreatorUtil.launchNtp(this, getProfile(), type);
     }
 
+    // Nougat phones with two cores can have more RAM than the low-end threshold.
+    // Avoid competing with the visible page when queuing links from its context menu.
+    static boolean shouldDeferBackgroundLink(
+            @TabLaunchType int type, GURL url, int processorCount) {
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
+                || processorCount > 2
+                || processorCount < 1
+                || (type != TabLaunchType.FROM_LONGPRESS_BACKGROUND
+                        && type != TabLaunchType.FROM_LONGPRESS_BACKGROUND_IN_GROUP)) {
+            return false;
+        }
+        int memoryKb = SysUtils.amountOfPhysicalMemoryKB();
+        return memoryKb > 0
+                && memoryKb <= 2 * 1024 * 1024
+                && url.isValid()
+                && (UrlConstants.HTTP_SCHEME.equals(url.getScheme())
+                        || UrlConstants.HTTPS_SCHEME.equals(url.getScheme()));
+    }
+
     private Profile getProfile() {
         return ProfileProvider.getOrCreateProfile(
                 assertNonNull(mProfileProviderSupplier.get()), mIncognito);
@@ -322,17 +342,29 @@ public class ChromeTabCreator implements TabCreator, NeedsTabModel, NeedsTabMode
 
             // Sanitize the url.
             loadUrlParams.setUrl(url.getValidSpecOrEmpty());
-            loadUrlParams.setTransitionType(
-                    getTransitionType(type, intent, loadUrlParams.getTransitionType()));
-
-            // Preconnect to the URL and its subresources as the tab is being created.
-            maybePreconnectUrlAndSubResources(url);
 
             // Check if the tab is being created asynchronously.
             int assignedTabId = IntentHandler.getTabId(intent);
             AsyncTabParams asyncParams = mAsyncTabParamsManager.remove(assignedTabId);
 
             boolean openInForeground = mOrderController.willOpenInForeground(type, mIncognito);
+            boolean deferLink =
+                    !openInForeground
+                            && !copyHistory
+                            && intent == null
+                            && asyncParams == null
+                            && loadUrlParams.getPostData() == null
+                            && shouldDeferBackgroundLink(
+                                    type, url, Runtime.getRuntime().availableProcessors());
+            if (deferLink) {
+                // Match the low-end lazy-load transition in getTransitionType(). Avoid
+                // dispatching an external intent when the user selects the tab later.
+                loadUrlParams.setTransitionType(PageTransition.RELOAD);
+            } else {
+                loadUrlParams.setTransitionType(
+                        getTransitionType(type, intent, loadUrlParams.getTransitionType()));
+                maybePreconnectUrlAndSubResources(url);
+            }
             TabDelegateFactory delegateFactory =
                     parent == null ? createDefaultTabDelegateFactory() : null;
             Tab tab;
@@ -387,7 +419,8 @@ public class ChromeTabCreator implements TabCreator, NeedsTabModel, NeedsTabMode
                 assumeNonNull(parentIntent);
                 TabParentIntent.from(tab).set(parentIntent).setCurrentTab(selector::getCurrentTab);
                 webContents.resumeLoadingCreatedWebContents();
-            } else if ((!openInForeground && SysUtils.isLowEndDevice())
+            } else if (deferLink
+                    || (!openInForeground && SysUtils.isLowEndDevice())
                     || type == TabLaunchType.FROM_SYNC_BACKGROUND) {
                 // For tab group sync we don't want to trigger a navigation until the user opens the
                 // tab so use the lazy load mechanism for this.
