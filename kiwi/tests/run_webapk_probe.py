@@ -32,14 +32,14 @@ def main():
             raise SystemExit('Invalid WebAPK runtime version')
         runtime = apk.read('assets/webapk' + version + '.dex')
     print('Testing WebAPK runtime', version, 'on API', api)
-    package = 'org.kiwibrowser.test.webapk.p' + secrets.token_hex(8)
-    test = 'org.kiwibrowser.test.KiwiWebApkProbe'
+    package = 'com.xobrowser.test.webapk.p' + secrets.token_hex(8)
+    test = 'com.xobrowser.test.KiwiWebApkProbe'
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         manifest = tmp / 'AndroidManifest.xml'
         manifest.write_text(f'''<manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="{package}">
-    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="26" />
     <application android:allowBackup="false" android:testOnly="true" />
     <instrumentation android:name="{test}" android:targetPackage="{package}" />
 </manifest>''')

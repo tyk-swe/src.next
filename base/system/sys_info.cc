@@ -137,7 +137,7 @@ BucketizedSize GetCachedSystemRamBucketizedSize() {
 bool IsPartialLowEndModeOnMidRangeDevicesEnabled() {
   bool eligible = SysInfo::Is4GbOr6GbDevice();
 #if BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARMEL)
-  // Kiwi also runs on 32-bit devices with 2 GiB of RAM. Use the smaller
+  // XoBrowser targets 32-bit devices with 2 GiB of RAM. Use the smaller
   // caches there without switching the GPU or renderer process model.
   eligible |= GetCachedSystemRamBucketizedSize() == BucketizedSize::k2GbOrLess;
 #endif

@@ -4,21 +4,16 @@
 
 package org.chromium.chrome.browser.url_constants;
 
-import static org.chromium.chrome.browser.url_constants.UrlConstantResolver.getOriginalNativeNtpGurl;
-import static org.chromium.chrome.browser.url_constants.UrlConstantResolver.getOriginalNativeNtpUrl;
-
 import androidx.annotation.VisibleForTesting;
 
 import org.chromium.base.ResettersForTesting;
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.build.annotations.Nullable;
 import org.chromium.chrome.browser.profiles.Profile;
-import org.chromium.chrome.browser.url_constants.UrlConstantResolver.PreNativeGurlHolder;
 
 /** Keeps separate built-in page resolvers for regular and incognito profiles. */
 @NullMarked
 public class UrlConstantResolverFactory {
-    private static @Nullable PreNativeGurlHolder sPreNativeNtpGurl;
     private static @Nullable UrlConstantResolver sOriginalResolver;
     private static @Nullable UrlConstantResolver sIncognitoResolver;
     private static @Nullable UrlConstantResolver sResolverForTesting;
@@ -44,7 +39,7 @@ public class UrlConstantResolverFactory {
      */
     public static UrlConstantResolver getOriginalResolver() {
         if (sOriginalResolver == null) {
-            sOriginalResolver = buildResolver();
+            sOriginalResolver = new UrlConstantResolver();
         }
         return sOriginalResolver;
     }
@@ -55,16 +50,9 @@ public class UrlConstantResolverFactory {
      */
     public static UrlConstantResolver getIncognitoResolver() {
         if (sIncognitoResolver == null) {
-            sIncognitoResolver = buildResolver();
+            sIncognitoResolver = new UrlConstantResolver();
         }
         return sIncognitoResolver;
-    }
-
-    private static UrlConstantResolver buildResolver() {
-        // Only the native new-tab URL is needed before the browser library loads.
-        UrlConstantResolver resolver = new UrlConstantResolver();
-        resolver.registerPreNativeGurl(getOriginalNativeNtpUrl(), getPreNativeNtpGurlHolder());
-        return resolver;
     }
 
     public static void setForTesting(UrlConstantResolver resolver) {
@@ -76,16 +64,5 @@ public class UrlConstantResolverFactory {
     public static void resetResolvers() {
         sOriginalResolver = null;
         sIncognitoResolver = null;
-    }
-
-    private static PreNativeGurlHolder getPreNativeNtpGurlHolder() {
-        if (sPreNativeNtpGurl == null) {
-            sPreNativeNtpGurl = buildPreNativeNtpGurlHolder();
-        }
-        return sPreNativeNtpGurl;
-    }
-
-    private static PreNativeGurlHolder buildPreNativeNtpGurlHolder() {
-        return new PreNativeGurlHolder(getOriginalNativeNtpGurl(), /* gurlOverride= */ null);
     }
 }

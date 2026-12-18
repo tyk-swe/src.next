@@ -376,7 +376,7 @@ import java.util.function.Supplier;
  */
 public class ChromeTabbedActivity extends ChromeActivity implements PreAttachIntentObserver {
     // Name of the ChromeTabbedActivity alias that handles MAIN intents.
-    public static final String MAIN_LAUNCHER_ACTIVITY_NAME = "com.google.android.apps.chrome.Main";
+    public static final String MAIN_LAUNCHER_ACTIVITY_NAME = "com.xobrowser.browser.Main";
 
     public static final Set<String> TABBED_MODE_COMPONENT_NAMES =
             Set.of(
@@ -4882,11 +4882,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
 
     @Override
     protected void applyThemeOverlays() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            // A task restored by Nougat after an update can still reference the previous
-            // APK's theme ID. Apply the current manifest theme before creating the decor.
-            setTheme(R.style.Theme_Chromium_TabbedMode);
-        }
         super.applyThemeOverlays();
 
         if (isIncognitoWindow()) {

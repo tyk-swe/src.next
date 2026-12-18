@@ -23,15 +23,11 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
 import org.chromium.base.test.BaseRobolectricTestRunner;
-import org.chromium.base.test.util.Features.DisableFeatures;
-import org.chromium.base.test.util.Features.EnableFeatures;
-import org.chromium.chrome.browser.flags.ChromeFeatureList;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.url.GURL;
 
 /** Unit tests for {@link UrlConstantResolverFactory}. */
 @RunWith(BaseRobolectricTestRunner.class)
-@EnableFeatures({ChromeFeatureList.CHROME_NATIVE_URL_OVERRIDING})
 public class UrlConstantResolverFactoryUnitTest {
     @Rule public MockitoRule mMockitoRule = MockitoJUnit.rule();
 
@@ -53,11 +49,6 @@ public class UrlConstantResolverFactoryUnitTest {
 
     @After
     public void tearDown() throws Exception {
-        ExtensionsUrlOverrideRegistry.setNtpOverrideEnabled(false);
-        ExtensionsUrlOverrideRegistry.setIncognitoNtpOverrideEnabled(false);
-        ExtensionsUrlOverrideRegistry.setHistoryPageOverrideEnabled(false);
-        ExtensionsUrlOverrideRegistry.setBookmarksPageOverrideEnabled(false);
-        ExtensionsUrlOverrideRegistry.setIncognitoBookmarksPageOverrideEnabled(false);
         UrlConstantResolverFactory.resetResolvers();
     }
 
@@ -97,95 +88,14 @@ public class UrlConstantResolverFactoryUnitTest {
     }
 
     @Test
-    @DisableFeatures({ChromeFeatureList.CHROME_NATIVE_URL_OVERRIDING})
-    public void testOriginalResolver_FeatureDisabled() {
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-        assertEquals(getOriginalNativeNtpUrl(), resolver.getNtpUrl());
-        assertEquals(getOriginalNativeBookmarksUrl(), resolver.getBookmarksPageUrl());
-        assertEquals(getOriginalNativeHistoryUrl(), resolver.getHistoryPageUrl());
-    }
-
-    @Test
-    public void testOriginalResolver_IgnoresSavedNtpOverride() {
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        ExtensionsUrlOverrideRegistry.setNtpOverrideEnabled(true);
-        assertEquals(getOriginalNativeNtpUrl(), resolver.getNtpUrl());
-
-        ExtensionsUrlOverrideRegistry.setNtpOverrideEnabled(false);
-        assertEquals(getOriginalNativeNtpUrl(), resolver.getNtpUrl());
-    }
-
-    @Test
-    public void testOriginalResolver_IgnoresSavedBookmarksOverride() {
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        ExtensionsUrlOverrideRegistry.setBookmarksPageOverrideEnabled(true);
-        assertEquals(getOriginalNativeBookmarksUrl(), resolver.getBookmarksPageUrl());
-
-        ExtensionsUrlOverrideRegistry.setBookmarksPageOverrideEnabled(false);
-        assertEquals(getOriginalNativeBookmarksUrl(), resolver.getBookmarksPageUrl());
-    }
-
-    @Test
-    public void testOriginalResolver_IgnoresSavedHistoryOverride() {
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        ExtensionsUrlOverrideRegistry.setHistoryPageOverrideEnabled(true);
-        assertEquals(getOriginalNativeHistoryUrl(), resolver.getHistoryPageUrl());
-
-        ExtensionsUrlOverrideRegistry.setHistoryPageOverrideEnabled(false);
-        assertEquals(getOriginalNativeHistoryUrl(), resolver.getHistoryPageUrl());
-    }
-
-    @Test
-    public void testIncognitoResolver_IgnoresSavedNtpOverride() {
-        when(mProfile.isOffTheRecord()).thenReturn(true);
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        ExtensionsUrlOverrideRegistry.setIncognitoNtpOverrideEnabled(true);
-        assertEquals(getOriginalNativeNtpUrl(), resolver.getNtpUrl());
-
-        ExtensionsUrlOverrideRegistry.setIncognitoNtpOverrideEnabled(false);
-        assertEquals(getOriginalNativeNtpUrl(), resolver.getNtpUrl());
-    }
-
-    @Test
-    public void testIncognitoResolver_IgnoresSavedBookmarksOverride() {
-        when(mProfile.isOffTheRecord()).thenReturn(true);
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        ExtensionsUrlOverrideRegistry.setIncognitoBookmarksPageOverrideEnabled(true);
-        assertEquals(getOriginalNativeBookmarksUrl(), resolver.getBookmarksPageUrl());
-
-        ExtensionsUrlOverrideRegistry.setIncognitoBookmarksPageOverrideEnabled(false);
-        assertEquals(getOriginalNativeBookmarksUrl(), resolver.getBookmarksPageUrl());
-    }
-
-    @Test
-    public void testIncognitoResolver_NoHistoryOverride() {
-        when(mProfile.isOffTheRecord()).thenReturn(true);
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        ExtensionsUrlOverrideRegistry.setHistoryPageOverrideEnabled(true);
-        assertEquals(getOriginalNativeHistoryUrl(), resolver.getHistoryPageUrl());
-    }
-
-    @Test
-    public void testResolverIgnoresSavedOverridesBeforeNativeStartup() {
-        when(mProfile.isOffTheRecord()).thenReturn(false);
-        UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        when(mProfile.isOffTheRecord()).thenReturn(true);
-        UrlConstantResolver incognitoResolver = UrlConstantResolverFactory.getForProfile(mProfile);
-
-        assertEquals(mNativeNtpGurl, resolver.getNtpGurl());
-        assertEquals(mNativeNtpGurl, incognitoResolver.getNtpGurl());
-
-        ExtensionsUrlOverrideRegistry.setNtpOverrideEnabled(true);
-        assertEquals(mNativeNtpGurl, resolver.getNtpGurl());
-
-        ExtensionsUrlOverrideRegistry.setIncognitoNtpOverrideEnabled(true);
-        assertEquals(mNativeNtpGurl, incognitoResolver.getNtpGurl());
+    public void testBuiltInPagesBeforeNativeStartup() {
+        for (boolean privateMode : new boolean[] {false, true}) {
+            when(mProfile.isOffTheRecord()).thenReturn(privateMode);
+            UrlConstantResolver resolver = UrlConstantResolverFactory.getForProfile(mProfile);
+            assertEquals(mNativeNtpGurl, resolver.getNtpGurl());
+            assertEquals(getOriginalNativeNtpUrl(), resolver.getNtpUrl());
+            assertEquals(getOriginalNativeBookmarksUrl(), resolver.getBookmarksPageUrl());
+            assertEquals(getOriginalNativeHistoryUrl(), resolver.getHistoryPageUrl());
+        }
     }
 }

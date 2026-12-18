@@ -364,10 +364,6 @@ public final class ChromePreferenceKeys {
     public static final String EXPLORE_OFFLINE_CONTENT_AVAILABILITY_STATUS =
             "Chrome.NTPExploreOfflineCard.HasExploreOfflineContent";
 
-    /** Indicates whether a chrome page URL has been overridden by an extension. */
-    public static final KeyPrefix EXTENSIONS_CHROME_PAGE_URL_OVERRIDE_ENABLED =
-            new KeyPrefix("Chrome.ExtensionsUrlOverrides.Page.*");
-
     public static final String FIRST_RUN_FLOW_COMPLETE = "first_run_flow";
     // BACKUP_FLOW_SIGNIN_ACCOUNT_NAME used to be employed for the FRE too, thus the "first_run_"
     // prefix. The string should NOT be changed without some sort of migration.
@@ -1068,9 +1064,9 @@ public final class ChromePreferenceKeys {
      */
     public static final String UI_THEME_SETTING = "ui_theme_setting";
 
-    /** Theme to restore when the user turns off Kiwi night mode. */
-    public static final String KIWI_NIGHT_MODE_PREVIOUS_THEME =
-            "Chrome.KiwiNightMode.PreviousTheme";
+    /** Theme to restore when the user turns off XoBrowser night mode. */
+    public static final String XOBROWSER_NIGHT_MODE_PREVIOUS_THEME =
+            "XoBrowser.NightMode.PreviousTheme";
 
     // Diagnostic counters for short sessions; see histogram
     // UMA.PreNative.ChromeActivityCounter2.
@@ -1219,7 +1215,6 @@ public final class ChromePreferenceKeys {
                 HOME_MODULES_IMPRESSION_COUNT_BEFORE_INTERACTION.pattern(),
                 EDUCATIONAL_TIP_LAST_DEFAULT_BROWSER_PROMO_TIMESTAMP,
                 EXPLORE_OFFLINE_CONTENT_AVAILABILITY_STATUS,
-                EXTENSIONS_CHROME_PAGE_URL_OVERRIDE_ENABLED.pattern(),
                 FIRST_RUN_SKIPPED_BY_POLICY,
                 FIRST_CTA_START_TIMESTAMP,
                 FLAGS_LAST_CACHED_MINIMAL_BROWSER_FLAGS_TIME_MILLIS,
@@ -1242,7 +1237,7 @@ public final class ChromePreferenceKeys {
                 IS_LAST_VISITED_TAB_SRP,
                 IS_DSE_GOOGLE,
                 IS_MVT_VISIBLE,
-                KIWI_NIGHT_MODE_PREVIOUS_THEME,
+                XOBROWSER_NIGHT_MODE_PREVIOUS_THEME,
                 LAST_SESSION_BROWSER_PID,
                 LAST_SESSION_APPLICATION_STATE,
                 LOCALE_MANAGER_PROMO_V3_CHECKED,

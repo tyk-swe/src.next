@@ -42,7 +42,7 @@ def main():
             '--min-api=24', '--mapping-output=probe.mapping', '--output-path=probe.jar',
             '--proguard-configs=["keep.txt"]', '--input-paths=["inputs.jar"]',
             '--sdk-jars=["../../third_party/android_sdk/public/platforms/android-36/android.jar"]',
-            '--package-name=com.kiwibrowser.browser.unofficial', '--source-file=Probe',
+            '--package-name=com.xobrowser.browser', '--source-file=Probe',
             '--depfile=probe.d',
         ], cwd=tmp, check=True)
         with zipfile.ZipFile(tmp / 'probe.jar') as archive:

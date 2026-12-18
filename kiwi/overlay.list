@@ -24,6 +24,7 @@ build/config/android/rules.gni
 build/config/xobrowser/BUILD.gn
 build/config/xobrowser/rendering.gni
 cc/cc.gni
+chrome/android/BUILD.gn
 chrome/android/chrome_public_apk_tmpl.gni
 chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
 chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneUnitTest.java
@@ -46,6 +47,7 @@ chrome/android/java/src/org/chromium/chrome/browser/LauncherShortcutActivity.jav
 chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupCreator.java
 chrome/android/java/src/org/chromium/chrome/browser/base/ColdStartTracker.java
+chrome/android/java/src/org/chromium/chrome/browser/bookmarks/BookmarkManagerOpenerImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/trustedwebactivity/DisclosureUiPicker.java
 chrome/android/java/src/org/chromium/chrome/browser/browsing_data/ClearBrowsingDataFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java
@@ -59,6 +61,7 @@ chrome/android/java/src/org/chromium/chrome/browser/dragdrop/DragAndDropLauncher
 chrome/android/java/src/org/chromium/chrome/browser/media/FullscreenVideoPictureInPictureController.java
 chrome/android/java/src/org/chromium/chrome/browser/metrics/UmaUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java
+chrome/android/java/src/org/chromium/chrome/browser/native_page/NativePageFactory.java
 chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationPlatformBridge.java
 chrome/android/java/src/org/chromium/chrome/browser/notifications/NotificationServiceImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/notifications/tips/TipsUtils.java
@@ -77,6 +80,7 @@ chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdate
 chrome/android/junit/BUILD.gn
 chrome/android/junit/src/org/chromium/chrome/browser/DeferredStartupHandlerTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelperTest.java
+chrome/android/junit/src/org/chromium/chrome/browser/homepage/HomepageManagerTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/native_page/NativePageFactoryTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegateUnitTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreatorUnitTest.java
@@ -94,6 +98,7 @@ chrome/app/theme/default_200_percent/chromium/product_logo_16.png
 chrome/app/theme/default_200_percent/chromium/product_logo_32.png
 chrome/app/theme/default_200_percent/chromium/product_logo_name_22.png
 chrome/app/theme/default_200_percent/chromium/product_logo_name_22_white.png
+chrome/browser/BUILD.gn
 chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
 chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/AutofillClientProviderUtils.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/ImprovedBookmarkRow.java
@@ -129,9 +134,11 @@ chrome/browser/ui/android/signin/java/src/org/chromium/chrome/browser/ui/signin/
 chrome/browser/ui/android/strings/android_chrome_strings.grd
 chrome/browser/ui/android/toolbar/java/res/layout/toolbar_tablet.xml
 chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
-chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/ExtensionsUrlOverrideRegistry.java
+chrome/browser/url_constants/android/BUILD.gn
+chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolver.java
 chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolverFactory.java
 chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolverFactoryUnitTest.java
+chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolverUnitTest.java
 chrome/browser/util/android/java/src/org/chromium/chrome/browser/util/AndroidTaskUtils.java
 components/android_autofill/browser/java/src/org/chromium/components/autofill/AutofillManagerWrapper.java
 components/browser_ui/http_auth/android/java/src/org/chromium/components/browser_ui/http_auth/LoginPrompt.java

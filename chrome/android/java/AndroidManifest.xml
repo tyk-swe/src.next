@@ -22,7 +22,7 @@ by a child template that "extends" this file.
     tools:ignore="MissingVersion">
     <!-- android:versionCode and android:versionName is set through gyp. See build/common.gypi -->
 
-    <!-- Keep Kiwi's ES 2.0 minimum for Nougat. EGL still prefers ES 3 when available. -->
+    <!-- Allow ES 2.0 on Nougat. EGL still prefers ES 3 when available. -->
     <uses-feature android:glEsVersion="0x00020000" />
 
 
@@ -585,7 +585,7 @@ by a child template that "extends" this file.
             <property android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"
                 android:value="true" />
         </activity>
-        <activity-alias android:name="com.google.android.apps.chrome.Main"
+        <activity-alias android:name="com.xobrowser.browser.Main"
             android:targetActivity="org.chromium.chrome.browser.ChromeTabbedActivity"
             android:exported="true">
             <property android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI"

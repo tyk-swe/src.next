@@ -4334,10 +4334,10 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
       <message name="IDS_MENU_REQUEST_DESKTOP_SITE_OFF" desc="Accessibility description for when Request Desktop Site is disabled.">
         Turn on Request desktop site
       </message>
-      <message name="IDS_KIWI_NIGHT_MODE" desc="Toggle the browser's dark theme from the XoBrowser page menu.">
+      <message name="IDS_XOBROWSER_NIGHT_MODE" desc="Toggle the browser's dark theme from the XoBrowser page menu.">
         Night mode
       </message>
-      <message name="IDS_KIWI_BLOCK_INTRUSIVE_ADS" desc="Per-site toggle for Chromium's intrusive ad filter.">
+      <message name="IDS_XOBROWSER_BLOCK_INTRUSIVE_ADS" desc="Per-site toggle for Chromium's intrusive ad filter.">
         Block intrusive ads
       </message>
       <message name="IDS_MENU_AUTO_DARK_WEB_CONTENTS" desc="Menu item in Chrome's overflow/options menu. When Chrome's browser UI is set to dark theme and this option is checked, sites will have a dark theme automatically applied as well. [CHAR_LIMIT=24]">

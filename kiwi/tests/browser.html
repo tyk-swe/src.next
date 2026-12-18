@@ -107,15 +107,6 @@
             samples.some(value => Math.abs(value) > 0.01));
     } catch (e) { check('AAC audio', false); }
   }
-  if (root.hasAttribute('data-verify-extensions')) {
-    const ready = version => root.getAttribute('data-kiwi-mv' + version) === 'ok';
-    const deadline = performance.now() + (timeoutMs || 90000);
-    while (!(ready(2) && ready(3)) && performance.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-    check('Manifest V2', ready(2));
-    check('Manifest V3', ready(3));
-  }
   if (root.hasAttribute('data-verify-platform')) {
     try {
       const {checkPlatform} = await import('./platform.js');
@@ -125,12 +116,6 @@
         check(name, false);
       }
     }
-  }
-  if (root.hasAttribute('data-no-extensions')) {
-    // Give both old content scripts and their background contexts time to reply.
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    check('No MV2 activity', !root.hasAttribute('data-kiwi-mv2'));
-    check('No MV3 activity', !root.hasAttribute('data-kiwi-mv3'));
   }
   const ok = Object.values(report.checks).every(Boolean);
   document.querySelector('#result').textContent = ok ? 'Browser checks passed' : 'Check failed';

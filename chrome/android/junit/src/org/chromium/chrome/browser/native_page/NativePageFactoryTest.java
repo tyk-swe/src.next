@@ -23,8 +23,6 @@ import org.mockito.MockitoAnnotations;
 import org.robolectric.annotation.Config;
 
 import org.chromium.base.test.BaseRobolectricTestRunner;
-import org.chromium.base.test.util.Features.EnableFeatures;
-import org.chromium.chrome.browser.flags.ChromeFeatureList;
 import org.chromium.chrome.browser.fullscreen.BrowserControlsManager;
 import org.chromium.chrome.browser.pdf.PdfInfo;
 import org.chromium.chrome.browser.pdf.PdfPage;
@@ -33,7 +31,6 @@ import org.chromium.chrome.browser.tabmodel.TabModelSelector;
 import org.chromium.chrome.browser.ui.native_page.NativePage;
 import org.chromium.chrome.browser.ui.native_page.NativePage.NativePageType;
 import org.chromium.chrome.browser.ui.native_page.NativePageTest.UrlCombo;
-import org.chromium.chrome.browser.url_constants.ExtensionsUrlOverrideRegistry;
 import org.chromium.components.embedder_support.util.UrlConstants;
 
 /** Tests public methods in NativePageFactory. */
@@ -267,23 +264,7 @@ public class NativePageFactoryTest {
 
     @Test
     @Config(sdk = {24, 25})
-    @EnableFeatures(ChromeFeatureList.CHROME_NATIVE_URL_OVERRIDING)
-    public void testXoBrowserIgnoresPreviousExtensionOverrides() {
-        assertBuiltInPages();
-        try {
-            // These preferences may survive an in-place upgrade from Kiwi.
-            ExtensionsUrlOverrideRegistry.setNtpOverrideEnabled(true);
-            ExtensionsUrlOverrideRegistry.setIncognitoNtpOverrideEnabled(true);
-            ExtensionsUrlOverrideRegistry.setBookmarksPageOverrideEnabled(true);
-            ExtensionsUrlOverrideRegistry.setIncognitoBookmarksPageOverrideEnabled(true);
-            ExtensionsUrlOverrideRegistry.setHistoryPageOverrideEnabled(true);
-            assertBuiltInPages();
-        } finally {
-            ExtensionsUrlOverrideRegistry.resetRegistry();
-        }
-    }
-
-    private void assertBuiltInPages() {
+    public void testBuiltInPages() {
         for (String url :
                 new String[] {"chrome://newtab", "chrome://bookmarks", "chrome://history"}) {
             for (boolean incognito : new boolean[] {false, true}) {

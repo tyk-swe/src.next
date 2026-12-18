@@ -160,7 +160,7 @@ def measure(adb, timeout, cold, scroll=False, articles=False, scroll_delay_ms=0)
             start = time.monotonic()
             subprocess.run([*adb, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
                             '-d', url, '-p', PACKAGE, '--es', 'com.android.browser.application_id',
-                            'org.kiwibrowser.benchmark'], check=True, timeout=timeout)
+                            'com.xobrowser.benchmark'], check=True, timeout=timeout)
             if not done.wait(max(0, timeout - (time.monotonic() - start))):
                 if scroll and 'ready' in times:
                     raise TimeoutError('The page loaded but did not complete the scroll test')

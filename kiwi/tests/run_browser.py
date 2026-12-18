@@ -12,27 +12,20 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = 'com.kiwibrowser.browser.unofficial'
+PACKAGE = 'com.xobrowser.browser'
 CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 PLATFORM_CHECKS = {'Cookie', 'IndexedDB', 'Web Worker', 'WebAssembly'}
 
 
-def handler(prefix, reports, done, extensions=False, media=False, navigation=False,
-            download=None, check_timeout=None, platform=False, no_extensions=False):
-    expected = CHECKS | ({'Manifest V2', 'Manifest V3'} if extensions else set())
+def handler(prefix, reports, done, media=False, navigation=False,
+            download=None, check_timeout=None, platform=False):
+    expected = CHECKS
     page = Path(__file__).with_name('browser.html').read_bytes()
     if check_timeout is not None:
         if not 1 <= check_timeout <= 86400:
             raise ValueError('Use a check timeout between 1 and 86400 seconds')
         attribute = f'data-check-timeout-ms="{check_timeout * 1000}"'.encode()
         page = page.replace(b'<html ', b'<html ' + attribute + b' ', 1)
-    if extensions and no_extensions:
-        raise ValueError('Choose only one extension test mode')
-    if no_extensions:
-        page = page.replace(b'<html ', b'<html data-no-extensions ', 1)
-        expected = expected | {'No MV2 activity', 'No MV3 activity'}
-    if extensions:
-        page = page.replace(b'<html ', b'<html data-verify-extensions ')
     if media:
         page = page.replace(b'<html ', b'<html data-verify-media ')
         expected = expected | {'H.264 video', 'AAC audio'}
@@ -153,7 +146,7 @@ def main():
     parser.add_argument('--serial', required=True)
     parser.add_argument('--timeout', type=int, default=300)
     parser.add_argument('--check-timeout', type=int,
-                        help='Seconds per history, video, or extension wait on slow emulators')
+                        help='Seconds per page check on slow emulators')
     parser.add_argument('--screenshot', type=Path)
     parser.add_argument('--report', type=Path,
                         help='Save the checks and Android package details as JSON')
@@ -165,11 +158,6 @@ def main():
                         help='Decode H.264 and AAC, then check the pixel and audio samples')
     parser.add_argument('--platform', action='store_true',
                         help='Check cookies, IndexedDB, Web Workers and WebAssembly')
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--extensions', action='store_true',
-                      help='Confirm both loopback fixtures work on the old Kiwi profile')
-    mode.add_argument('--no-extensions', action='store_true',
-                      help='Verify neither fixture runs after upgrading that profile')
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
@@ -179,10 +167,10 @@ def main():
     adb = [tools / 'adb', '-s', args.serial]
     reports = []
     done = threading.Event()
-    prefix = '/kiwi-check/' + secrets.token_hex(12) + '/'
+    prefix = '/xobrowser-check/' + secrets.token_hex(12) + '/'
     download = f'xobrowser-{secrets.token_hex(10)}.txt' if args.download else None
-    test = handler(prefix, reports, done, args.extensions, args.media, args.navigation,
-                   download, args.check_timeout, args.platform, args.no_extensions)
+    test = handler(prefix, reports, done, args.media, args.navigation,
+                   download, args.check_timeout, args.platform)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'

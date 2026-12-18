@@ -394,12 +394,12 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                     new MVCListAdapter.ListItem(
                             AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
                             buildModelForMenuItemWithCheckbox(
-                                    R.id.kiwi_night_mode_id,
-                                    R.string.kiwi_night_mode,
+                                    R.id.xobrowser_night_mode_id,
+                                    R.string.xobrowser_night_mode,
                                     shouldShowIconBeforeItem()
                                             ? R.drawable.ic_brightness_medium_24dp
                                             : 0,
-                                    R.id.kiwi_night_mode_check_id,
+                                    R.id.xobrowser_night_mode_check_id,
                                     nightMode)));
         }
 
@@ -417,10 +417,10 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                     new MVCListAdapter.ListItem(
                             AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
                             buildModelForMenuItemWithCheckbox(
-                                    R.id.kiwi_intrusive_ads_id,
-                                    R.string.kiwi_block_intrusive_ads,
+                                    R.id.xobrowser_intrusive_ads_id,
+                                    R.string.xobrowser_block_intrusive_ads,
                                     Resources.ID_NULL,
-                                    R.id.kiwi_intrusive_ads_check_id,
+                                    R.id.xobrowser_intrusive_ads_check_id,
                                     ads == ContentSetting.BLOCK)));
         }
 

@@ -7,7 +7,7 @@ found in the LICENSE file.
 
 <resources>
     {% for mode in ['Light', 'Dark'] %}
-    <style name="Theme.BrowserUI.{{ mode }}" parent="kiwi.Base.Theme.BrowserUI.{{ mode }}">
+    <style name="Theme.BrowserUI.{{ mode }}" parent="Base.Theme.BrowserUI.{{ mode }}">
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:windowSplashScreenBackground">@color/splash_screen_bg</item>
     </style>

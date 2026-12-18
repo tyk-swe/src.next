@@ -1,8 +1,0 @@
-{
-  "manifest_version": 3,
-  "name": "Kiwi local MV3 check",
-  "version": "1.0",
-  "action": {"default_title": "Kiwi test"},
-  "background": {"service_worker": "background.js"},
-  "content_scripts": [{"matches": ["http://127.0.0.1/kiwi-check/*"], "js": ["content.js"]}]
-}

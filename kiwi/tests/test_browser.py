@@ -7,20 +7,6 @@ from kiwi.tests import run_browser
 
 
 class BrowserReportTest(unittest.TestCase):
-    def test_disabled_extensions_check(self):
-        with self.assertRaisesRegex(ValueError, 'one extension test mode'):
-            run_browser.handler('/test/', [], None, extensions=True, no_extensions=True)
-        server = run_browser.handler('/test/', [], None, no_extensions=True)
-        page = Mock(path='/test/', wfile=BytesIO())
-        server.do_GET(page)
-        html = page.wfile.getvalue()
-        self.assertIn(b'data-no-extensions', html.split(b'<html ', 1)[1].split(b'>', 1)[0])
-        self.assertIn(b'No MV2 activity', html)
-        self.assertIn(b'No MV3 activity', html)
-        icon = Mock(path='/test/xobrowser.svg', wfile=BytesIO())
-        server.do_GET(icon)
-        self.assertIn(b'<title id="title">XoBrowser</title>', icon.wfile.getvalue())
-
     def test_platform_module_is_opt_in(self):
         for enabled in (True, False):
             with self.subTest(enabled=enabled):
@@ -40,7 +26,7 @@ class BrowserReportTest(unittest.TestCase):
 
     def test_slow_emulator_page_keeps_all_checks(self):
         def page(timeout):
-            server = run_browser.handler('/test/', [], None, extensions=True, media=True,
+            server = run_browser.handler('/test/', [], None, media=True,
                                          navigation=True, check_timeout=timeout)
             request = Mock(path='/test/', wfile=BytesIO())
             server.do_GET(request)
@@ -52,7 +38,7 @@ class BrowserReportTest(unittest.TestCase):
         self.assertIn(b'data-check-timeout-ms="240000"', configured)
         self.assertEqual(configured.replace(b'data-check-timeout-ms="240000" ', b''), default)
         html_tag = configured.split(b'<html ', 1)[1].split(b'>', 1)[0]
-        for feature in (b'extensions', b'media', b'navigation'):
+        for feature in (b'media', b'navigation'):
             self.assertIn(b'data-verify-' + feature, html_tag.split())
         for invalid in (0, -1, 86401):
             with self.assertRaisesRegex(ValueError, 'timeout'):
@@ -77,7 +63,7 @@ class BrowserReportTest(unittest.TestCase):
 
     @patch('subprocess.run')
     def test_download_only_removes_an_exact_match(self, run):
-        filename = 'kiwi-download-test.txt'
+        filename = 'xobrowser-download-test.txt'
         run.side_effect = [
             SimpleNamespace(returncode=0, stdout=b'incomplete'),
             SimpleNamespace(returncode=1, stdout=b''),
@@ -93,7 +79,7 @@ class BrowserReportTest(unittest.TestCase):
 
     @patch('subprocess.run')
     def test_download_in_app_directory(self, run):
-        filename = 'kiwi-private-test.txt'
+        filename = 'xobrowser-private-test.txt'
         run.side_effect = [
             SimpleNamespace(returncode=1, stdout=b''),
             SimpleNamespace(returncode=0, stdout=filename.encode() + b'\n'),

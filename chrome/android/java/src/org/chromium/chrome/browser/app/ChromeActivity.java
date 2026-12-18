@@ -2832,7 +2832,7 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
             return true;
         }
 
-        if (id == R.id.kiwi_night_mode_id || id == R.id.kiwi_night_mode_check_id) {
+        if (id == R.id.xobrowser_night_mode_id || id == R.id.xobrowser_night_mode_check_id) {
             Profile profile = getProfileProviderSupplier().get().getOriginalProfile();
             if (!WebsitePreferenceBridge.isContentSettingUserModifiable(
                     profile, ContentSettingsType.AUTO_DARK_WEB_CONTENT)) {
@@ -2841,7 +2841,7 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
             boolean enable = !WebContentsDarkModeController.isFeatureEnabled(this, profile);
             var prefs = ChromeSharedPreferences.getInstance();
             int theme = NightModeUtils.getThemeSetting();
-            String previousTheme = ChromePreferenceKeys.KIWI_NIGHT_MODE_PREVIOUS_THEME;
+            String previousTheme = ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_THEME;
             if (enable) {
                 prefs.writeInt(previousTheme, theme);
                 theme = ThemeType.DARK;
@@ -2858,7 +2858,7 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
             return true;
         }
 
-        if (id == R.id.kiwi_intrusive_ads_id || id == R.id.kiwi_intrusive_ads_check_id) {
+        if (id == R.id.xobrowser_intrusive_ads_id || id == R.id.xobrowser_intrusive_ads_check_id) {
             Profile profile = currentTab.getProfile();
             GURL url = currentTab.getUrl();
             if (!UrlUtilities.isHttpOrHttps(url)

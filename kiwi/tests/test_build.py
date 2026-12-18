@@ -47,19 +47,17 @@ class ProfileTest(unittest.TestCase):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
         expected = dict(target_os='"android"', target_cpu='"arm"', arm_version='7',
                         xobrowser_cortex_a7='true',
-                        default_min_sdk_version='24', android_ndk_api_level='24',
+                        default_min_sdk_version='24', default_target_sdk_version='"26"',
+                        chrome_public_manifest_package='"com.xobrowser.browser"',
+                        android_ndk_api_level='24',
                         is_debug='false', is_java_debug='false', debuggable_apks='false',
                         dcheck_always_on='false',
                         generate_about_credits='true', disable_fieldtrial_testing_config='true',
                         is_desktop_android='false', use_unofficial_version_number='false',
-                        enable_extensions='false', enable_desktop_android_extensions='false',
-                        enable_extensions_core='false',
                         proprietary_codecs='true', ffmpeg_branding='"Chrome"',
                         enable_ffmpeg_video_decoders='true')
         for key, value in expected.items():
             self.assertEqual(args.get(key), value, key)
-        self.assertNotIn(args['chrome_public_manifest_package'],
-                         ('"org.chromium.chrome"', '"com.kiwibrowser.browser"'))
 
     def test_renderer_requires_a7_features_on_one_function(self):
         attrs = ('attributes #0 = { "target-cpu"="cortex-a7" '
@@ -81,32 +79,12 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(args['chrome_orderfile_path'],
                          '"//chrome/android/orderfiles/arm/orderfile.arm.out"')
         code = int(args['android_override_version_code'].strip('"'))
-        self.assertGreater(code, 763216160)
+        self.assertGreater(code, 763216170)
         self.assertLess(code, 763216200)
         self.assertEqual(code % 10, 0)
 
-    def test_no_extension_entry_points(self):
-        base = build.ROOT / 'chrome/android/java/src/org/chromium/chrome/browser'
-        activity = (base / 'ChromeTabbedActivity.java').read_text()
-        menu = (base / 'tabbed_mode/TabbedAppMenuPropertiesDelegate.java').read_text()
-        for token in ('extensions_menu_id', 'extensions_webstore_menu_id',
-                      'CHROME_EXTENSIONS_URL', 'CHROME_WEBSTORE_URL',
-                      'ExtensionToolbarCoordinator', 'ExtensionUi.isEnabled'):
-            self.assertNotIn(token, menu + activity)
-        self.assertNotIn('ExtensionWindowControllerBridge',
-                         (base / 'app/ChromeActivity.java').read_text())
-        toolbar = (base / 'toolbar/ToolbarManager.java').read_text()
-        self.assertNotIn('ExtensionToolbarCoordinator', toolbar)
-        self.assertNotIn('extension_toolbar_container', toolbar)
-        tablet = build.ROOT / 'chrome/browser/ui/android/toolbar/java/res/layout/toolbar_tablet.xml'
-        self.assertNotIn('extension_toolbar_container', tablet.read_text())
-        paths = (build.ROOT / 'kiwi/overlay.list').read_text().splitlines()
-        self.assertFalse(any('extensions' in Path(s).parts for s in paths))
-        retired = (build.ROOT / 'kiwi/retired.list').read_text().splitlines()
-        self.assertTrue(set(paths).isdisjoint(retired))
-
     def test_build_output_directory(self):
-        self.assertEqual(build.output_path('Kiwi'), Path('out/Kiwi'))
+        self.assertEqual(build.output_path('XoBrowser'), Path('out/XoBrowser'))
         self.assertEqual(build.output_path('Tune'), Path('out/Tune'))
         for invalid in ('', '..', '.', 'test/build', '/tmp', '../tmp'):
             with self.assertRaisesRegex(SystemExit, 'output directory'):
@@ -193,7 +171,7 @@ class OverlayTest(unittest.TestCase):
         self.assertEqual((self.src / 'a').read_text(), 'original')
         self.assertEqual((self.src / 'b').read_text(), 'work in progress')
 
-    def test_retire_extension_overrides(self):
+    def test_restore_managed_sources(self):
         self.inventory.write_text('a\nb\nlogo\n')
         (self.root / 'logo').write_bytes(b'old icon')
         self.apply()

@@ -1,5 +1,5 @@
 // Exercise the WebAPK service DEX embedded in Kiwi without installing a website.
-package org.kiwibrowser.test;
+package com.xobrowser.test;
 
 import android.app.Activity;
 import android.app.Instrumentation;
