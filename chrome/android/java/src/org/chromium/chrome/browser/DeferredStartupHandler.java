@@ -4,7 +4,6 @@
 
 package org.chromium.chrome.browser;
 
-import android.os.Handler;
 import android.os.Looper;
 import android.os.MessageQueue;
 
@@ -27,6 +26,7 @@ public class DeferredStartupHandler {
 
     private final MessageQueue mMessageQueue;
     private final Queue<Runnable> mDeferredTasks = new ArrayDeque<>();
+    private boolean mIdleHandlerQueued;
 
     private @Nullable CountDownLatch mLatchForTesting;
 
@@ -57,13 +57,17 @@ public class DeferredStartupHandler {
      */
     public void queueDeferredTasksOnIdleHandler() {
         ThreadUtils.assertOnUiThread();
-        // Adding multiple IdleHandlers is okay - they'll remove themselves once the queue is empty.
+        // Activities share this queue. Multiple handlers would each run a task
+        // during the same idle pass, delaying input and the next frame.
+        if (mIdleHandlerQueued) return;
+        mIdleHandlerQueued = true;
         mMessageQueue.addIdleHandler(
                 () -> {
                     try {
                         Runnable currentTask = mDeferredTasks.poll();
                         if (currentTask != null) currentTask.run();
                         if (mDeferredTasks.isEmpty()) {
+                            mIdleHandlerQueued = false;
                             if (mLatchForTesting != null) mLatchForTesting.countDown();
                             if (sInstance == DeferredStartupHandler.this) sInstance = null;
                             return false;
@@ -72,7 +76,7 @@ public class DeferredStartupHandler {
                         // The Android MessageQueue swallows and logs all thrown exceptions
                         // leading to silently broken deferred startup handlers. Post the
                         // exception to avoid Android swallowing it.
-                        new Handler()
+                        ThreadUtils.getUiThreadHandler()
                                 .post(
                                         () -> {
                                             throw e;
@@ -82,7 +86,7 @@ public class DeferredStartupHandler {
                     // Note that we can't simply check myQueue().isIdle() as this will
                     // continue to return true even if native tasks are queued up (until
                     // we return control to the Looper).
-                    new Handler().post(CallbackUtils.emptyRunnable());
+                    ThreadUtils.getUiThreadHandler().post(CallbackUtils.emptyRunnable());
                     return true;
                 });
     }

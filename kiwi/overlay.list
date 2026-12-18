@@ -34,6 +34,7 @@ chrome/android/java/res_chromium_base/mipmap-xxxhdpi/app_icon.png
 chrome/android/java/res_chromium_base/values/channel_constants.xml
 chrome/android/java/src/org/chromium/chrome/browser/ChromeStrictMode.java
 chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+chrome/android/java/src/org/chromium/chrome/browser/DeferredStartupHandler.java
 chrome/android/java/src/org/chromium/chrome/browser/LauncherShortcutActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupCreator.java
@@ -66,6 +67,7 @@ chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationM
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
 chrome/android/junit/BUILD.gn
+chrome/android/junit/src/org/chromium/chrome/browser/DeferredStartupHandlerTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelperTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/native_page/NativePageFactoryTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegateUnitTest.java
