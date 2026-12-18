@@ -1,0 +1,1002 @@
+{
+  "environment": "QEMU Cortex-A7 r0p5, four online cores, Android 7.0/7.1.1, 2048 MiB, 480x854, SwiftShader. These are emulator measurements.",
+  "build": {
+    "apk": {
+      "applicationName": "XoBrowser",
+      "browserExtensions": false,
+      "artifact": "XoBrowser-145.0.7632.161-Android7-Cortex-A7-v170.apk",
+      "version": "145.0.7632.161",
+      "versionCode": 763216170,
+      "package": "com.kiwibrowser.browser.unofficial",
+      "sizeBytes": 179326373,
+      "sha256": "0a6408cd13dd08aecbc26391eeba4ba9daf70d6b5d6f4c7646b7d120d68eca31",
+      "signerCertificateSHA256": "51fd68d90aba2f20e3910fed18fba0a058941599262a55c567a40a397bcd011e",
+      "apkSignatureSchemes": [
+        "v2",
+        "v3"
+      ],
+      "minimumAndroidVersion": "7.0",
+      "minSdk": 24,
+      "targetSdk": 36,
+      "abi": "armeabi-v7a",
+      "cpu": "ARM Cortex-A7 r0p5, ARMv7-A with NEON, VFPv4 and hardware division",
+      "targetCores": 4,
+      "targetRAMMiB": 2048,
+      "targetShortEdgePx": 480,
+      "minimumOpenGLES": "2.0",
+      "source": "https://github.com/tyk-swe/src.next/tree/5f8bd2244c129347f2f9f837ea612341841bac02",
+      "chromiumRevision": "1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8",
+      "nativeLibrariesSHA256": {
+        "lib/armeabi-v7a/libchrome.so": "1c6dddc14afc019f891b7871aa100242e62ddf2024d84615568812e1c2972098",
+        "lib/armeabi-v7a/libchrome_crashpad_handler.so": "599d01d96097133c44a7a778702e3958bf94468de860598939b9e5f05e6df05e"
+      }
+    },
+    "originalBuild": "5f8bd2244c129347f2f9f837ea612341841bac02",
+    "hostTests": 50,
+    "javaTests": {
+      "4 cores": 86,
+      "8 cores": 86
+    },
+    "extensionFlags": {
+      "ENABLE_EXTENSIONS": "0",
+      "ENABLE_DESKTOP_ANDROID_EXTENSIONS": "0",
+      "ENABLE_EXTENSIONS_CORE": "0",
+      "ENABLE_PLATFORM_APPS": "0"
+    },
+    "extensionsLinked": {
+      "objects": 0,
+      "archives": 0
+    },
+    "nativeLibrariesMatch160": true,
+    "codegen": {
+      "viz": {
+        "vfma.f64": 4,
+        "sdiv": 3,
+        "udiv": 15,
+        "vfma.f32": 8
+      },
+      "cc": {
+        "udiv": 34,
+        "sdiv": 39
+      },
+      "HarfBuzz": {
+        "sdiv": 26,
+        "udiv": 75
+      },
+      "blink": {
+        "udiv": 37,
+        "sdiv": 15
+      },
+      "Skia": {
+        "sdiv": 49,
+        "vfma.f64": 16,
+        "udiv": 16
+      }
+    },
+    "managedFiles": 235,
+    "verifiedImages": 13
+  },
+  "profiles": {
+    "fresh": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "onlineCores": 4,
+        "screenPx": [
+          480,
+          854
+        ],
+        "densityDpi": 240,
+        "guestMemoryKiB": 2074340
+      },
+      "device": {
+        "androidRelease": "7.0",
+        "androidApi": 24,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216170,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "fromVersion": null,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      }
+    },
+    "profile": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "onlineCores": 4,
+        "screenPx": [
+          480,
+          854
+        ],
+        "densityDpi": 240,
+        "guestMemoryKiB": 2074340
+      },
+      "device": {
+        "androidRelease": "7.0",
+        "androidApi": 24,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216170,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "fromVersion": 763216160,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      },
+      "sameAppUid": true,
+      "preserved": {
+        "Cookie": true,
+        "IndexedDB": true,
+        "Local storage": true
+      }
+    },
+    "api25": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "onlineCores": 4,
+        "screenPx": [
+          480,
+          854
+        ],
+        "densityDpi": 240,
+        "guestMemoryKiB": 2073856
+      },
+      "device": {
+        "androidRelease": "7.1.1",
+        "androidApi": 25,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216170,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "fromVersion": 763216160,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      },
+      "sameAppUid": true,
+      "preserved": {
+        "Cookie": true,
+        "IndexedDB": true,
+        "Local storage": true
+      }
+    },
+    "ext": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "onlineCores": 4,
+        "screenPx": [
+          480,
+          854
+        ],
+        "densityDpi": 240,
+        "guestMemoryKiB": 2074340
+      },
+      "device": {
+        "androidRelease": "7.0",
+        "androidApi": 24,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216170,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "fromVersion": 763216120,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      },
+      "sameAppUid": true,
+      "preserved": {
+        "Cookie": true,
+        "IndexedDB": true,
+        "Local storage": true
+      }
+    }
+  },
+  "memoryPressure": {
+    "profile": {
+      "events": [
+        [
+          "ready",
+          {
+            "visible": true
+          }
+        ],
+        [
+          "hidden",
+          {
+            "hidden": true
+          }
+        ],
+        [
+          "resumed",
+          {
+            "session": true,
+            "draft": true,
+            "visible": true
+          }
+        ]
+      ],
+      "beforeKiB": 161588,
+      "afterKiB": 155190
+    },
+    "api25": {
+      "events": [
+        [
+          "ready",
+          {
+            "visible": true
+          }
+        ],
+        [
+          "hidden",
+          {
+            "hidden": true
+          }
+        ],
+        [
+          "resumed",
+          {
+            "session": true,
+            "draft": true,
+            "visible": true
+          }
+        ]
+      ],
+      "beforeKiB": 163931,
+      "afterKiB": 155001
+    }
+  },
+  "kiwiBeforeUpgrade": {
+    "Chromium 145": true,
+    "JavaScript": true,
+    "CSS layout": true,
+    "Canvas": true,
+    "Local network": true,
+    "Navigation": true,
+    "Web storage": true,
+    "History": true,
+    "H.264 video": true,
+    "AAC audio": true,
+    "Manifest V2": true,
+    "Manifest V3": true,
+    "Cookie": true,
+    "IndexedDB": true,
+    "Web Worker": true,
+    "WebAssembly": true
+  },
+  "backgroundTab": {
+    "eventsOnHostMs": [
+      [
+        10171,
+        "parent GET"
+      ],
+      [
+        21344,
+        "parent-visible"
+      ],
+      [
+        98189,
+        "parent-hidden"
+      ],
+      [
+        121081,
+        "child GET"
+      ],
+      [
+        127701,
+        "child-visible"
+      ]
+    ],
+    "openTabsBefore": 31,
+    "totalTabsAfter": 32,
+    "taps": [
+      "Open in new tab tapped 13:16:55",
+      "before switcher 13:17:21",
+      "[21344, 'parent-visible']",
+      "before selection 13:17:48",
+      "[98189, 'parent-hidden']"
+    ]
+  },
+  "javaClasses": {
+    "24": 129,
+    "25": 129
+  },
+  "setup": {
+    "intervalHostMs": 800,
+    "observations": [
+      {
+        "hostMs": 9,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.0,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 809,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.96,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 1609,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.96,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 2409,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.96,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 3209,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.96,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 4009,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.96,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 4810,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.96,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 5610,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.96,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 6410,
+        "view": "other",
+        "blackChannels": 0.0,
+        "buttonError": 22.49,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 7210,
+        "view": "other",
+        "blackChannels": 0.0,
+        "buttonError": 6.59,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 8010,
+        "view": "welcome",
+        "blackChannels": 0.0,
+        "buttonError": 0.0,
+        "searchError": 42.3
+      },
+      {
+        "hostMs": 8810,
+        "view": "other",
+        "blackChannels": 0.0,
+        "buttonError": 35.75,
+        "searchError": 38.98
+      },
+      {
+        "hostMs": 9610,
+        "view": "other",
+        "blackChannels": 0.0,
+        "buttonError": 67.2,
+        "searchError": 28.78
+      },
+      {
+        "hostMs": 10410,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 11210,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 12011,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 12811,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 13611,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 14411,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 15211,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 16011,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 16811,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 17612,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 18412,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 19212,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 20012,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 20812,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 21612,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 22412,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 23213,
+        "view": "white",
+        "blackChannels": 0.0,
+        "buttonError": 59.42,
+        "searchError": 31.14
+      },
+      {
+        "hostMs": 24013,
+        "view": "new-tab",
+        "blackChannels": 0.0006,
+        "buttonError": 63.88,
+        "searchError": 0.0
+      }
+    ],
+    "earlierComparison": [
+      {
+        "test": "first",
+        "emulator": "A",
+        "variant": "released",
+        "transitionMs": 24012,
+        "fullPageMs": 32013,
+        "capturedFrames": 41,
+        "frameTypes": {
+          "welcome": 28,
+          "other": 5,
+          "black": 7,
+          "new-tab": 1
+        }
+      },
+      {
+        "test": "first",
+        "emulator": "B",
+        "variant": "early",
+        "transitionMs": 20811,
+        "fullPageMs": 40815,
+        "capturedFrames": 52,
+        "frameTypes": {
+          "welcome": 24,
+          "other": 2,
+          "white": 25,
+          "new-tab": 1
+        }
+      },
+      {
+        "test": "swap",
+        "emulator": "A",
+        "variant": "early",
+        "transitionMs": 10409,
+        "fullPageMs": 26411,
+        "capturedFrames": 34,
+        "frameTypes": {
+          "welcome": 8,
+          "other": 5,
+          "white": 20,
+          "new-tab": 1
+        }
+      },
+      {
+        "test": "swap",
+        "emulator": "B",
+        "variant": "released",
+        "transitionMs": 20010,
+        "fullPageMs": 31215,
+        "capturedFrames": 40,
+        "frameTypes": {
+          "welcome": 22,
+          "other": 3,
+          "black": 8,
+          "white": 6,
+          "new-tab": 1
+        }
+      }
+    ]
+  },
+  "tests": {
+    "a7-old": {
+      "version": 763216150,
+      "scrollDelayMs": 0,
+      "results": {
+        "cold": {
+          "samples": 5,
+          "totalPssMiB": 117.7,
+          "requestHostMs": 32362,
+          "callbackHostMs": 52567,
+          "navigationGuestMs": 3563.2,
+          "scrollGuestMs": 2500.0,
+          "p95GuestMs": 50,
+          "medianGuestMs": 33.3,
+          "steps": 320
+        },
+        "warm": {
+          "samples": 5,
+          "totalPssMiB": 120.5,
+          "requestHostMs": 8061,
+          "callbackHostMs": 18836,
+          "navigationGuestMs": 1854.1,
+          "scrollGuestMs": 2133.4,
+          "p95GuestMs": 33.4,
+          "medianGuestMs": 33.3,
+          "steps": 320
+        }
+      }
+    },
+    "a7-updated": {
+      "version": 763216170,
+      "scrollDelayMs": 0,
+      "results": {
+        "cold": {
+          "samples": 5,
+          "totalPssMiB": 117.9,
+          "requestHostMs": 33519,
+          "callbackHostMs": 45781,
+          "navigationGuestMs": 2204.8,
+          "scrollGuestMs": 3049.9,
+          "p95GuestMs": 100,
+          "medianGuestMs": 33.4,
+          "steps": 320
+        },
+        "warm": {
+          "samples": 5,
+          "totalPssMiB": 120.7,
+          "requestHostMs": 7489,
+          "callbackHostMs": 18525,
+          "navigationGuestMs": 1815.7,
+          "scrollGuestMs": 2183.3,
+          "p95GuestMs": 50.1,
+          "medianGuestMs": 33.3,
+          "steps": 320
+        }
+      }
+    },
+    "fresh-links": {
+      "version": 763216170,
+      "scrollDelayMs": 0,
+      "results": {
+        "cold": {
+          "samples": 1,
+          "totalPssMiB": 112.9,
+          "requestHostMs": 28553,
+          "callbackHostMs": 39920,
+          "navigationGuestMs": 1945.7
+        },
+        "warm": {
+          "samples": 10,
+          "totalPssMiB": 116.5,
+          "requestHostMs": 6578.0,
+          "callbackHostMs": 15311.5,
+          "navigationGuestMs": 1459.1
+        }
+      }
+    },
+    "settled-150": {
+      "version": 763216150,
+      "scrollDelayMs": 2500,
+      "results": {
+        "cold": {
+          "samples": 4,
+          "totalPssMiB": 117.5,
+          "requestHostMs": 29354.5,
+          "callbackHostMs": 50802.0,
+          "navigationGuestMs": 3556.45,
+          "scrollGuestMs": 1066.7,
+          "p95GuestMs": 16.7,
+          "medianGuestMs": 16.7,
+          "steps": 256
+        },
+        "warm": {
+          "samples": 4,
+          "totalPssMiB": 120.4,
+          "requestHostMs": 7365.0,
+          "callbackHostMs": 17630.0,
+          "navigationGuestMs": 1773.85,
+          "scrollGuestMs": 1091.6,
+          "p95GuestMs": 16.75,
+          "medianGuestMs": 16.7,
+          "steps": 256
+        }
+      }
+    },
+    "settled-160": {
+      "version": 763216160,
+      "scrollDelayMs": 2500,
+      "results": {
+        "cold": {
+          "samples": 4,
+          "totalPssMiB": 117.6,
+          "requestHostMs": 30448.5,
+          "callbackHostMs": 44716.0,
+          "navigationGuestMs": 2242.6,
+          "scrollGuestMs": 1241.68,
+          "p95GuestMs": 25.1,
+          "medianGuestMs": 16.7,
+          "steps": 256
+        },
+        "warm": {
+          "samples": 4,
+          "totalPssMiB": 121.0,
+          "requestHostMs": 7817.0,
+          "callbackHostMs": 17889.0,
+          "navigationGuestMs": 1838.9,
+          "scrollGuestMs": 1332.5,
+          "p95GuestMs": 22.3,
+          "medianGuestMs": 19.45,
+          "steps": 256
+        }
+      }
+    }
+  },
+  "offlinePageTest": {
+    "summary": {
+      "medianMs": 16.7,
+      "p95Ms": 33.4,
+      "longGaps": 5
+    },
+    "checkedSteps": 192,
+    "verifiedExport": true,
+    "reportedCores": 4,
+    "renderedCssPx": [
+      320,
+      401
+    ],
+    "screenNote": "Android wm reported 480 x 854. The page estimates screen dimensions by multiplying rounded CSS dimensions by the pixel ratio, so it shows 480 x 855 here. The APK checks use the system SDK and package details independently of user-agent text."
+  },
+  "earlierComparison": {
+    "grid-cold": {
+      "763216150": {
+        "size": 10,
+        "medians": {
+          "requestMs": 31445.0,
+          "callbackMs": 51036.5,
+          "navigationMs": 3225.2,
+          "firstSeenMs": 54862.5,
+          "lastMissMs": 52830.0,
+          "totalPssKiB": 117669.5,
+          "browserPssKiB": 69883.0
+        }
+      },
+      "763216160": {
+        "size": 10,
+        "medians": {
+          "requestMs": 33978.0,
+          "callbackMs": 46548.5,
+          "navigationMs": 1925.3,
+          "firstSeenMs": 55555.5,
+          "lastMissMs": 53531.0,
+          "totalPssKiB": 117912.5,
+          "browserPssKiB": 69576.5
+        }
+      }
+    },
+    "grid-warm": {
+      "763216150": {
+        "size": 10,
+        "medians": {
+          "requestMs": 8094.0,
+          "callbackMs": 18840.0,
+          "navigationMs": 1703.9,
+          "firstSeenMs": 19934.5,
+          "lastMissMs": 17910.0,
+          "totalPssKiB": 120906.0,
+          "browserPssKiB": 72658.5
+        }
+      },
+      "763216160": {
+        "size": 10,
+        "medians": {
+          "requestMs": 7569.0,
+          "callbackMs": 18341.0,
+          "navigationMs": 1726.9,
+          "firstSeenMs": 19536.5,
+          "lastMissMs": 17508.5,
+          "totalPssKiB": 121287.0,
+          "browserPssKiB": 72591.5
+        }
+      }
+    },
+    "articles-cold": {
+      "763216150": {
+        "size": 10,
+        "medians": {
+          "requestMs": 31164.5,
+          "callbackMs": 49463.0,
+          "navigationMs": 3491.2,
+          "totalPssKiB": 120201.0,
+          "browserPssKiB": 70189.5,
+          "medianIntervalMs": 22.25,
+          "p95IntervalMs": 49.95,
+          "scrollDurationMs": 1922.25,
+          "longIntervals": 4.0
+        }
+      },
+      "763216160": {
+        "size": 10,
+        "medians": {
+          "requestMs": 32401.5,
+          "callbackMs": 44659.5,
+          "navigationMs": 2205.45,
+          "totalPssKiB": 119852.5,
+          "browserPssKiB": 69319.0,
+          "medianIntervalMs": 22.3,
+          "p95IntervalMs": 83.3,
+          "scrollDurationMs": 2381.3,
+          "longIntervals": 14.0
+        }
+      }
+    },
+    "articles-warm": {
+      "763216150": {
+        "size": 10,
+        "medians": {
+          "requestMs": 7370.0,
+          "callbackMs": 17903.0,
+          "navigationMs": 1800.0,
+          "totalPssKiB": 122972.5,
+          "browserPssKiB": 72635.0,
+          "medianIntervalMs": 25.0,
+          "p95IntervalMs": 33.3,
+          "scrollDurationMs": 1622.2,
+          "longIntervals": 1.5
+        }
+      },
+      "763216160": {
+        "size": 10,
+        "medians": {
+          "requestMs": 7357.5,
+          "callbackMs": 17844.0,
+          "navigationMs": 1876.75,
+          "totalPssKiB": 123243.5,
+          "browserPssKiB": 72019.5,
+          "medianIntervalMs": 22.2,
+          "p95IntervalMs": 44.45,
+          "scrollDurationMs": 1647.25,
+          "longIntervals": 5.0
+        }
+      }
+    }
+  },
+  "supplemental": {
+    "firstRun": "Timed out waiting for a complete scroll report after the page loaded",
+    "firstRunCounted": false,
+    "appCrashRecorded": false,
+    "waitFrames": [
+      0,
+      0,
+      26,
+      0
+    ],
+    "hostTestsAfterMeasurementFix": 52,
+    "repeated": true,
+    "completedNavigations": 4,
+    "verifiedPositions": 256,
+    "note": "In an extra multithreaded emulator run, the page loaded but the full scroll report timed out. No browser crash was recorded. A diagnostic repeat reported a scroll distance of zero. The benchmark now waits for a usable viewport. One repeat needed 26 extra frames for layout. Two cold and two warm runs verified all 256 positions. These extra runs do not contribute to the matched comparison."
+  },
+  "paintExperiment": {
+    "3000": {
+      "cold": {
+        "samples": 7,
+        "totalPssMiB": 117.6,
+        "requestHostMs": 35343,
+        "callbackHostMs": 52626,
+        "navigationGuestMs": 2152.2,
+        "scrollGuestMs": 2233.3,
+        "p95GuestMs": 61.1,
+        "medianGuestMs": 33.3,
+        "steps": 448
+      },
+      "warm": {
+        "samples": 7,
+        "totalPssMiB": 120.5,
+        "requestHostMs": 8352,
+        "callbackHostMs": 19626,
+        "navigationGuestMs": 1833.4,
+        "scrollGuestMs": 1955.5,
+        "p95GuestMs": 50,
+        "medianGuestMs": 27.8,
+        "steps": 448
+      }
+    },
+    "1792": {
+      "cold": {
+        "samples": 7,
+        "totalPssMiB": 118.3,
+        "requestHostMs": 35017,
+        "callbackHostMs": 51262,
+        "navigationGuestMs": 2346.6,
+        "scrollGuestMs": 1950.0,
+        "p95GuestMs": 66.6,
+        "medianGuestMs": 22.2,
+        "steps": 448
+      },
+      "warm": {
+        "samples": 7,
+        "totalPssMiB": 120.6,
+        "requestHostMs": 8463,
+        "callbackHostMs": 17866,
+        "navigationGuestMs": 1827.7,
+        "scrollGuestMs": 1777.8,
+        "p95GuestMs": 33.4,
+        "medianGuestMs": 27.8,
+        "steps": 448
+      }
+    },
+    "1280": {
+      "cold": {
+        "samples": 7,
+        "totalPssMiB": 117.4,
+        "requestHostMs": 31284,
+        "callbackHostMs": 46049,
+        "navigationGuestMs": 2350.2,
+        "scrollGuestMs": 2583.3,
+        "p95GuestMs": 66.6,
+        "medianGuestMs": 33.3,
+        "steps": 448
+      },
+      "warm": {
+        "samples": 7,
+        "totalPssMiB": 120.6,
+        "requestHostMs": 7887,
+        "callbackHostMs": 18484,
+        "navigationGuestMs": 1816.4,
+        "scrollGuestMs": 1922.2,
+        "p95GuestMs": 44.5,
+        "medianGuestMs": 27.8,
+        "steps": 448
+      }
+    }
+  }
+}

@@ -279,9 +279,11 @@ callbacks. These values do not measure hardware refresh rate or touch latency.
 
 ## Startup and memory measurements
 
-The [Cortex-A7 test results](kiwi/measurements/CORTEX_A7.md) cover
-installation, profile migration and stability on build 763216160, before
-the change to drawing the toolbar during first launch.
+The [Cortex-A7 test results](kiwi/measurements/CORTEX_A7.md) cover the
+signed APK, profile migration, startup and scrolling on Android 7.0 and
+7.1.1. Build 763216170 reached the cold page callback sooner than
+763216150 on the emulator. The immediate scroll took longer. Test on the
+target phone before drawing conclusions about smoothness.
 
 The [earlier 480p measurements](kiwi/measurements/README.md) compare Kiwi
 and XoBrowser 763216150 on a two-core emulator. They predate the Cortex-A7
