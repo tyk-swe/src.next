@@ -188,7 +188,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Dedicated parent of Chromium src/')
     parser.add_argument('-j', '--jobs', type=int, default=min(os.cpu_count() or 1, 16))
-    parser.add_argument('--out', default='Kiwi', help='GN output directory name under src/out')
+    parser.add_argument('--out', default='XoBrowser', help='GN output directory name under src/out')
     parser.add_argument('--offline', action='store_true',
                         help='Use an already synced checkout and local depot_tools')
     parser.add_argument('--apply-only', action='store_true',
@@ -198,7 +198,7 @@ def main():
     build_dir = output_path(args.out)
     work = args.work.expanduser().resolve()
     require(work != ROOT and ROOT not in work.parents and work / 'src' != ROOT,
-            'Choose a separate build directory outside the Kiwi repository.')
+            'Choose a separate build directory outside the XoBrowser repository.')
     require(args.jobs > 0, 'Job count must be positive')
     work.mkdir(parents=True, exist_ok=True)
     tools = work / 'depot_tools'

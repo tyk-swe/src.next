@@ -44,7 +44,7 @@ class BenchmarkTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'restarted'):
             bench.sample_memory(['adb'], 60, previous_pid=12)
         command.side_effect = [browser + child] * 3
-        with self.assertRaisesRegex(ValueError, 'invalid Kiwi process'):
+        with self.assertRaisesRegex(ValueError, 'invalid XoBrowser process'):
             bench.sample_memory(['adb'], 60)
         command.side_effect = [child]
         with self.assertRaisesRegex(ValueError, 'Missing or duplicate'):

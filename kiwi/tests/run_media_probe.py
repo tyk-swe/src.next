@@ -11,7 +11,7 @@ import tempfile
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Build directory containing src/')
-    parser.add_argument('--out', default='Kiwi', help='GN output directory name')
+    parser.add_argument('--out', default='XoBrowser', help='GN output directory name')
     parser.add_argument('--serial', required=True)
     args = parser.parse_args()
     src = args.work.resolve() / 'src'

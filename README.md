@@ -1,28 +1,34 @@
-# Kiwi Browser for Android 7 · unofficial Chromium 145 port
+# XoBrowser for Android 7
 
-This branch builds the standalone browser for **32-bit ARMv7-A with NEON**.
-It pins Chromium **145.0.7632.161** and targets Android 7.0 (API 24) or newer.
-The manifest retains Kiwi's OpenGL ES 2.0 minimum. EGL prefers ES 3 when
-available and falls back to ES 2 on older devices.
-The application ID is `com.kiwibrowser.browser.unofficial`, so installing a test
-build leaves the original Kiwi installation and its browsing data separate.
+<img src="kiwi/brand/xobrowser.svg" width="80" height="80" alt="XoBrowser">
 
-This is an unofficial development build. It has no upstream browser update
-channel. Keep the signing key so you can install future builds over this one.
+XoBrowser is a standalone Chromium **145.0.7632.161** build for
+**32-bit ARMv7-A with NEON**. It runs on Android 7.0 (API 24) or newer
+with OpenGL ES 2.0. It prefers ES 3 when available.
 
-## Using the port
+This build omits the browser extension engine, toolbar and extension manager.
+Manifest V2 and V3 extensions cannot run or be installed. The browser uses its
+built-in new tab, bookmarks and history pages even if an old extension overrode
+them. Disable or export anything you need from your extensions before upgrading.
 
-* **Extensions** opens a phone-sized extension manager. **Visit Chrome Web
-  Store** opens the store. The Android extension backend supports unpacked
-  Manifest V2 and V3 extensions. Individual extensions can still depend on
-  desktop-only APIs.
+## Upgrading from this fork
+
+The display name is **XoBrowser**. Version code `763216130` keeps
+`com.kiwibrowser.browser.unofficial` so that an APK signed with the same
+key can update this fork's Kiwi builds in place. Install over the old
+app to keep the profile. The official Kiwi app has a different package
+and remains separate. Skip the withdrawn build `763216110`.
+
+There is no automatic update channel. Google account sync is unavailable.
+
+## Browser controls
+
 * **Night mode** switches the browser theme and website darkening together.
   Turning it off restores the previous theme. **Desktop site** and **Open
   Developer Tools** are available from the same menu.
 * **Block intrusive ads** controls Chromium's site-level intrusive-ad filter.
   It does not block every ad.
-* Setup runs signed out. Google account sync and automatic updates are
-  unavailable. The new-tab page starts with Discover collapsed.
+* Setup runs signed out. The new-tab page starts with Discover collapsed.
 
 ## Build
 
@@ -39,7 +45,7 @@ python3 kiwi/build.py ../kiwi-build -j 16
 ```
 
 The APK is written to
-`../kiwi-build/src/out/Kiwi/apks/ChromePublic.apk`. The profile turns off
+`../kiwi-build/src/out/XoBrowser/apks/ChromePublic.apk`. The profile turns off
 Android debugging. Chromium still signs local builds with its public debug
 key by default. Use that key only for disposable test installs.
 
@@ -47,19 +53,18 @@ The optimized profile uses ThinLTO, Chromium's Android sample profile and
 the ARM startup order file. The build checks the profile before using it.
 On a checkout that predates this change, run once online to fetch the
 sample profile before using `--offline`. Use `--out Tune` to build in
-`src/out/Tune` alongside an existing build in `src/out/Kiwi`.
+`src/out/Tune` alongside an existing build in `src/out/XoBrowser`.
 
-On ARMv7 devices with up to 2 GiB of RAM, Kiwi also opts into Chromium's
+On ARMv7 devices with up to 2 GiB of RAM, XoBrowser also opts into Chromium's
 partial low-end mode. It uses smaller caches for inactive web storage and
 thread allocations, and avoids duplicate buffers during partial image decodes.
 The mode also adjusts media buffering. It leaves site isolation intact.
 
-Android version code `763216120` identifies this revision of the unofficial
-APK. The browser version remains `145.0.7632.161`. To upgrade from
-`763216100` or `763216110` while retaining your profile, install an APK signed
-with the same private key over the existing app. Skip the withdrawn
-`763216110` build, which could crash when Android restored a task after an
-update.
+The `kiwi/` script paths and build state remain compatible with this fork.
+To reuse a previous build output directory, pass its existing name with
+`--out`. When migrating a build checkout, the script restores upstream files
+listed in [kiwi/retired.list](kiwi/retired.list) only if it previously managed
+them and they still match the saved versions. Modified local files are protected.
 
 The repository contains a selection of upstream files. The script fetches the
 full source and dependencies, checks revisions, applies only the files named
@@ -80,7 +85,7 @@ python3 kiwi/tests/run_media_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_class_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_image_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_webapk_probe.py ../kiwi-build --serial emulator-5554 \
-  --apk ../kiwi-build/src/out/Kiwi/apks/ChromePublic.apk
+  --apk ../kiwi-build/src/out/XoBrowser/apks/ChromePublic.apk
 ```
 
 ## What the checks cover
@@ -111,9 +116,9 @@ export JAVA_HOME="$src/third_party/jdk/current"
 "$src/third_party/android_sdk/public/build-tools/36.0.0/apksigner" sign \
   --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" --min-sdk-version 24 \
   --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false \
-  --out ../Kiwi-armv7.apk "$src/out/Kiwi/apks/ChromePublic.apk"
-python3 kiwi/verify_apk.py ../kiwi-build --apk ../Kiwi-armv7.apk
-adb install -r ../Kiwi-armv7.apk
+  --out ../XoBrowser-armv7.apk "$src/out/XoBrowser/apks/ChromePublic.apk"
+python3 kiwi/verify_apk.py ../kiwi-build --apk ../XoBrowser-armv7.apk
+adb install -r ../XoBrowser-armv7.apk
 ```
 
 Keep a protected backup of the key. Android 7 requires the same signer for
@@ -135,7 +140,7 @@ The image probe uses the share sheet's decoder on Android 7. It compares
 the original bitmap with a scaled preview and checks that invalid and missing
 streams yield an empty preview. It creates its own image in memory.
 
-The WebAPK probe uses the separate service DEX from your own Kiwi build.
+The WebAPK probe uses the separate service DEX from your own XoBrowser build.
 It installs a temporary test app that posts one local notification, checks
 that it appears, cancels it, and then uninstalls the test app. Android 7
 uses direct notifications. Android 8 and newer also support channels.
@@ -147,19 +152,21 @@ Browser startup and navigation require separate tests of the complete APK.
 ## Source and attribution
 
 The standalone build generates `chrome://credits` with third-party notices,
-including the Kiwi artwork and Android Java backport.
+including the Kiwi UI attribution and Android Java backport.
 
 * The [Chromium release](https://chromium.googlesource.com/chromium/src/+/1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8/)
-  supplies the engine and Android extension implementation.
+  supplies the browser engine.
 * [Kiwi Browser](https://github.com/kiwibrowser/src.next/tree/7be7edd1)
-  supplies the launcher artwork and the original Android UI behavior used for
-  this port. See [LICENSE.kiwi](LICENSE.kiwi) and [Chromium's license](LICENSE).
+  provides the basis for the Android user interface. See
+  [LICENSE.kiwi](LICENSE.kiwi) and [Chromium’s license](LICENSE).
+* [XoBrowser artwork](kiwi/brand) includes editable SVG sources. Regenerate
+  the packaged PNGs with `kiwi/brand/render.sh` using librsvg and DejaVu Sans.
 * The [Android Java backport](third_party/kiwi_desugar/README.chromium)
   supplies time and file APIs absent from Nougat. Its configuration and
   runtime are pinned together.
 
 The API 24 profile uses OpenSL ES and omits the Android 10 NDK hardware video
-encoder. Kiwi enables the [FFmpeg](third_party/ffmpeg/LICENSE.md) Chrome
+encoder. XoBrowser enables the [FFmpeg](third_party/ffmpeg/LICENSE.md) Chrome
 codec configuration. On Android 7, the bundled software H.264 decoder avoids
 the hardware-buffer video path that requires API 26. The media probe links
 against the same FFmpeg and Opus archives to check decoded video and audio
@@ -168,12 +175,12 @@ and system autofill, are gated by OS version.
 
 ## Downloads on Android 7
 
-With Android's Storage permission, Kiwi can use the shared **Download**
+With Android's Storage permission, XoBrowser can use the shared **Download**
 folder. Without it, the default is
 `Android/data/com.kiwibrowser.browser.unofficial/files/Download` on the
 primary storage volume. Open the browser's **Downloads** menu to access these
 files. Move any files you want to keep out of the app-specific folder before
-uninstalling Kiwi.
+uninstalling XoBrowser.
 
 ## Browser smoke test
 
@@ -184,10 +191,10 @@ JavaScript, CSS layout, Canvas pixel readback, and a local fetch. The server
 stops and removes its ADB reverse mapping after the run.
 
 ```sh
-python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --screenshot /tmp/kiwi.png
+python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --screenshot /tmp/xobrowser.png
 ```
 
-Use `--report /tmp/kiwi.json` to record the results along with the installed
+Use `--report /tmp/xobrowser.json` to record the results along with the installed
 version, ABI, Android release, and API level read by ADB. The web user agent
 may report a different OS version.
 
@@ -206,7 +213,7 @@ from WebAssembly. The page removes its test cookie and database.
 
 Pass `--download` to check a real download. Tap **Download a test file** on
 the page and confirm the default filename and location if prompted. The script
-checks both `/sdcard/Download` and Kiwi's app-specific Downloads folder over
+checks both `/sdcard/Download` and XoBrowser's app-specific Downloads folder over
 ADB. It records the matching directory and removes the randomly named test
 file only after its full contents match.
 
@@ -216,34 +223,35 @@ The [fixture generator](kiwi/tests/media/generate.sh) uses FFmpeg. The generated
 samples are included so running the browser check does not require a host
 FFmpeg installation.
 
-For extension checks, copy the two [test directories](kiwi/tests/extensions)
-to a test device, open Extensions, enable developer mode, and use **Load
-unpacked** on each directory. If the Android 7 picker only shows **Recent**,
-open the three-dot menu and choose **Show internal storage**. Open the side
-menu, choose the device, then browse to **Download → kiwi-tests**. Enter
-**mv2** and tap **Select**. Repeat for **mv3**.
+### Check an existing extension-enabled profile
 
-The fixtures only match this test's path on 127.0.0.1. Each asks its background
-page or service worker for the extension action title. The test requires both
-responses when `--extensions` is set.
+Only the old Kiwi build can load the two [test fixtures](kiwi/tests/extensions).
+On a disposable profile, install both unpacked fixtures in that old build.
+Use `--extensions` to confirm both background contexts reply on loopback.
+Install the XoBrowser APK over it and run `--no-extensions` on the same
+profile. The latter requires that neither test marker appears.
 
 ```sh
-adb -s emulator-5554 push kiwi/tests/extensions /sdcard/Download/kiwi-tests
 python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --extensions
+adb -s emulator-5554 install -r ../XoBrowser-armv7.apk
+python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --no-extensions
 ```
+
+The build also checks all four native extension flags and rejects the
+extension implementation classes in the packaged DEX files.
 
 ## Startup and memory measurements
 
 Use a disposable test profile with first-run setup complete and the screen
-unlocked. The benchmark force-stops Kiwi between rounds and opens local test
+unlocked. The benchmark force-stops XoBrowser between rounds and opens local test
 tabs. It leaves app data intact. Put Android platform tools on your PATH.
 
 ```sh
 python3 kiwi/tests/run_benchmark.py --serial emulator-5554 --test-profile \
-  --rounds 5 --settle 45 --timeout 900 --report /tmp/kiwi-benchmark.json
+  --rounds 5 --settle 45 --timeout 900 --report /tmp/xobrowser-benchmark.json
 ```
 
-Each round starts the stopped app, then opens the same workload with Kiwi
+Each round starts the stopped app, then opens the same workload with XoBrowser
 running. Use `--rounds 1 --warm-links 10` to exercise repeated tab replacement.
 The benchmark fails if the main browser process changes during a round.
 It retries incomplete memory reports up to twice and records the number of
@@ -265,9 +273,9 @@ device for both steps. Set `apk` to the update signed with the installed
 app's key. Each test needs a new state file. Keep it until the check finishes.
 
 ```sh
-python3 kiwi/tests/run_upgrade_probe.py seed --serial emulator-5554 --state /tmp/kiwi-upgrade.json
+python3 kiwi/tests/run_upgrade_probe.py seed --serial emulator-5554 --state /tmp/xobrowser-upgrade.json
 adb -s emulator-5554 install -r "$apk"
-python3 kiwi/tests/run_upgrade_probe.py check --serial emulator-5554 --state /tmp/kiwi-upgrade.json
+python3 kiwi/tests/run_upgrade_probe.py check --serial emulator-5554 --state /tmp/xobrowser-upgrade.json
 ```
 
 The first step writes synthetic values to a cookie, local storage and

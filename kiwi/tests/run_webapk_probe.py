@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post and cancel a local notification using Kiwi's packaged WebAPK runtime."""
+"""Post and cancel a local notification using XoBrowser's packaged WebAPK runtime."""
 
 import argparse
 import os
@@ -14,7 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Build directory containing src/')
     parser.add_argument('--serial', required=True)
-    parser.add_argument('--apk', type=Path, required=True, help='Kiwi APK under test')
+    parser.add_argument('--apk', type=Path, required=True, help='XoBrowser APK under test')
     args = parser.parse_args()
     third = args.work.resolve() / 'src/third_party'
     jdk = third / 'jdk/current/bin'

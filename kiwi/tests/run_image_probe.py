@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure allocations in Kiwi's share preview decoder on a Nougat test device."""
+"""Measure allocations in XoBrowser's share preview decoder on a Nougat test device."""
 
 import argparse
 from pathlib import Path

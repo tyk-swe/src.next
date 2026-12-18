@@ -306,4 +306,4 @@ if __name__ == '__main__':
     parser.add_argument('--apk', type=Path, help='Alternate signed APK to verify')
     options = parser.parse_args()
     work = options.work.expanduser().resolve()
-    verify(work, options.apk or work / 'src/out/Kiwi/apks/ChromePublic.apk')
+    verify(work, options.apk or work / 'src/out/XoBrowser/apks/ChromePublic.apk')

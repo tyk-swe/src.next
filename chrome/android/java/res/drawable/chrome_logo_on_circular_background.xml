@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- XoBrowser mark used by the Android web app install sheet. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:viewportWidth="192" android:viewportHeight="192"
+    android:width="31dp" android:height="31dp">
+    <path android:pathData="M96,5A91,91 0,1 1,96,187A91,91 0,1 1,96,5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="36" android:startY="20" android:endX="147" android:endY="176">
+                <item android:offset="0" android:color="#3656F5"/>
+                <item android:offset="0.54" android:color="#2721AF"/>
+                <item android:offset="1" android:color="#171058"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M5,96A91,91 0,0 1,163,34C111,21 88,63 69,100S37,144 18,143A91,91 0,0 1,5,96"
+        android:fillAlpha="0.29">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="5" android:startY="5" android:endX="150" android:endY="141"
+                android:startColor="#6295FF" android:endColor="#568BFF"/>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M38,65L75.5,116Q87,132 97,111L108.03,85.84A26,26 0,1 1,106.39,100.51"
+        android:strokeWidth="16" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="38" android:startY="64" android:endX="158" android:endY="84">
+                <item android:offset="0" android:color="#FFFFFF"/>
+                <item android:offset="0.42" android:color="#71F8EB"/>
+                <item android:offset="1" android:color="#16DCFF"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M37,126L83,66" android:strokeColor="#FFFFFF"
+        android:strokeWidth="16" android:strokeLineCap="round"/>
+</vector>

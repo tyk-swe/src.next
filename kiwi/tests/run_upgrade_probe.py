@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Kiwi profile storage across an in-place APK upgrade on a test device."""
+"""Check XoBrowser profile storage across an in-place APK upgrade on a test device."""
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -117,7 +117,7 @@ def main():
     report = json.dumps(dict(phase=args.phase, device=device, checks=results[0]), indent=2)
     if not all(results[0].values()):
         print(report)
-        raise SystemExit('Kiwi profile storage check failed')
+        raise SystemExit('XoBrowser profile storage check failed')
     if args.phase == 'seed':
         print('Waiting for Android to save profile data.', flush=True)
         settle_writes(adb, args.timeout)

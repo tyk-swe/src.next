@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time a Kiwi launch and in-app navigation on a dedicated Android test profile."""
+"""Time a XoBrowser launch and in-app navigation on a dedicated Android test profile."""
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -31,10 +31,10 @@ def parse_memory(output):
             continue
         totals = re.findall(r'^ +TOTAL +(\d+) +', details, re.M)
         if len(totals) != 1 or int(pid) in processes or int(totals[0]) <= 0:
-            raise ValueError('Duplicate or invalid Kiwi process in dumpsys meminfo')
+            raise ValueError('Duplicate or invalid XoBrowser process in dumpsys meminfo')
         processes[int(pid)] = dict(name=name, pssKiB=int(totals[0]))
     if sum(p['name'] == PACKAGE for p in processes.values()) != 1:
-        raise ValueError('Kiwi main process missing from dumpsys meminfo')
+        raise ValueError('XoBrowser main process missing from dumpsys meminfo')
     return dict(processes=list(processes.values()),
                 pssKiB=sum(p['pssKiB'] for p in processes.values()))
 
@@ -51,9 +51,9 @@ def sample_memory(adb, timeout, previous_pid=None):
         pids = re.findall(r'^\*\* MEMINFO in pid (\d+) \[' + re.escape(PACKAGE)
                           + r'\] \*\*', output, re.M)
         if len(pids) != 1:
-            raise ValueError('Missing or duplicate Kiwi browser process')
+            raise ValueError('Missing or duplicate XoBrowser browser process')
         if previous_pid is not None and int(pids[0]) != previous_pid:
-            raise ValueError('Kiwi browser restarted during this round')
+            raise ValueError('XoBrowser browser restarted during this round')
         previous_pid = int(pids[0])
         try:
             sample = parse_memory(output)
@@ -122,7 +122,7 @@ def measure(adb, timeout, cold):
                             '-d', url, '-p', PACKAGE, '--es', 'com.android.browser.application_id',
                             'org.kiwibrowser.benchmark'], check=True, timeout=timeout)
             if not done.wait(max(0, timeout - (time.monotonic() - start))):
-                raise TimeoutError('Kiwi did not render the local benchmark page')
+                raise TimeoutError('XoBrowser did not render the local benchmark page')
             return dict(launch='cold' if cold else 'warm',
                         requestMs=round(1000 * (times['get'] - start)),
                         readyMs=round(1000 * (times['ready'] - start)),
@@ -138,12 +138,12 @@ def main():
     parser.add_argument('--adb', default='adb')
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--warm-links', type=int, default=1,
-                        help='Number of links to open without restarting Kiwi per round')
+                        help='Number of links to open without restarting XoBrowser per round')
     parser.add_argument('--timeout', type=int, default=300, help='Seconds per navigation')
     parser.add_argument('--settle', type=int, default=30, help='Seconds before sampling memory')
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--test-profile', action='store_true', required=True,
-                        help='Confirm Kiwi may be force-stopped and test tabs opened')
+                        help='Confirm XoBrowser may be force-stopped and test tabs opened')
     args = parser.parse_args()
     if min(args.rounds, args.warm_links, args.timeout, args.settle) < 1:
         parser.error('Rounds, warm links, timeout and settle interval must be positive.')

@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -16,6 +17,26 @@ def git(repo, *args):
 
 
 class ProfileTest(unittest.TestCase):
+    def test_branding_assets(self):
+        args = build.PROFILE.read_text()
+        self.assertIn('xobrowser_branding = true', args)
+        managed = (build.ROOT / 'kiwi/overlay.list').read_text().splitlines()
+        launcher = 'chrome/android/java/res_chromium_base'
+        styles = 'components/browser_ui/styles/android/java/res_chromium'
+        for density, side in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96),
+                              ('xxhdpi', 144), ('xxxhdpi', 192)]:
+            icon = f'{launcher}/mipmap-{density}/app_icon.png'
+            logo = f'{styles}/drawable-{density}/fre_product_logo.png'
+            for path in (icon, logo, f'{styles}/drawable-{density}/product_logo_name.png'):
+                self.assertIn(path, managed)
+            data = (build.ROOT / icon).read_bytes()
+            self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(struct.unpack_from('>II', data, 16), (side, side))
+            self.assertEqual(data, (build.ROOT / logo).read_bytes())
+        labels = ET.parse(build.ROOT / launcher / 'values/channel_constants.xml')
+        for item in labels.findall('string'):
+            self.assertIn('XoBrowser', item.text)
+
     def test_version_pin(self):
         self.assertRegex(build.version(), r'^[a-f0-9]{40}$')
         version = (build.ROOT / 'chrome/VERSION').read_text()
