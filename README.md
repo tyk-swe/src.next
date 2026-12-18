@@ -282,6 +282,10 @@ The page also reports its own navigation time on the Android clock. After
 each settling interval the script records proportional set size (PSS) from
 Android 7 across the browser and its child processes.
 
+Use `--articles` for a long feed with text, gradients, shadows and thumbnails
+drawn in CSS. The default page is a two-column grid. Both use 80 items served
+over loopback. Compare runs with the same workload.
+
 Add `--scroll` to move down the page and back to the top in 64 steps.
 The test checks every position and reports animation frame intervals in
 milliseconds, including the median and 95th percentile. Lower values mean

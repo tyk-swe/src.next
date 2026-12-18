@@ -1,0 +1,50 @@
+/* Draw the entire feed from local CSS so network latency stays out of the test. */
+body {
+  background: #f5f8fa;
+  font: 16px/1.45 sans-serif;
+  padding: 12px;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+main article:nth-child(n) {
+  min-height: 144px;
+  font-size: 18px;
+  font-weight: 600;
+  border-radius: 10px;
+  background: white;
+  padding: 12px;
+  box-shadow: 0 2px 7px #03194320;
+}
+article::before {
+  display: block;
+  content: '';
+  float: left;
+  width: 38%;
+  height: 140px;
+  margin: 0 14px 6px 0;
+  border-radius: 7px;
+  background:
+    radial-gradient(circle at 35% 30%, #fff29b 0 10%, transparent 11%),
+    linear-gradient(130deg, transparent 40%, #45b789 41% 71%, #166a61 72%),
+    linear-gradient(#9ce7ff, #bdffa0);
+}
+article:nth-child(3n)::before {
+  background:
+    linear-gradient(40deg, #333284 40%, transparent 41%),
+    radial-gradient(circle at 68% 34%, #ffffe4 0 14%, #8564c7 15%, #2e2e5f);
+}
+article:nth-child(3n+1)::before {
+  background: repeating-linear-gradient(
+    120deg, #6e5c8f 0 18px, #f3c4b7 18px 36px, #83bbc1 36px 54px);
+}
+article::after {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  margin: 6px 0;
+  color: #324150;
+  content: 'A locally rendered article with text, a thumbnail and a short introduction.';
+}

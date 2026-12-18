@@ -85,6 +85,16 @@ class BenchmarkTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing or duplicate'):
             bench.sample_memory(['adb'], 60)
 
+    def test_articles_preserve_scroll_and_leave_grid_unchanged(self):
+        for articles in (True, False):
+            get = Mock(path='/test/', wfile=BytesIO())
+            request = bench.handler('/test/', {}, threading.Event(), scroll=True, articles=articles)
+            request.do_GET(get)
+            page = get.wfile.getvalue()
+            self.assertIn(b'scrollTo(', page)
+            self.assertIn(b'requestAnimationFrame', page)
+            self.assertEqual(b'radial-gradient(' in page, articles)
+
     def test_readiness_requires_navigation_and_layout(self):
         times = {}
         done = threading.Event()

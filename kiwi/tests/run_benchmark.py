@@ -87,8 +87,11 @@ def scroll_results(body):
                 medianMs=statistics.median(gaps), p95Ms=p95)
 
 
-def handler(path, times, done, scroll=False):
+def handler(path, times, done, scroll=False, articles=False):
     page = PAGE
+    if articles:
+        style = Path(__file__).with_name('articles.css').read_bytes()
+        page = page.replace(b'<h1>', b'<style>' + style + b'</style><h1>', 1)
     if scroll:
         script = Path(__file__).with_name('scroll.js').read_bytes()
         page += b'<script>' + script + b'</script>'
@@ -136,11 +139,12 @@ def handler(path, times, done, scroll=False):
     return Request
 
 
-def measure(adb, timeout, cold, scroll=False):
+def measure(adb, timeout, cold, scroll=False, articles=False):
     done = threading.Event()
     times = {}
     path = '/kiwi-benchmark/' + secrets.token_hex(12) + '/'
-    with ThreadingHTTPServer(('127.0.0.1', 0), handler(path, times, done, scroll)) as server:
+    request = handler(path, times, done, scroll, articles)
+    with ThreadingHTTPServer(('127.0.0.1', 0), request) as server:
         endpoint = f'tcp:{server.server_port}'
         url = f'http://127.0.0.1:{server.server_port}{path}'
         subprocess.run([*adb, 'reverse', '--no-rebind', endpoint, endpoint], check=True)
@@ -178,6 +182,8 @@ def main():
                         help='Number of links to open without restarting XoBrowser per round')
     parser.add_argument('--timeout', type=int, default=300, help='Seconds per navigation')
     parser.add_argument('--settle', type=int, default=30, help='Seconds before sampling memory')
+    parser.add_argument('--articles', action='store_true',
+                        help='Use a long article feed with gradients, text and shadows')
     parser.add_argument('--scroll', action='store_true',
                         help='Check 64 scroll steps and measure animation frame intervals')
     parser.add_argument('--report', type=Path, required=True)
@@ -190,12 +196,14 @@ def main():
         parser.error('Specify a new report file.')
     adb = [args.adb, '-s', args.serial]
     report = dict(device=device_info(adb), rounds=args.rounds, warmLinks=args.warm_links,
+                  workload='articles' if args.articles else 'grid',
                   settleSeconds=args.settle, samples=[])
     print(report['device'], flush=True)
     for iteration in range(args.rounds):
         pid = None
         for link in range(args.warm_links + 1):
-            sample = measure(adb, args.timeout, cold=link == 0, scroll=args.scroll)
+            sample = measure(adb, args.timeout, cold=link == 0, scroll=args.scroll,
+                             articles=args.articles)
             print(iteration + 1, sample, flush=True)
             time.sleep(args.settle)
             sample['memory'] = sample_memory(adb, args.timeout, pid)
