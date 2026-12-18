@@ -3,8 +3,11 @@
 <img src="kiwi/brand/xobrowser.svg" width="80" height="80" alt="XoBrowser">
 
 XoBrowser is a standalone Chromium **145.0.7632.161** build for
-**32-bit ARMv7-A with NEON**. It runs on Android 7.0 (API 24) or newer
-with OpenGL ES 2.0. It prefers ES 3 when available.
+one **32-bit ARMv7-A phone with four Cortex-A7 cores** (up to 1.267 GHz),
+2 GiB RAM and a 480p screen. It targets Android 7.0 and 7.1 (API 24 and 25).
+The renderer requires NEON, VFPv4 and hardware integer division. An older
+ARMv7 chip can accept the APK and still fail to execute it. The browser
+requires OpenGL ES 2.0 and prefers ES 3 when available.
 
 This build omits the browser extension engine, toolbar and extension manager.
 Manifest V2 and V3 extensions cannot run or be installed. The browser uses its
@@ -13,7 +16,7 @@ them. Disable or export anything you need from your extensions before upgrading.
 
 ## Upgrading from this fork
 
-The display name is **XoBrowser**. Version code `763216150` keeps
+The display name is **XoBrowser**. Version code `763216160` keeps
 `com.kiwibrowser.browser.unofficial` so that an APK signed with the same
 key can update this fork's Kiwi and XoBrowser builds in place. Install over the old
 app to keep the profile. The official Kiwi app has a different package
@@ -62,8 +65,14 @@ partial low-end mode. It uses smaller caches for inactive web storage and
 thread allocations, and avoids duplicate buffers during partial image decodes.
 The mode also adjusts media buffering. It leaves site isolation intact.
 
-On Android 7 phones with at most two cores and 2 GiB of RAM, opening an
-HTTP or HTTPS link in a background tab queues it until you select the tab.
+The production profile compiles the compositor, Skia drawing code and
+Viz display service for Cortex-A7. These targets keep Thumb-2 and Android's
+softfp calling convention. Chromium's JavaScript engine keeps its runtime
+CPU detection. The browser leaves CPU frequency and scheduling to Android.
+
+On this phone, XoBrowser uses a short fade for the tab switcher and a
+simpler menu. The policy also applies when Android takes cores offline.
+Opening an HTTP or HTTPS link in a background tab queues it until you select it.
 This leaves more resources for the visible page. The queued page needs a
 connection when you first switch to it. Links opened in the foreground
 still load immediately.
@@ -279,12 +288,13 @@ milliseconds, including the median and 95th percentile. Lower values mean
 the page received callbacks more frequently. The test uses scripted
 scrolling. It cannot measure touch latency or the refresh rate of a screen.
 
-For the 480p target, check that Android sees both CPU cores, about 2 GiB of
-RAM and a 480 × 854 display. The Android 7 emulator can start with only
-one CPU online even when configured for two.
+For the 480p target, check that Android sees all four cores, about 2 GiB
+of RAM and a 480-pixel short edge. The emulator uses 480 × 854 at 240 dpi.
+Look for CPU part 0xc07 and online CPUs 0-3. The Android 7 emulator can
+start with only one CPU online even when configured for four.
 
 ```sh
-adb -s emulator-5554 shell 'cat /sys/devices/system/cpu/online; head -1 /proc/meminfo; wm size; wm density'
+adb -s emulator-5554 shell 'cat /sys/devices/system/cpu/online /proc/cpuinfo; head -1 /proc/meminfo; wm size; wm density'
 python3 kiwi/tests/run_benchmark.py --serial emulator-5554 --test-profile \
   --scroll --rounds 3 --warm-links 2 --timeout 900 --report /tmp/xobrowser-scroll.json
 ```

@@ -178,7 +178,7 @@ public class ChromeTabCreator implements TabCreator, NeedsTabModel, NeedsTabMode
         TabCreatorUtil.launchNtp(this, getProfile(), type);
     }
 
-    // Nougat phones with two cores can have more RAM than the low-end threshold.
+    // The quad-core Cortex-A7 phone has more RAM than the low-end threshold.
     // Avoid competing with the visible page when queuing links from its context menu.
     static boolean shouldDeferBackgroundLink(
             @TabLaunchType int type, GURL url, int processorCount) {

@@ -565,7 +565,7 @@ public class TabSwitcherPaneUnitTest {
         mTabSwitcherPane.initWithNative();
         mTabSwitcherPane.createTabSwitcherPaneCoordinator();
 
-        boolean compact = Runtime.getRuntime().availableProcessors() <= 2;
+        boolean compact = Runtime.getRuntime().availableProcessors() <= 4;
         assertEquals(compact, SysUtils.useSimpleAnimations());
         assertEquals(
                 compact ? HubLayoutAnimationType.FADE_IN : HubLayoutAnimationType.SHRINK_TAB,

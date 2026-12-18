@@ -55,10 +55,10 @@ bool NeedsLongerGpuStartupTimeout() {
     return false;
   }
   // On Nougat, loading the browser and GPU libraries concurrently can
-  // exceed the normal deadline even with both cores online. Check again
-  // on each startup since Android can take a core offline.
+  // exceed the normal deadline even with all four Cortex-A7 cores online.
+  // Check on each startup since Android can take a core offline.
   const long online_cpus = sysconf(_SC_NPROCESSORS_ONLN);
-  return online_cpus == 1 || online_cpus == 2;
+  return online_cpus > 0 && online_cpus <= 4;
 }
 
 // This is used as the stack frame to group these timeout crashes, so avoid

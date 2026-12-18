@@ -148,7 +148,7 @@ public class SysUtils {
     public static boolean isLowResourceNougatDevice(int processorCount) {
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
                 || processorCount < 1
-                || processorCount > 2) {
+                || processorCount > 4) {
             return false;
         }
         int memoryKb = amountOfPhysicalMemoryKB();

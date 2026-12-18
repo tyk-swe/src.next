@@ -21,6 +21,9 @@ build/android/gyp/proguard.py
 build/android/gyp/write_build_config.py
 build/config/android/internal_rules.gni
 build/config/android/rules.gni
+build/config/xobrowser/BUILD.gn
+build/config/xobrowser/rendering.gni
+cc/cc.gni
 chrome/android/chrome_public_apk_tmpl.gni
 chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
 chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneUnitTest.java
@@ -159,6 +162,7 @@ components/location/android/java/src/org/chromium/components/location/LocationUt
 components/ntp_tiles/resources/default_popular_sites.json
 components/update_client/op_xz.cc
 components/url_pattern_index/url_pattern_index.cc
+components/viz/service/BUILD.gn
 components/webapps/browser/android/java/src/org/chromium/components/webapps/WebappsIconUtils.java
 components/webapps/browser/android/java/src/org/chromium/components/webapps/pwa_universal_install/PwaUniversalInstallBottomSheetView.java
 content/browser/gpu/browser_gpu_channel_host_factory.cc
@@ -190,6 +194,7 @@ media/gpu/android/media_codec_video_decoder.cc
 media/gpu/gpu_video_encode_accelerator_factory.cc
 media/mojo/services/mojo_video_encode_accelerator_provider.cc
 net/dns/platform_dns_query_executor_android.cc
+skia/BUILD.gn
 third_party/crashpad/crashpad/snapshot/linux/system_snapshot_linux.cc
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config.h
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config_components.h

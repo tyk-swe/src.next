@@ -46,6 +46,7 @@ class ProfileTest(unittest.TestCase):
     def test_armv7_nougat(self):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
         expected = dict(target_os='"android"', target_cpu='"arm"', arm_version='7',
+                        xobrowser_cortex_a7='true',
                         default_min_sdk_version='24', android_ndk_api_level='24',
                         is_debug='false', is_java_debug='false', debuggable_apks='false',
                         dcheck_always_on='false',
@@ -69,7 +70,7 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(args['chrome_orderfile_path'],
                          '"//chrome/android/orderfiles/arm/orderfile.arm.out"')
         code = int(args['android_override_version_code'].strip('"'))
-        self.assertGreater(code, 763216140)
+        self.assertGreater(code, 763216150)
         self.assertLess(code, 763216200)
         self.assertEqual(code % 10, 0)
 

@@ -1,14 +1,15 @@
-# Standalone ChromePublic.apk for Android 7.0 and newer, including 32-bit-only
-# devices. The 32-bit ARM toolchain uses ARMv7-A with NEON.
+# XoBrowser for a quad-core Cortex-A7 phone on Android 7. The renderer
+# uses ARMv7-A Thumb-2, NEON, VFPv4 and hardware integer division.
 target_os = "android"
 target_cpu = "arm"
 arm_version = 7
+xobrowser_cortex_a7 = true
 default_min_sdk_version = 24
 android_ndk_api_level = 24
 chrome_public_manifest_package = "com.kiwibrowser.browser.unofficial"
 use_unofficial_version_number = false
 # Same upstream engine, XoBrowser for Android 7. Leave the ARM ABI digit at zero.
-android_override_version_code = "763216150"
+android_override_version_code = "763216160"
 
 # Use Chromium's phone build and leave the extension runtime out of the APK.
 is_desktop_android = false

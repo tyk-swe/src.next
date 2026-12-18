@@ -67,7 +67,7 @@ public class ChromeTabCreatorUnitTest {
         assertEquals(
                 nougat,
                 ChromeTabCreator.shouldDeferBackgroundLink(
-                        TabLaunchType.FROM_LONGPRESS_BACKGROUND, mTab.getUrl(), 2));
+                        TabLaunchType.FROM_LONGPRESS_BACKGROUND, mTab.getUrl(), 4));
         assertEquals(
                 nougat,
                 ChromeTabCreator.shouldDeferBackgroundLink(
@@ -80,11 +80,12 @@ public class ChromeTabCreatorUnitTest {
     public void largerPhonesAndUnknownMemoryKeepTheExistingPolicy() {
         int type = TabLaunchType.FROM_LONGPRESS_BACKGROUND;
         SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
-        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 4));
+        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 5));
+        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 0));
         SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024 + 1);
-        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 2));
+        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 4));
         SysUtils.setAmountOfPhysicalMemoryKbForTesting(0);
-        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 2));
+        assertFalse(ChromeTabCreator.shouldDeferBackgroundLink(type, mTab.getUrl(), 4));
     }
 
     @Test
@@ -92,12 +93,12 @@ public class ChromeTabCreatorUnitTest {
         SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
         assertFalse(
                 ChromeTabCreator.shouldDeferBackgroundLink(
-                        TabLaunchType.FROM_LONGPRESS_FOREGROUND, mTab.getUrl(), 2));
+                        TabLaunchType.FROM_LONGPRESS_FOREGROUND, mTab.getUrl(), 4));
         assertFalse(
                 ChromeTabCreator.shouldDeferBackgroundLink(
                         TabLaunchType.FROM_LONGPRESS_BACKGROUND,
                         new GURL("file:///test/photo.jpg"),
-                        2));
+                        4));
     }
 
     private void reattach() {
