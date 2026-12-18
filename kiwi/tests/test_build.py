@@ -83,6 +83,11 @@ class ProfileTest(unittest.TestCase):
             self.assertNotIn(token, menu + activity)
         self.assertNotIn('ExtensionWindowControllerBridge',
                          (base / 'app/ChromeActivity.java').read_text())
+        toolbar = (base / 'toolbar/ToolbarManager.java').read_text()
+        self.assertNotIn('ExtensionToolbarCoordinator', toolbar)
+        self.assertNotIn('extension_toolbar_container', toolbar)
+        tablet = build.ROOT / 'chrome/browser/ui/android/toolbar/java/res/layout/toolbar_tablet.xml'
+        self.assertNotIn('extension_toolbar_container', tablet.read_text())
         paths = (build.ROOT / 'kiwi/overlay.list').read_text().splitlines()
         self.assertFalse(any('extensions' in Path(s).parts for s in paths))
         retired = (build.ROOT / 'kiwi/retired.list').read_text().splitlines()

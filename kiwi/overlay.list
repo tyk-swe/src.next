@@ -60,6 +60,7 @@ chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
 chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreator.java
+chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
 chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationManager.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
@@ -112,6 +113,7 @@ chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/U
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/fusebox/FuseboxAttachmentDetailsFetcher.java
 chrome/browser/ui/android/signin/java/src/org/chromium/chrome/browser/ui/signin/fullscreen_signin/FullscreenSigninMediator.java
 chrome/browser/ui/android/strings/android_chrome_strings.grd
+chrome/browser/ui/android/toolbar/java/res/layout/toolbar_tablet.xml
 chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/ExtensionsUrlOverrideRegistry.java
 chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolverFactory.java
