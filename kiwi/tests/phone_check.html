@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f6f8ff">
+<title>XoBrowser scroll check</title>
+<style>
+  :root {
+    color-scheme: light;
+    font: 16px/1.45 system-ui, sans-serif;
+    background: #f6f8ff;
+    color: #151a3f;
+    --muted: #50597a;
+    --blue: #3229c5;
+  }
+  * { box-sizing: border-box; }
+  body { max-width: 480px; margin: auto; padding: 18px; }
+  [hidden] { display: none !important; }
+  header, .pair { display: flex; align-items: center; justify-content: space-between; }
+  header { font-weight: 700; letter-spacing: -.02em; }
+  .brand { display: flex; align-items: center; gap: 7px; }
+  .brand svg { height: 30px; width: 30px; }
+  .offline { color: #066550; font-size: 13px; font-weight: 600; }
+  h1 { font-size: clamp(30px, 9vw, 40px); line-height: 1.06; margin: 22px 0 10px; letter-spacing: -.045em; }
+  p { color: var(--muted); margin: 8px 0 16px; font-size: 15px; }
+  button {
+    width: 100%; background: var(--blue); color: white; padding: 13px 10px;
+    font: 650 16px/1.3 system-ui, sans-serif; border: 0; border-radius: 13px;
+  }
+  button:active { background: #171058; }
+  button:focus-visible { outline: 3px solid #188b85; outline-offset: 3px; }
+  #save { color: var(--blue); background: transparent; }
+  #intro, #summary {
+    border: 1px solid #dde1f2;
+    border-radius: 17px;
+    padding: 15px;
+    background: white;
+    margin: 14px 0;
+  }
+  .pair { gap: 10px; font-size: 14px; }
+  .pair + .pair { margin-top: 8px; }
+  .pair span, small, #hardware { color: var(--muted); }
+  small, #hardware { font-size: 13px; }
+  b { font-variant-numeric: tabular-nums; }
+  #hardware { text-align: center; margin-top: 11px; }
+  #error { color: #8b233b; }
+  #results { font-size: 14px; margin: 0; }
+  #chart { display: block; width: 100%; height: 50px; margin: 10px 0; }
+  #stage {
+    position: fixed; inset: 0; background: #edf1f6;
+    display: flex; flex-direction: column; touch-action: none;
+  }
+  #stage strong { background: #1b185e; color: white; padding: 10px 14px; font-size: 14px; }
+  #feed { overflow: hidden; flex: 1; padding: 10px; overflow-anchor: none; }
+  article {
+    background: white; margin-bottom: 10px; padding: 12px;
+    box-shadow: 0 2px 7px #03194320; border-radius: 12px;
+  }
+  article div { height: 136px; border-radius: 7px; background:
+    radial-gradient(circle at 72% 23%, #fff4ac 0 8%, transparent 8.6%),
+    linear-gradient(137deg, transparent 50%, #156e63 50.3% 70%, #064054 70.3%),
+    linear-gradient(38deg, #3a9c79 42%, transparent 42.3%),
+    linear-gradient(#90d9fa, #d2ffe2); }
+  article:nth-child(3n + 2) div { background:
+    radial-gradient(ellipse at 75% 132%, #49428e 0 54%, transparent 54.5%),
+    radial-gradient(ellipse at 19% 130%, #dd6258 0 56%, transparent 56.5%),
+    radial-gradient(circle at 42% 38%, #fffacf 0 14%, transparent 14.5%),
+    linear-gradient(#f59591, #ffdfa2); }
+  article:nth-child(3n) div { background:
+    linear-gradient(155deg, transparent 48%, #2a5778 48.3% 58%, transparent 58.3%),
+    linear-gradient(30deg, #193653 43%, transparent 43.3%),
+    linear-gradient(150deg, #55b1ca 36%, #b7f8ef 36.3% 55%, #5595ac 55.3%); }
+  article h2 { font-size: 18px; margin: 8px 0 2px; }
+  article p { margin: 0; font-size: 14px; }
+</style>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 192 192">
+      <circle cx="96" cy="96" r="91" fill="#3229c5"/>
+      <g fill="none" stroke-width="16" stroke-linecap="round">
+        <path d="M38 65 75.5 116Q87 132 97 111L108.03 85.84A26 26 0 1 1 106.39 100.51" stroke="#66f7ee"/>
+        <path d="M37 126 83 66" stroke="#fff"/>
+      </g>
+    </svg>
+    XoBrowser
+  </div>
+  <span class="offline">Offline test</span>
+</header>
+<main>
+  <h1>Scroll check</h1>
+  <p id="instructions">Keep this page open and let it scroll. The test runs three passes through a local feed.</p>
+  <section id="intro">
+    <div class="pair"><span>Feed</span><b>80 articles</b></div>
+    <div class="pair"><span>Each pass</span><b>64 steps</b></div>
+    <div class="pair"><span>Network use</span><b>None</b></div>
+  </section>
+  <p id="error" role="alert" hidden></p>
+  <section id="summary" hidden aria-live="polite">
+    <div class="pair"><span>Median interval</span><b id="median"></b></div>
+    <div class="pair"><span>95th percentile</span><b id="p95"></b></div>
+    <div class="pair"><span>Over 33.4 ms</span><b id="long"></b></div>
+    <canvas width="768" height="100" id="chart" aria-label="Frame intervals in order"></canvas>
+    <p id="results">Shorter bars mean less time between frames. Orange marks gaps over 33.4 ms.</p>
+  </section>
+  <button id="start">Start scroll check</button>
+  <button id="save" hidden>Save results as JSON</button>
+  <p id="hardware"></p>
+  <small>Measures animation callbacks. Touch latency and display refresh rate need separate tests. Results stay on this device.</small>
+</main>
+<div id="stage" hidden aria-hidden="true">
+  <strong id="status"></strong>
+  <div id="feed"></div>
+</div>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+const feed = byId('feed');
+const stage = byId('stage');
+const start = byId('start');
+const save = byId('save');
+const passes = 3, steps = 64, limit = 33.4;
+const stories = [
+  ['Across the valley', 'An early view from the ridge, with the sun just above the trees.'],
+  ['Last light', 'The warm colors of the sky spread across the western hills.'],
+  ['Following the river', 'A bend in the trail leads down to a shaded part of the gorge.']
+];
+let running = false;
+let interrupted = false;
+let result;
+function screenInfo() {
+  const ratio = devicePixelRatio || 1;
+  return {
+    width: Math.round(screen.width * ratio),
+    height: Math.round(screen.height * ratio),
+    pixelRatio: ratio,
+    reportedCores: navigator.hardwareConcurrency || null
+  };
+}
+function showScreen() {
+  const s = screenInfo();
+  byId('hardware').textContent = s.width + ' × ' + s.height + ' px' +
+      (s.reportedCores ? '  ·  ' + s.reportedCores + ' reported cores' : '');
+}
+showScreen();
+window.addEventListener('resize', showScreen);
+document.addEventListener('visibilitychange', () => {
+  if (running && document.hidden) interrupted = true;
+});
+function renderFeed() {
+  const articles = document.createDocumentFragment();
+  for (let i = 0; i < 80; i++) {
+    const article = document.createElement('article');
+    const [title, body] = stories[i % stories.length];
+    const h = document.createElement('h2');
+    const p = document.createElement('p');
+    h.textContent = title;
+    p.textContent = body;
+    article.append(document.createElement('div'), h, p);
+    articles.append(article);
+  }
+  feed.replaceChildren(articles);
+}
+function display(samples) {
+  const gaps = samples.flatMap(pass => pass.intervalsMs);
+  const sorted = [...gaps].sort((a, b) => a - b);
+  const mid = sorted.length / 2;
+  const stats = {
+    medianMs: (sorted[mid - 1] + sorted[mid]) / 2,
+    p95Ms: sorted[Math.ceil(0.95 * sorted.length) - 1],
+    longGaps: sorted.filter(value => value > limit).length
+  };
+  byId('median').textContent = stats.medianMs.toFixed(1) + ' ms';
+  byId('p95').textContent = stats.p95Ms.toFixed(1) + ' ms';
+  byId('long').textContent = stats.longGaps + ' / ' + sorted.length;
+  const chart = byId('chart');
+  const ctx = chart.getContext('2d');
+  ctx.clearRect(0, 0, chart.width, chart.height);
+  const scale = 98 / Math.max(50, sorted[sorted.length - 1]);
+  gaps.forEach((gap, i) => {
+    ctx.fillStyle = gap > limit ? '#c55211' : '#3229c5';
+    const height = Math.max(2, gap * scale);
+    ctx.fillRect(i * 4, 100 - height, 3, height);
+  });
+  byId('instructions').textContent = 'Three passes complete. Lower intervals mean the page updated more often.';
+  byId('summary').hidden = false;
+  byId('intro').hidden = true;
+  save.hidden = false;
+  start.textContent = 'Run again';
+  return stats;
+}
+async function check() {
+  if (running) return;
+  running = true;
+  interrupted = false;
+  start.disabled = true;
+  save.hidden = true;
+  byId('summary').hidden = byId('error').hidden = true;
+  byId('intro').hidden = false;
+  window.scrollTo(0, 0);
+  try {
+    renderFeed();
+    document.documentElement.style.overflow = 'hidden';
+    stage.hidden = false;
+    byId('status').textContent = 'Preparing feed…';
+    await frame();
+    await frame();
+    const width = feed.clientWidth;
+    const height = feed.clientHeight;
+    const distance = Math.min(height * 4, feed.scrollHeight - height);
+    if (distance < height || height < 1) throw Error('The feed needs a taller window.');
+    const samples = [];
+    for (let pass = 1; pass <= passes; pass++) {
+      byId('status').textContent = 'Scroll check  ·  Pass ' + pass + ' of ' + passes;
+      feed.scrollTop = 0;
+      await frame();
+      let before = await frame();
+      const intervalsMs = [];
+      for (let i = 1; i <= steps; i++) {
+        const position = Math.round(distance * Math.min(i, steps - i) * 2 / steps);
+        feed.scrollTop = position;
+        const now = await frame();
+        if (interrupted || document.hidden || height !== feed.clientHeight ||
+            width !== feed.clientWidth || Math.abs(feed.scrollTop - position) > 1 || now <= before) {
+          throw Error('The test was interrupted. Keep this window open and try again.');
+        }
+        intervalsMs.push(Math.round((now - before) * 1000) / 1000);
+        before = now;
+      }
+      samples.push({pass, intervalsMs});
+    }
+    const summary = display(samples);
+    result = {
+      test: 'XoBrowser scroll check 1', screen: screenInfo(), userAgent: navigator.userAgent,
+      feedWidthCssPx: width, feedHeightCssPx: height, distanceCssPx: distance,
+      thresholdMs: limit, summary, samples
+    };
+  } catch (error) {
+    byId('instructions').textContent = 'No results were recorded for this run.';
+    byId('error').textContent = error.message;
+    byId('error').hidden = false;
+    start.textContent = 'Try again';
+  } finally {
+    stage.hidden = true;
+    document.documentElement.style.overflow = '';
+    feed.replaceChildren();
+    start.disabled = false;
+    running = false;
+  }
+}
+start.addEventListener('click', check);
+save.addEventListener('click', () => {
+  if (running || !result) return;
+  const data = new Blob([JSON.stringify(result, null, 2)], {type: 'application/json'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(data);
+  link.download = 'xobrowser-scroll.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+});
+</script>
+</html>

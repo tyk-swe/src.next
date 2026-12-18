@@ -261,10 +261,24 @@ python3 kiwi/tests/run_browser.py ../kiwi-build --serial emulator-5554 --no-exte
 The build also checks all four native extension flags and rejects the
 extension implementation classes in the packaged DEX files.
 
+## Check scrolling on the phone
+
+Download [the offline scroll test](kiwi/tests/phone_check.html) and open the
+saved HTML file in XoBrowser. Tap **Start scroll check** and leave the screen
+untouched. The page measures 192 animation callback intervals while scrolling
+through a locally generated feed. It cancels the run if the screen size changes
+or the tab goes into the background. **Save results as JSON** exports the
+individual intervals and a summary. The page makes no network requests.
+
+Compare several runs in portrait orientation with the same display and battery
+settings. Lower median and 95th percentile intervals mean fewer delays between
+callbacks. These values do not measure hardware refresh rate or touch latency.
+
 ## Startup and memory measurements
 
-See the [480p measurements](kiwi/measurements/README.md) for the tested
-versions, device configuration and individual observations.
+The [earlier 480p measurements](kiwi/measurements/README.md) compare Kiwi
+and XoBrowser 763216150 on a two-core emulator. They predate the Cortex-A7
+profile.
 
 Use a disposable test profile with first-run setup complete and the screen
 unlocked. The benchmark force-stops XoBrowser between rounds and opens local test
