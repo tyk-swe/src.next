@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -924,7 +925,8 @@ public class ChildProcessConnection {
 
         if (success && !usedFallback && canFallback) {
             mLauncherHandler.postDelayed(
-                    this::checkBindTimeOut, FALLBACK_TIMEOUT_IN_SECONDS * 1000);
+                    () -> checkBindTimeOut(/* checkedUiQueue= */ false),
+                    FALLBACK_TIMEOUT_IN_SECONDS * 1000);
 
             if (mIsSandboxedForHistograms) {
                 RecordHistogram.recordEnumeratedHistogram(
@@ -938,13 +940,25 @@ public class ChildProcessConnection {
         return success;
     }
 
-    private void checkBindTimeOut() {
+    private void checkBindTimeOut(boolean checkedUiQueue) {
         assert isRunningOnLauncherThread();
         assert mFallbackServiceName != null;
         if (mDidOnServiceConnected || mServiceDisconnected) {
             return;
         }
         if (mConnectionController.isUnbound()) {
+            return;
+        }
+        if (!checkedUiQueue && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // On Nougat bindService() may deliver onServiceConnected on the
+            // busy UI thread. Let pending callbacks reach the launcher before
+            // retiring a service that Android has already started. Recheck
+            // the binding state on the launcher, including any intervening stop.
+            ThreadUtils.getUiThreadHandler()
+                    .post(
+                            () ->
+                                    mLauncherHandler.post(
+                                            () -> checkBindTimeOut(/* checkedUiQueue= */ true)));
             return;
         }
         if (!mIndependentFallback) {

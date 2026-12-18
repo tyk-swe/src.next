@@ -13,12 +13,13 @@ them. Disable or export anything you need from your extensions before upgrading.
 
 ## Upgrading from this fork
 
-The display name is **XoBrowser**. Version code `763216140` keeps
+The display name is **XoBrowser**. Version code `763216150` keeps
 `com.kiwibrowser.browser.unofficial` so that an APK signed with the same
 key can update this fork's Kiwi and XoBrowser builds in place. Install over the old
 app to keep the profile. The official Kiwi app has a different package
-and remains separate. Skip builds `763216110` and `763216130`. The latter
-can time out waiting for graphics startup on a two-core Android 7 device.
+and remains separate. Skip builds `763216110`, `763216130` and `763216140`.
+The last two can time out waiting for graphics startup on a two-core
+Android 7 device.
 
 There is no automatic update channel. Google account sync is unavailable.
 
