@@ -215,8 +215,6 @@ import org.chromium.chrome.browser.ui.browser_window.ChromeAndroidTaskTrackerFac
 import org.chromium.chrome.browser.ui.device_lock.MissingDeviceLockLauncher;
 import org.chromium.chrome.browser.ui.edge_to_edge.EdgeToEdgeController;
 import org.chromium.chrome.browser.ui.edge_to_edge.EdgeToEdgeUtils;
-import org.chromium.chrome.browser.ui.extensions.windowing.ExtensionWindowControllerBridge;
-import org.chromium.chrome.browser.ui.extensions.windowing.ExtensionWindowControllerBridgeFactory;
 import org.chromium.chrome.browser.ui.messages.snackbar.Snackbar;
 import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager;
 import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager.SnackbarManageable;
@@ -1092,12 +1090,7 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
                                     multiInstanceManager),
                             pendingId);
 
-            // 4. Add windowing features.
-            chromeAndroidTask.addFeature(
-                    ExtensionWindowControllerBridge.class,
-                    () -> ExtensionWindowControllerBridgeFactory.create(chromeAndroidTask));
-
-            // 5. Make the ChromeAndroidTask available via OneshotSupplier.
+            // 4. Make the ChromeAndroidTask available via OneshotSupplier.
             mChromeAndroidTaskSupplier.set(chromeAndroidTask);
         }
     }

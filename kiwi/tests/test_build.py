@@ -52,6 +52,21 @@ class ProfileTest(unittest.TestCase):
         self.assertLess(code, 763216200)
         self.assertEqual(code % 10, 0)
 
+    def test_no_extension_entry_points(self):
+        base = build.ROOT / 'chrome/android/java/src/org/chromium/chrome/browser'
+        activity = (base / 'ChromeTabbedActivity.java').read_text()
+        menu = (base / 'tabbed_mode/TabbedAppMenuPropertiesDelegate.java').read_text()
+        for token in ('extensions_menu_id', 'extensions_webstore_menu_id',
+                      'CHROME_EXTENSIONS_URL', 'CHROME_WEBSTORE_URL',
+                      'ExtensionToolbarCoordinator', 'ExtensionUi.isEnabled'):
+            self.assertNotIn(token, menu + activity)
+        self.assertNotIn('ExtensionWindowControllerBridge',
+                         (base / 'app/ChromeActivity.java').read_text())
+        paths = (build.ROOT / 'kiwi/overlay.list').read_text().splitlines()
+        self.assertFalse(any('extensions' in Path(s).parts for s in paths))
+        retired = (build.ROOT / 'kiwi/retired.list').read_text().splitlines()
+        self.assertTrue(set(paths).isdisjoint(retired))
+
     def test_build_output_directory(self):
         self.assertEqual(build.output_path('Kiwi'), Path('out/Kiwi'))
         self.assertEqual(build.output_path('Tune'), Path('out/Tune'))
@@ -139,6 +154,30 @@ class OverlayTest(unittest.TestCase):
             self.apply()
         self.assertEqual((self.src / 'a').read_text(), 'original')
         self.assertEqual((self.src / 'b').read_text(), 'work in progress')
+
+    def test_retire_extension_overrides(self):
+        self.inventory.write_text('a\nb\nlogo\n')
+        (self.root / 'logo').write_bytes(b'old icon')
+        self.apply()
+        self.inventory.write_text('a\n')
+        (self.root / 'kiwi/retired.list').write_text('b\nlogo\n')
+        self.apply()
+        self.assertEqual((self.src / 'b').read_text(), 'original')
+        self.assertFalse((self.src / 'logo').exists())
+        (self.src / 'logo').write_text('unmanaged')
+        self.apply()
+        self.assertEqual((self.src / 'logo').read_text(), 'unmanaged')
+
+    def test_retiring_edited_file_is_atomic(self):
+        self.apply()
+        self.inventory.write_text('a\n')
+        (self.root / 'kiwi/retired.list').write_text('b\n')
+        (self.root / 'a').write_text('updated')
+        (self.src / 'b').write_text('mine')
+        with self.assertRaisesRegex(SystemExit, 'Refusing to overwrite'):
+            self.apply()
+        self.assertEqual((self.src / 'a').read_text(), 'kiwi')
+        self.assertEqual((self.src / 'b').read_text(), 'mine')
 
     def test_wrong_revision(self):
         self.rev = '0' * 40

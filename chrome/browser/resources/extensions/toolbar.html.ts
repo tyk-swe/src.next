@@ -27,7 +27,9 @@ export function getHtml(this: ToolbarElement) {
   </div>
   <if expr="is_android">
     <picture slot="product-logo">
-      <img src="kiwi_logo_circle.svg" width="40" height="40" alt="">
+      <source media="(prefers-color-scheme: dark)"
+          srcset="//resources/images/chrome_logo_dark.svg">
+      <img srcset="images/product_logo.png" role="presentation">
     </picture>
   </if>
 </cr-toolbar>

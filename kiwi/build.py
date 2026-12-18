@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Kiwi overlay on a pinned, separate Chromium Android checkout."""
+"""Build XoBrowser on a pinned, separate Chromium Android checkout."""
 
 import argparse
 import hashlib
@@ -104,20 +104,28 @@ def apply(work, revision, root=ROOT):
             f'Use Chromium at {revision}')
     paths = (root / 'kiwi/overlay.list').read_text().splitlines()
     require(paths and paths == sorted(set(paths)), 'Sort and deduplicate overlay.list')
-    for name in paths:
-        require(name and not name.startswith(('.', '/')) and
-                all(part not in ('', '.', '..', '.git') for part in name.split('/')),
-                f'Invalid path in overlay.list: {name!r}')
-        require((root / name).is_file() and (root / name).resolve() == root / name,
-                f'Missing source or symlink: {name}')
-        require((src / name).resolve() == src / name, f'Symlink in checkout: {name}')
+    # Reuse the Kiwi checkout state so an in-place rebuild also drops its old
+    # extension patches. Never retire a file that this checkout did not manage.
     state_file = work / '.kiwi-overlay.json'
     previous = json.loads(state_file.read_text()) if state_file.exists() else {}
+    retired_file = root / 'kiwi/retired.list'
+    retired = retired_file.read_text().splitlines() if retired_file.exists() else []
+    require(retired == sorted(set(retired)) and not set(retired).intersection(paths),
+            'Retired paths must be sorted, unique and absent from overlay.list')
+    restore = sorted(set(retired).intersection(previous))
+    for name in paths + restore:
+        require(name and not name.startswith(('.', '/')) and
+                all(part not in ('', '.', '..', '.git') for part in name.split('/')),
+                f'Invalid path in source list: {name!r}')
+        require((src / name).resolve() == src / name, f'Symlink in checkout: {name}')
+    for name in paths:
+        require((root / name).is_file() and (root / name).resolve() == root / name,
+                f'Missing source or symlink: {name}')
     original = {}
     # DEPS repositories such as libsync are gitlinks in Chromium. Check
     # their pinned commits before comparing their files to the overlay.
     groups = {}
-    for name in paths:
+    for name in paths + restore:
         repo = (src / name).parent
         while repo != src and not (repo / '.git').exists():
             repo = repo.parent
@@ -130,27 +138,44 @@ def apply(work, revision, root=ROOT):
                     f'Unsynced dependency at {repo}. Run gclient sync.')
         for row in git(repo, 'ls-tree', '-r', ref, '--', *files).splitlines():
             meta, name = row.split('\t')
-            original[str((repo / name).relative_to(src))] = meta.split()[2]
+            original[str((repo / name).relative_to(src))] = (repo, meta.split()[2])
 
     pending = []
     state = {}
+    resets = {}
+    for name in restore:
+        file = src / name
+        current = blob(file.read_bytes()) if file.is_file() else None
+        repo, oid = original.get(name, (None, None))
+        if current == oid:
+            continue
+        require(current == previous[name], f'Refusing to overwrite local changes in {file}')
+        resets[name] = (subprocess.check_output(['git', 'cat-file', 'blob', oid], cwd=repo)
+                        if oid else None)
+
     for name in paths:
         file = src / name
         state[name] = blob((root / name).read_bytes())
         current = blob(file.read_bytes()) if file.is_file() else None
         if current == state[name]:
             continue
-        allowed = current == original.get(name) or (
+        allowed = current == original.get(name, (None, None))[1] or (
             name in previous and current == previous[name])
         require(allowed, f'Refusing to overwrite local changes in {file}')
         pending.append(name)
 
+    for name, data in resets.items():
+        if data is None:
+            (src / name).unlink()
+        else:
+            (src / name).write_bytes(data)
     for name in pending:
         dest = src / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / name, dest)
     state_file.write_text(json.dumps(state, sort_keys=True, indent=2) + '\n')
-    print(f'Updated {len(pending)} of {len(paths)} Kiwi source files.')
+    print(f'Updated {len(pending)} of {len(paths)} XoBrowser files. '
+          f'Restored {len(resets)} retired overrides.')
 
 
 def output_path(name):

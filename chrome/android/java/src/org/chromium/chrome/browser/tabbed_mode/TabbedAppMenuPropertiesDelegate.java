@@ -67,7 +67,6 @@ import org.chromium.chrome.browser.toolbar.top.ToolbarUtils;
 import org.chromium.chrome.browser.ui.appmenu.AppMenuDelegate;
 import org.chromium.chrome.browser.ui.appmenu.AppMenuHandler;
 import org.chromium.chrome.browser.ui.appmenu.AppMenuItemProperties;
-import org.chromium.chrome.browser.ui.extensions.ExtensionUi;
 import org.chromium.chrome.browser.ui.messages.snackbar.SnackbarManager;
 import org.chromium.chrome.browser.ui.native_page.NativePage;
 import org.chromium.components.browser_ui.accessibility.AccessibilityFeatureMap;
@@ -299,17 +298,6 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
 
         // Recent Tabs
         if (shouldShowRecentTabsItem()) modelList.add(buildRecentTabsItem());
-
-        // Extensions
-        if (shouldShowExtensionsItem()) {
-            if (ChromeFeatureList.isEnabled(ChromeFeatureList.SUBMENUS_IN_APP_MENU)) {
-                modelList.add(buildExtensionsParentItem());
-            } else {
-                modelList.add(buildExtensionsItem());
-                // Phones without app-menu submenus still need a path to the store.
-                modelList.add(buildChromeWebstoreItem());
-            }
-        }
 
         // Divider
         modelList.add(
@@ -716,73 +704,6 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                         R.id.recent_tabs_menu_id,
                         R.string.menu_recent_tabs,
                         shouldShowIconBeforeItem() ? R.drawable.devices_black_24dp : 0));
-    }
-
-    private boolean shouldShowExtensionsItem() {
-        // TODO(crbug.com/422307625): Remove this check once extensions are ready for dogfooding.
-        return ExtensionUi.isEnabled(getProfileFromTabModel());
-    }
-
-    private MVCListAdapter.ListItem buildExtensionsItem() {
-        assert shouldShowExtensionsItem();
-
-        // The id {@code R.id.extensions_menu_id} is used for both when this flag is enabled and
-        // disabled but in different context.
-        assert !ChromeFeatureList.isEnabled(ChromeFeatureList.SUBMENUS_IN_APP_MENU);
-
-        return new MVCListAdapter.ListItem(
-                AppMenuHandler.AppMenuItemType.STANDARD,
-                buildModelForStandardMenuItem(
-                        R.id.extensions_menu_id,
-                        R.string.menu_extensions,
-                        shouldShowIconBeforeItem() ? R.drawable.ic_extension_24dp : 0));
-    }
-
-    private MVCListAdapter.ListItem buildExtensionsParentItem() {
-        assert shouldShowExtensionsItem();
-
-        List<ListItem> submenuItems = new ArrayList<>();
-        submenuItems.add(buildManageExtensionsItem());
-        submenuItems.add(buildChromeWebstoreItem());
-
-        return new MVCListAdapter.ListItem(
-                AppMenuHandler.AppMenuItemType.MENU_ITEM_WITH_SUBMENU,
-                buildModelForMenuItemWithSubmenu(
-                        R.id.extensions_parent_menu_id,
-                        R.string.menu_extensions,
-                        shouldShowIconBeforeItem()
-                                ? R.drawable.ic_extension_24dp
-                                : Resources.ID_NULL,
-                        submenuItems));
-    }
-
-    private MVCListAdapter.ListItem buildManageExtensionsItem() {
-        assert shouldShowExtensionsItem();
-
-        // The id {@code R.id.extensions_menu_id} is used for both when this flag is enabled and
-        // disabled but in different context.
-        assert ChromeFeatureList.isEnabled(ChromeFeatureList.SUBMENUS_IN_APP_MENU);
-
-        return new MVCListAdapter.ListItem(
-                AppMenuHandler.AppMenuItemType.STANDARD,
-                buildModelForStandardMenuItem(
-                        R.id.extensions_menu_id,
-                        R.string.menu_manage_extensions,
-                        shouldShowIconBeforeItem()
-                                ? R.drawable.ic_extension_24dp
-                                : Resources.ID_NULL));
-    }
-
-    private MVCListAdapter.ListItem buildChromeWebstoreItem() {
-        assert shouldShowExtensionsItem();
-        return new MVCListAdapter.ListItem(
-                AppMenuHandler.AppMenuItemType.STANDARD,
-                buildModelForStandardMenuItem(
-                        R.id.extensions_webstore_menu_id,
-                        R.string.menu_chrome_webstore,
-                        shouldShowIconBeforeItem()
-                                ? R.drawable.ic_webstore_menu
-                                : Resources.ID_NULL));
     }
 
     @Contract("null -> false")

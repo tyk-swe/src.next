@@ -72,15 +72,3 @@ extensions-item {
 #right {
   flex: 1 1 0;
 }
-
-@media (max-width: 720px) {
-  :host {
-    --cr-toolbar-field-width: 100%;
-    --cr-section-padding: 12px;
-    overflow-wrap: anywhere;
-  }
-
-  #viewManager {
-    min-width: 0;
-  }
-}

@@ -295,7 +295,6 @@ import org.chromium.chrome.browser.tasks.tab_management.TabsSettings;
 import org.chromium.chrome.browser.tasks.tab_management.archived_tabs_auto_delete_promo.ArchivedTabsAutoDeletePromoManager;
 import org.chromium.chrome.browser.toolbar.ToolbarIntentMetadata;
 import org.chromium.chrome.browser.toolbar.ToolbarManager;
-import org.chromium.chrome.browser.toolbar.extensions.ExtensionToolbarCoordinator;
 import org.chromium.chrome.browser.toolbar.top.ToolbarControlContainer;
 import org.chromium.chrome.browser.ui.AppLaunchDrawBlocker;
 import org.chromium.chrome.browser.ui.IncognitoRestoreAppLaunchDrawBlockerFactory;
@@ -312,7 +311,6 @@ import org.chromium.chrome.browser.ui.signin.account_picker.AccountPickerBottomS
 import org.chromium.chrome.browser.ui.signin.history_sync.HistorySyncConfig;
 import org.chromium.chrome.browser.undo_tab_close_snackbar.TabUndoBarController;
 import org.chromium.chrome.browser.undo_tab_close_snackbar.UndoBarController;
-import org.chromium.chrome.browser.url_constants.ExtensionsUrlOverrideRegistry;
 import org.chromium.chrome.browser.url_constants.UrlConstantResolver;
 import org.chromium.chrome.browser.url_constants.UrlConstantResolverFactory;
 import org.chromium.chrome.browser.usage_stats.UsageStatsService;
@@ -1476,10 +1474,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                                     mRootUiCoordinator.getBottomSheetController(),
                                     mTabModelSelector.getTabGroupModelFilter(false));
                 }
-            }
-
-            if (!ChromeFeatureList.sChromeNativeUrlOverriding.isEnabled()) {
-                ExtensionsUrlOverrideRegistry.resetRegistry();
             }
 
             initiateArchivedTabsAutoDeletePromoManager();
@@ -3848,17 +3842,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                 NewTabPageUma.recordAction(NewTabPageUma.ACTION_OPENED_RECENT_TABS_MANAGER);
             }
             RecordUserAction.record("MobileMenuRecentTabs");
-        } else if (id == R.id.extensions_menu_id || id == R.id.extensions_webstore_menu_id) {
-            // Keep the current page open as Kiwi does when managing extensions.
-            boolean manage = id == R.id.extensions_menu_id;
-            String url =
-                    manage ? UrlConstants.CHROME_EXTENSIONS_URL : UrlConstants.CHROME_WEBSTORE_URL;
-            getTabCreator(getCurrentTabModel().isIncognito())
-                    .createNewTab(
-                            new LoadUrlParams(url, PageTransition.AUTO_TOPLEVEL),
-                            TabLaunchType.FROM_CHROME_UI,
-                            currentTab);
-            RecordUserAction.record(manage ? "MobileMenuExtensions" : "MobileMenuChromeWebstore");
         } else if (id == R.id.close_tab) {
             // TODO(crbug.com/375468032): use triggeringMotion to decide
             // TabClosureParams.allowUndo.
@@ -4524,17 +4507,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                         getFullscreenManager(),
                         /* menuOrKeyboardActionController= */ this,
                         this);
-
-        if (Boolean.TRUE.equals(result)) return result;
-
-        ExtensionToolbarCoordinator extensionToolbarCoordinator =
-                mRootUiCoordinator.getToolbarManager().getExtensionToolbarCoordinator();
-        if (extensionToolbarCoordinator != null) {
-            // Handle extension shortcuts.
-            if (extensionToolbarCoordinator.dispatchKeyEvent(event)) {
-                result = true;
-            }
-        }
 
         return result != null ? result : super.dispatchKeyEvent(event);
     }

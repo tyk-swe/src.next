@@ -33,7 +33,9 @@ ${this.showDrawer_ ? html`
     </div>
     <if expr="is_android">
       <picture slot="header-icon">
-        <img src="kiwi_logo_circle.svg" width="40" height="40" alt="">
+        <source media="(prefers-color-scheme: dark)"
+            srcset="//resources/images/chrome_logo_dark.svg">
+        <img srcset="images/product_logo.png" role="presentation">
       </picture>
     </if>
   </cr-drawer>` : ''}
