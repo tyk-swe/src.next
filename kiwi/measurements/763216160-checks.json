@@ -1,0 +1,405 @@
+{
+  "distribution": {
+    "apk": {
+      "applicationName": "XoBrowser",
+      "browserExtensions": false,
+      "artifact": "XoBrowser-145.0.7632.161-Android7-Cortex-A7.apk",
+      "version": "145.0.7632.161",
+      "versionCode": 763216160,
+      "package": "com.kiwibrowser.browser.unofficial",
+      "sizeBytes": 179326373,
+      "sha256": "5a1f0f61019a804b1c4bab25dd416670d26666b46d1bb1887313798e6ccbd19f",
+      "signerCertificateSHA256": "51fd68d90aba2f20e3910fed18fba0a058941599262a55c567a40a397bcd011e",
+      "apkSignatureSchemes": [
+        "v2",
+        "v3"
+      ],
+      "minimumAndroidVersion": "7.0",
+      "minSdk": 24,
+      "targetSdk": 36,
+      "abi": "armeabi-v7a",
+      "cpu": "ARM Cortex-A7 r0p5, ARMv7-A with NEON, VFPv4 and hardware division",
+      "targetCores": 4,
+      "targetRAMMiB": 2048,
+      "targetShortEdgePx": 480,
+      "minimumOpenGLES": "2.0",
+      "source": "https://github.com/tyk-swe/src.next/tree/ccb564f33e7d1c158f786137b66a88acb9474cd7",
+      "chromiumRevision": "1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8",
+      "nativeLibrariesSHA256": {
+        "lib/armeabi-v7a/libchrome.so": "1c6dddc14afc019f891b7871aa100242e62ddf2024d84615568812e1c2972098",
+        "lib/armeabi-v7a/libchrome_crashpad_handler.so": "599d01d96097133c44a7a778702e3958bf94468de860598939b9e5f05e6df05e"
+      }
+    },
+    "armInstructionsInSelectedSymbols": {
+      "viz": {
+        "vfma.f64": 4,
+        "sdiv": 3,
+        "udiv": 15,
+        "vfma.f32": 8
+      },
+      "cc": {
+        "udiv": 34,
+        "sdiv": 39
+      },
+      "HarfBuzz": {
+        "sdiv": 26,
+        "udiv": 75
+      },
+      "blink": {
+        "udiv": 37,
+        "sdiv": 15
+      },
+      "Skia": {
+        "sdiv": 49,
+        "vfma.f64": 16,
+        "udiv": 16
+      }
+    },
+    "extensionFlags": {
+      "ENABLE_EXTENSIONS": "0",
+      "ENABLE_DESKTOP_ANDROID_EXTENSIONS": "0",
+      "ENABLE_EXTENSIONS_CORE": "0",
+      "ENABLE_PLATFORM_APPS": "0"
+    },
+    "extensionLinkInputs": {
+      "objects": 0,
+      "archives": 0
+    },
+    "extensionBackends": [],
+    "hostTests": 49,
+    "javaTestsByProcessorCount": {
+      "4": 47,
+      "8": 47
+    },
+    "signedFileCount": 3997,
+    "sizes": {
+      "before": {
+        "sha256": "9d7baae93f5f982806de1744838a0064d48e788cfa38729944350cede3e6db36",
+        "versionCode": 763216120,
+        "sizeBytes": 187875577,
+        "compressedBytes": {
+          "manifestAndOtherFiles": 20247,
+          "otherAssets": 9337839,
+          "otherPacks": 6801219,
+          "languagePacks": 20837307,
+          "javaBytecode": 6127012,
+          "browserNativeLibrary": 107719852,
+          "otherNativeLibraries": 530142,
+          "androidResources": 36055586,
+          "zipAndSigningOverhead": 446373
+        }
+      },
+      "after": {
+        "sha256": "5a1f0f61019a804b1c4bab25dd416670d26666b46d1bb1887313798e6ccbd19f",
+        "versionCode": 763216160,
+        "sizeBytes": 179326373,
+        "compressedBytes": {
+          "manifestAndOtherFiles": 20168,
+          "otherAssets": 9337839,
+          "otherPacks": 6293699,
+          "languagePacks": 17027859,
+          "javaBytecode": 6113403,
+          "browserNativeLibrary": 103460012,
+          "otherNativeLibraries": 530142,
+          "androidResources": 36094785,
+          "zipAndSigningOverhead": 448466
+        }
+      },
+      "bytesSaved": 8549204,
+      "sameLocalePacks": 332,
+      "permissionsBefore": 55,
+      "permissionsAfter": 53,
+      "addedPermissions": [],
+      "removedPermissions": [
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE"
+      ],
+      "componentSavingsBytes": {
+        "manifestAndOtherFiles": 79,
+        "otherAssets": 0,
+        "otherPacks": 507520,
+        "languagePacks": 3809448,
+        "javaBytecode": 13609,
+        "browserNativeLibrary": 4259840,
+        "otherNativeLibraries": 0,
+        "androidResources": -39199,
+        "zipAndSigningOverhead": -2093
+      }
+    },
+    "previousXoBrowserBytes": 179256741
+  },
+  "profiles": {
+    "fresh": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "cpuCount": 4,
+        "guestKiB": 2074340,
+        "screenPx": [
+          480,
+          854
+        ],
+        "dpi": 240
+      },
+      "device": {
+        "androidRelease": "7.0",
+        "androidApi": 24,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216160,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "upgradedFrom": null,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      }
+    },
+    "ext": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "cpuCount": 4,
+        "guestKiB": 2074340,
+        "screenPx": [
+          480,
+          854
+        ],
+        "dpi": 240
+      },
+      "device": {
+        "androidRelease": "7.0",
+        "androidApi": 24,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216160,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "upgradedFrom": 763216120,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      },
+      "preserved": {
+        "Cookie": true,
+        "IndexedDB": true,
+        "Local storage": true
+      }
+    },
+    "profile": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "cpuCount": 4,
+        "guestKiB": 2074340,
+        "screenPx": [
+          480,
+          854
+        ],
+        "dpi": 240
+      },
+      "device": {
+        "androidRelease": "7.0",
+        "androidApi": 24,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216160,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "upgradedFrom": 763216150,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      },
+      "preserved": {
+        "Cookie": true,
+        "IndexedDB": true,
+        "Local storage": true
+      }
+    },
+    "api25": {
+      "hardware": {
+        "emulatedCPU": "Cortex-A7 r0p5",
+        "cpuCount": 4,
+        "guestKiB": 2073856,
+        "screenPx": [
+          480,
+          854
+        ],
+        "dpi": 240
+      },
+      "device": {
+        "androidRelease": "7.1.1",
+        "androidApi": 25,
+        "package": "com.kiwibrowser.browser.unofficial",
+        "versionName": "145.0.7632.161",
+        "versionCode": 763216160,
+        "primaryCpuAbi": "armeabi-v7a"
+      },
+      "upgradedFrom": 763216150,
+      "checks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "AAC audio": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "No MV2 activity": true,
+        "No MV3 activity": true,
+        "Download contents": true
+      },
+      "preserved": {
+        "Cookie": true,
+        "IndexedDB": true,
+        "Local storage": true
+      }
+    }
+  },
+  "backgroundTab": [
+    [
+      6740,
+      "parent GET"
+    ],
+    [
+      17217,
+      "parent-visible"
+    ],
+    [
+      100161,
+      "parent-hidden"
+    ],
+    [
+      117647,
+      "child GET"
+    ],
+    [
+      124087,
+      "child-visible"
+    ]
+  ],
+  "memoryPressure": {
+    "profile": {
+      "events": [
+        [
+          "ready",
+          {
+            "visible": true
+          }
+        ],
+        [
+          "hidden",
+          {
+            "hidden": true
+          }
+        ],
+        [
+          "resumed",
+          {
+            "session": true,
+            "draft": true,
+            "visible": true
+          }
+        ]
+      ],
+      "pssBeforeKiB": 160901,
+      "pssAfterKiB": 156295
+    },
+    "api25": {
+      "events": [
+        [
+          "ready",
+          {
+            "visible": true
+          }
+        ],
+        [
+          "hidden",
+          {
+            "hidden": true
+          }
+        ],
+        [
+          "resumed",
+          {
+            "session": true,
+            "draft": true,
+            "visible": true
+          }
+        ]
+      ],
+      "pssBeforeKiB": 160184,
+      "pssAfterKiB": 150474
+    }
+  },
+  "warmLinksPssKiB": [
+    118221,
+    117891,
+    118692,
+    119093,
+    118992,
+    119401,
+    118891,
+    119539,
+    118532,
+    120880
+  ],
+  "graphicsStress": {
+    "cold": 3,
+    "warm": 3,
+    "scrollSteps": 384,
+    "prepaintPaddingPx": 1280,
+    "note": "Repeated with the same 1280-pixel offscreen painting override used to reproduce a v150 timeout. The release default is 3000 pixels."
+  },
+  "emulation": "Android 7 ARM system images with Cortex-A7 cores. No physical phone measurements.",
+  "backgroundTabEventTimeUnit": "Host milliseconds from test startup"
+}

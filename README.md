@@ -276,6 +276,9 @@ callbacks. These values do not measure hardware refresh rate or touch latency.
 
 ## Startup and memory measurements
 
+See the [Cortex-A7 test results](kiwi/measurements/CORTEX_A7.md) for the
+signed APK, clean installation, profile migration and stability checks.
+
 The [earlier 480p measurements](kiwi/measurements/README.md) compare Kiwi
 and XoBrowser 763216150 on a two-core emulator. They predate the Cortex-A7
 profile.
