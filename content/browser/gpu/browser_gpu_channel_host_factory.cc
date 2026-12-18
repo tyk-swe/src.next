@@ -49,6 +49,18 @@ namespace {
 
 #if BUILDFLAG(IS_ANDROID)
 
+bool NeedsLongerGpuStartupTimeout() {
+  if (base::android::android_info::sdk_int() >=
+      base::android::android_info::SDK_VERSION_OREO) {
+    return false;
+  }
+  // On Nougat, loading the browser and GPU libraries concurrently can
+  // exceed the normal deadline even with both cores online. Check again
+  // on each startup since Android can take a core offline.
+  const long online_cpus = sysconf(_SC_NPROCESSORS_ONLN);
+  return online_cpus == 1 || online_cpus == 2;
+}
+
 // This is used as the stack frame to group these timeout crashes, so avoid
 // renaming it or moving the LOG(FATAL) call.
 NOINLINE void TimedOut() {
@@ -461,17 +473,11 @@ void BrowserGpuChannelHostFactory::RestartTimeout() {
       gpu::kGpuWatchdogTimeout.InSeconds() * gpu::kRestartFactor + 5;
 #endif
 
-  // Some Nougat devices expose two CPUs but have only one online during
-  // startup. Loading the native library on this shared CPU can outlast the
-  // default deadline. Keep a finite timeout for a stalled service.
-  const bool slow_start =
-      base::android::android_info::sdk_int() <
-          base::android::android_info::SDK_VERSION_OREO &&
-      sysconf(_SC_NPROCESSORS_ONLN) == 1;
-  timeout_.Start(FROM_HERE,
-                 slow_start ? base::Minutes(2)
-                            : base::Seconds(kGpuChannelTimeoutInSeconds),
-                 base::BindOnce(&DumpGpuStackOnProcessThread));
+  timeout_.Start(
+      FROM_HERE,
+      NeedsLongerGpuStartupTimeout() ? base::Minutes(2)
+                                     : base::Seconds(kGpuChannelTimeoutInSeconds),
+      base::BindOnce(&DumpGpuStackOnProcessThread));
 #endif  // BUILDFLAG(IS_ANDROID)
 }
 
