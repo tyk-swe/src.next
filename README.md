@@ -54,9 +54,9 @@ partial low-end mode. It uses smaller caches for inactive web storage and
 thread allocations, and avoids duplicate buffers during partial image decodes.
 The mode also adjusts media buffering. It leaves site isolation intact.
 
-Android version code `763216110` identifies this revision of the unofficial
+Android version code `763216120` identifies this revision of the unofficial
 APK. The browser version remains `145.0.7632.161`. To upgrade from
-`763216100` while retaining your profile, install an APK signed with the
+`763216100` or `763216110` while retaining your profile, install an APK signed with the
 same private key over the existing app.
 
 The repository contains a selection of upstream files. The script fetches the

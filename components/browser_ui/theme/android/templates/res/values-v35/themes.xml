@@ -8,7 +8,7 @@ found in the LICENSE file.
 <resources>
     {% for mode in ['Light', 'Dark'] %}
     {% for variant in ['', '.DialogWhenLarge', '.AlertDialog.NoActionBar'] %}
-    <style name="Theme.BrowserUI.{{ mode }}{{ variant }}" parent="Base.Theme.BrowserUI.{{ mode }}{{ variant }}">
+    <style name="Theme.BrowserUI.{{ mode }}{{ variant }}" parent="kiwi.Base.Theme.BrowserUI.{{ mode }}{{ variant }}">
         <item name="android:forceDarkAllowed">false</item>
         {% if not variant %}
         <item name="android:windowSplashScreenBackground">@color/splash_screen_bg</item>

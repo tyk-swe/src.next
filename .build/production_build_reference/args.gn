@@ -7,8 +7,8 @@ default_min_sdk_version = 24
 android_ndk_api_level = 24
 chrome_public_manifest_package = "com.kiwibrowser.browser.unofficial"
 use_unofficial_version_number = false
-# Same upstream engine, second standalone Kiwi release. Leave the ARM ABI digit at zero.
-android_override_version_code = "763216110"
+# Same upstream engine, standalone Kiwi stability update. Leave the ARM ABI digit at zero.
+android_override_version_code = "763216120"
 
 # M145's Android implementation of the extensions system. The desktop-only
 # enable_extensions target depends on Views and cannot be used on Android.

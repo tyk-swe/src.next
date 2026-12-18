@@ -4910,6 +4910,11 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
 
     @Override
     protected void applyThemeOverlays() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // A task restored by Nougat after an update can still reference the previous
+            // APK's theme ID. Apply the current manifest theme before creating the decor.
+            setTheme(R.style.Theme_Chromium_TabbedMode);
+        }
         super.applyThemeOverlays();
 
         if (isIncognitoWindow()) {
