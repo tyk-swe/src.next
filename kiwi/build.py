@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -184,6 +185,43 @@ def output_path(name):
     return Path('out') / name
 
 
+def check_a7_attributes(ir, name):
+    """Check the CPU and ISA on the same function in a ThinLTO object."""
+    required = {'+armv7-a', '+thumb-mode', '+neon', '+vfp4', '+hwdiv', '+hwdiv-arm'}
+    for line in ir.splitlines():
+        if not line.startswith('attributes ') or '"target-cpu"="cortex-a7"' not in line:
+            continue
+        features = re.search(r'"target-features"="([^"]+)"', line)
+        if features and required.issubset(features[1].split(',')):
+            return
+    raise SystemExit(f'{name} is missing Cortex-A7 rendering features')
+
+
+def check_a7_objects(src, out):
+    # The manifest only identifies the ABI. Check actual code generation as
+    # well, including Skia's separate core and Blink's nested source sets.
+    objects = (
+        'cc/cc/layer_tree_settings',
+        'cc/paint/paint/draw_looper',
+        'components/viz/service/service/display_utils',
+        'skia/skia/SkBmpBaseCodec',
+        'skia/skia_core_and_effects/SkBitmap',
+        'third_party/blink/renderer/platform/platform/bitmap_image',
+        'third_party/blink/renderer/platform/loader/loader/resource_fetcher',
+        'third_party/blink/renderer/platform/scheduler/scheduler/main_thread_scheduler_impl',
+        'third_party/harfbuzz-ng/harfbuzz-ng/hb-shape',
+    )
+    clang = src / 'third_party/llvm-build/Release+Asserts/bin/clang'
+    for name in objects:
+        ir = subprocess.check_output([
+            clang, '-Werror=override-module', '-S', '-x', 'ir', '-emit-llvm',
+            '-target', 'thumbv7-unknown-linux-android24', '-mthumb',
+            out / 'obj' / f'{name}.o', '-o', '-',
+        ], text=True)
+        check_a7_attributes(ir, name)
+    print(f'Checked Cortex-A7 code generation in {len(objects)} rendering objects.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Dedicated parent of Chromium src/')
@@ -222,6 +260,8 @@ def main():
     if not args.gen_only:
         run(src, src / 'third_party/ninja/ninja', '-C', build_dir, '-j', str(args.jobs),
             'chrome_public_apk')
+        if re.search(r'^xobrowser_cortex_a7\s*=\s*true\b', profile.read_text(), re.M):
+            check_a7_objects(src, out)
         flags = out / 'gen/extensions/buildflags/buildflags.h'
         verify_apk.check_extension_flags(flags.read_text())
         apk = out / 'apks/ChromePublic.apk'

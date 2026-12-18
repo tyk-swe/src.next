@@ -107,6 +107,10 @@ python3 kiwi/tests/run_webapk_probe.py ../kiwi-build --serial emulator-5554 \
 
 ## What the checks cover
 
+The build checks nine ThinLTO objects for the Cortex-A7 target, Thumb-2,
+NEON, VFPv4 and integer division in both ARM and Thumb mode. Samples cover
+compositing, painting, bitmap decoding, scheduling, page loading and text shaping.
+
 The build runs `kiwi/verify_apk.py` after signing. It checks the package and
 version, launcher, SDK and OpenGL ES requirements, signature, ZIP alignment,
 V8 snapshot, ICU data, resource packs, DEX headers, Java backport, and 32-bit

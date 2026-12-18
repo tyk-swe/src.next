@@ -7,6 +7,7 @@ import("//build/buildflag_header.gni")
 import("//build/compiled_action.gni")
 import("//build/config/compiler/compiler.gni")
 import("//build/config/ui.gni")
+import("//build/config/xobrowser/rendering.gni")
 import("//build/nocompile.gni")
 import("//media/media_options.gni")
 import("//testing/libfuzzer/fuzzer_test.gni")
@@ -350,6 +351,10 @@ component("platform") {
   visibility = []  # Allow re-assignment of list.
   visibility = [ "//third_party/blink/*" ]
   output_name = "blink_platform"
+  if (use_xobrowser_a7_rendering) {
+    configs += [ "//build/config/xobrowser:rendering" ]
+    use_libcxx_modules = false
+  }
 
   sources = [
     "accept_languages_watcher.h",

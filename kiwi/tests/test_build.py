@@ -61,6 +61,17 @@ class ProfileTest(unittest.TestCase):
         self.assertNotIn(args['chrome_public_manifest_package'],
                          ('"org.chromium.chrome"', '"com.kiwibrowser.browser"'))
 
+    def test_renderer_requires_a7_features_on_one_function(self):
+        attrs = ('attributes #0 = { "target-cpu"="cortex-a7" '
+                 '"target-features"="+armv7-a,+thumb-mode,+neon,+vfp4,+hwdiv,+hwdiv-arm" }')
+        build.check_a7_attributes(attrs, 'paint')
+        generic = attrs.replace('cortex-a7', 'generic')
+        for invalid in ('', generic, attrs.replace('+neon', '-neon'),
+                        attrs.replace('+hwdiv-arm', '-hwdiv-arm'),
+                        attrs.replace('+vfp4', '-vfp4') + '\n' + generic):
+            with self.subTest(ir=invalid), self.assertRaisesRegex(SystemExit, 'paint'):
+                build.check_a7_attributes(invalid, 'paint')
+
     def test_optimized_apk(self):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
         for key in ('use_thin_lto', 'thin_lto_enable_optimizations',

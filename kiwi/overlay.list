@@ -195,12 +195,15 @@ media/gpu/gpu_video_encode_accelerator_factory.cc
 media/mojo/services/mojo_video_encode_accelerator_provider.cc
 net/dns/platform_dns_query_executor_android.cc
 skia/BUILD.gn
+third_party/blink/renderer/platform/BUILD.gn
+third_party/blink/renderer/platform/platform.gni
 third_party/crashpad/crashpad/snapshot/linux/system_snapshot_linux.cc
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config.h
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config_components.h
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/libavcodec/codec_list.c
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/libavcodec/parser_list.c
 third_party/ffmpeg/ffmpeg_generated.gni
+third_party/harfbuzz-ng/BUILD.gn
 third_party/kiwi_browser/README.chromium
 third_party/kiwi_desugar/LICENSE
 third_party/kiwi_desugar/LICENSE.r8
