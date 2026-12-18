@@ -71,6 +71,9 @@ def scroll_results(body):
     distance = body['distance']
     positions = body['positions']
     gaps = body['intervals']
+    viewport_wait = body.get('viewportWaitFrames', 0)
+    if type(viewport_wait) is not int or viewport_wait < 0:
+        raise ValueError('Invalid viewport wait')
     if (type(distance) is not int or distance < 64 or
             not isinstance(positions, list) or len(positions) != 65 or
             not isinstance(gaps, list) or len(gaps) != 64):
@@ -83,7 +86,7 @@ def scroll_results(body):
     if any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in gaps):
         raise ValueError('Invalid interval')
     p95 = sorted(gaps)[math.ceil(0.95 * len(gaps)) - 1]
-    return dict(distanceCssPx=distance, intervalsMs=gaps,
+    return dict(distanceCssPx=distance, viewportWaitFrames=viewport_wait, intervalsMs=gaps,
                 medianMs=statistics.median(gaps), p95Ms=p95)
 
 

@@ -317,8 +317,10 @@ repeat the run with `--scroll-delay-ms 2500`. The delay runs on the Android
 device after the first two animation frames. The separate `--settle` interval
 runs on the host before it reads memory usage.
 
-The test checks every position and reports animation frame intervals in
-milliseconds, including the median and 95th percentile. Lower values mean
+Android can deliver the load event while a new tab still has zero height.
+The test waits for a visible, scrollable viewport and records any extra
+frames in `viewportWaitFrames`. The 64 measured steps begin after that wait.
+It checks every position and reports animation frame intervals in milliseconds, including the median and 95th percentile. Lower values mean
 the page received callbacks more frequently. The test uses scripted
 scrolling. It cannot measure touch latency or the refresh rate of a screen.
 

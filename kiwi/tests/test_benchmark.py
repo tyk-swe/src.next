@@ -1,5 +1,8 @@
 from io import BytesIO
 import json
+from pathlib import Path
+import shutil
+import subprocess
 import threading
 import unittest
 from unittest.mock import Mock, patch
@@ -42,6 +45,53 @@ class BenchmarkTest(unittest.TestCase):
                 post.send_response.assert_called_once_with(204)
                 self.assertEqual(done.is_set(), key != first)
             self.assertEqual(times['scroll']['distanceCssPx'], 320)
+
+    def test_viewport_wait_cannot_replace_a_scroll(self):
+        data = dict(distance=128, intervals=[16] * 64,
+                    positions=[min(i, 64 - i) * 4 for i in range(65)])
+        self.assertEqual(bench.scroll_results(data)['viewportWaitFrames'], 0)
+        waited = dict(data, viewportWaitFrames=7)
+        self.assertEqual(bench.scroll_results(waited)['viewportWaitFrames'], 7)
+        for value in (True, -1, 3.5):
+            with self.assertRaisesRegex(ValueError, 'viewport wait'):
+                bench.scroll_results(dict(data, viewportWaitFrames=value))
+        with self.assertRaisesRegex(ValueError, 'Incomplete scroll'):
+            bench.scroll_results(dict(waited, distance=0, positions=[0] * 65))
+
+    @unittest.skipUnless(shutil.which('node'), 'Node.js needed to run the page script')
+    def test_zero_height_during_launch_does_not_count_as_scrolling(self):
+        # The load event and two animation frames can precede Android layout.
+        harness = """
+            let frame = 0;
+            let load;
+            global.window = {addEventListener: (event, fn) => {load = fn;}};
+            global.document = {
+              currentScript: {dataset: {delayMs: '0'}},
+              hidden: false,
+              scrollingElement: {
+                clientWidth: 320, scrollHeight: 2400,
+                get clientHeight() {return frame < 12 ? 0 : 441;}
+              }
+            };
+            global.requestAnimationFrame = fn => {
+              if (++frame > 80) throw Error('Unexpected wait');
+              fn(frame * 16);
+            };
+            global.scrollY = 0;
+            global.scrollTo = (x, y) => {
+              if (frame < 12) throw Error('Moved before layout');
+              global.scrollY = y;
+            };
+            global.fetch = (url, opts) => console.log(opts.body);
+            require(process.argv[1]);
+            load().catch(err => {console.error(err); process.exitCode = 1;});
+        """
+        script = Path(bench.__file__).resolve().with_name('scroll.js')
+        output = subprocess.check_output(['node', '-e', harness, script], text=True, timeout=10)
+        sample = bench.scroll_results(json.loads(output))
+        self.assertEqual(sample['distanceCssPx'], 1764)
+        self.assertEqual(sample['viewportWaitFrames'], 10)
+        self.assertEqual(sample['intervalsMs'], [16] * 64)
 
     def test_process_accounting(self):
         app = bench.PACKAGE

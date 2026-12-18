@@ -6,8 +6,16 @@ window.addEventListener("load", async () => {
   await nextFrame();
   await nextFrame();
   if (delayMs > 0) await new Promise(resolve => setTimeout(resolve, delayMs));
+  // On Nougat an external navigation can finish layout before Android
+  // assigns a height to the tab. Never record stationary samples as scrolls.
   const root = document.scrollingElement;
-  const distance = Math.min(4 * root.clientHeight, root.scrollHeight - root.clientHeight);
+  let viewportWaitFrames = 0;
+  const travel = () => Math.min(4 * root.clientHeight, root.scrollHeight - root.clientHeight);
+  while (document.hidden || root.clientWidth === 0 || travel() < 64) {
+    await nextFrame();
+    viewportWaitFrames++;
+  }
+  const distance = travel();
   const positions = [scrollY];
   const intervals = [];
   let previous = await nextFrame();
@@ -22,6 +30,6 @@ window.addEventListener("load", async () => {
   }
   await fetch("scroll", {
     method: "POST",
-    body: JSON.stringify({distance, positions, intervals}),
+    body: JSON.stringify({distance, positions, intervals, viewportWaitFrames}),
   });
 }, {once: true});
