@@ -29,7 +29,9 @@ class ProfileTest(unittest.TestCase):
                         is_debug='false', is_java_debug='false', debuggable_apks='false',
                         dcheck_always_on='false',
                         generate_about_credits='true', disable_fieldtrial_testing_config='true',
-                        is_desktop_android='true', use_unofficial_version_number='false',
+                        is_desktop_android='false', use_unofficial_version_number='false',
+                        enable_extensions='false', enable_desktop_android_extensions='false',
+                        enable_extensions_core='false',
                         proprietary_codecs='true', ffmpeg_branding='"Chrome"',
                         enable_ffmpeg_video_decoders='true')
         for key, value in expected.items():
@@ -46,7 +48,7 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(args['chrome_orderfile_path'],
                          '"//chrome/android/orderfiles/arm/orderfile.arm.out"')
         code = int(args['android_override_version_code'].strip('"'))
-        self.assertGreater(code, 763216110)
+        self.assertGreater(code, 763216120)
         self.assertLess(code, 763216200)
         self.assertEqual(code % 10, 0)
 

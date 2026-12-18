@@ -7,12 +7,14 @@ default_min_sdk_version = 24
 android_ndk_api_level = 24
 chrome_public_manifest_package = "com.kiwibrowser.browser.unofficial"
 use_unofficial_version_number = false
-# Same upstream engine, standalone Kiwi stability update. Leave the ARM ABI digit at zero.
-android_override_version_code = "763216120"
+# Same upstream engine, XoBrowser for Android 7. Leave the ARM ABI digit at zero.
+android_override_version_code = "763216130"
 
-# M145's Android implementation of the extensions system. The desktop-only
-# enable_extensions target depends on Views and cannot be used on Android.
-is_desktop_android = true
+# Use Chromium's phone build and leave the extension runtime out of the APK.
+is_desktop_android = false
+enable_extensions = false
+enable_desktop_android_extensions = false
+enable_extensions_core = false
 
 is_debug = false
 is_java_debug = false
@@ -46,7 +48,7 @@ enable_arcore = false
 enable_cardboard = false
 enable_openxr = false
 
-# Kiwi's MP4 playback profile. ARMv7 normally relies on a MediaCodec surface
+# XoBrowser's MP4 playback profile. ARMv7 normally relies on a MediaCodec surface
 # that needs Android O, so include the FFmpeg software decoder on Nougat.
 proprietary_codecs = true
 ffmpeg_branding = "Chrome"
