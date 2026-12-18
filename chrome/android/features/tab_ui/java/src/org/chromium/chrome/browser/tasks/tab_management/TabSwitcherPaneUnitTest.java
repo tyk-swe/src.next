@@ -49,6 +49,7 @@ import org.robolectric.shadows.ShadowLooper;
 
 import org.chromium.base.Callback;
 import org.chromium.base.CallbackUtils;
+import org.chromium.base.SysUtils;
 import org.chromium.base.Token;
 import org.chromium.base.supplier.NonNullObservableSupplier;
 import org.chromium.base.supplier.ObservableSupplier;
@@ -552,6 +553,29 @@ public class TabSwitcherPaneUnitTest {
                 HubLayoutAnimationType.FADE_IN,
                 mTabSwitcherPane
                         .createShowHubLayoutAnimatorProvider(mHubContainerView)
+                        .getPlannedAnimationType());
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    public void testNougatAnimationsWithSelectedTab() {
+        SysUtils.setIsLowEndDeviceForTesting(false);
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        createSelectedTab();
+        mTabSwitcherPane.initWithNative();
+        mTabSwitcherPane.createTabSwitcherPaneCoordinator();
+
+        boolean compact = Runtime.getRuntime().availableProcessors() <= 2;
+        assertEquals(compact, SysUtils.useSimpleAnimations());
+        assertEquals(
+                compact ? HubLayoutAnimationType.FADE_IN : HubLayoutAnimationType.SHRINK_TAB,
+                mTabSwitcherPane
+                        .createShowHubLayoutAnimatorProvider(mHubContainerView)
+                        .getPlannedAnimationType());
+        assertEquals(
+                compact ? HubLayoutAnimationType.FADE_OUT : HubLayoutAnimationType.EXPAND_TAB,
+                mTabSwitcherPane
+                        .createHideHubLayoutAnimatorProvider(mHubContainerView)
                         .getPlannedAnimationType());
     }
 

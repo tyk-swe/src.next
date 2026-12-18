@@ -20,6 +20,7 @@ import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.button.MaterialButton;
 
+import org.chromium.base.SysUtils;
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.chrome.browser.theme.ThemeModuleUtils;
 import org.chromium.chrome.browser.ui.appmenu.internal.R;
@@ -222,7 +223,9 @@ class AppMenuItemViewBinder {
             boolean isMenuIconAtStart = model.get(AppMenuItemProperties.MENU_ICON_AT_START);
             view.setTag(
                     R.id.menu_item_enter_anim_id,
-                    AppMenuUtil.buildIconItemEnterAnimator(buttons, isMenuIconAtStart));
+                    SysUtils.useSimpleAnimations()
+                            ? null
+                            : AppMenuUtil.buildIconItemEnterAnimator(buttons, isMenuIconAtStart));
 
             view.setEnabled(false);
         }

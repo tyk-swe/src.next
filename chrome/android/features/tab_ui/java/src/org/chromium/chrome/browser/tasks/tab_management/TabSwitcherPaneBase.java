@@ -87,6 +87,7 @@ public abstract class TabSwitcherPaneBase extends PaneBase
         implements TabSwitcher, TabSwitcherResetHandler {
     private static final String TAG = "TabSwitcherPaneBase";
     private static final int ON_SHOWN_IPH_DELAY = 700;
+    private static final long COMPACT_FADE_DURATION_MS = 150L;
 
     private static boolean sShowIphForTesting;
 
@@ -292,9 +293,12 @@ public abstract class TabSwitcherPaneBase extends PaneBase
                 || isFullSpaceModeOnAndroidXr;
 
         @Nullable Tab tab = getCurrentTab();
-        if (tab == null || SysUtils.isLowEndDevice()) {
+        boolean compact = SysUtils.isLowResourceNougatDevice();
+        if (tab == null || compact || SysUtils.isLowEndDevice()) {
             return FadeHubLayoutAnimationFactory.createFadeInAnimatorProvider(
-                    hubContainerView, HUB_LAYOUT_FADE_DURATION_MS, mOnToolbarAlphaChange);
+                    hubContainerView,
+                    compact ? COMPACT_FADE_DURATION_MS : HUB_LAYOUT_FADE_DURATION_MS,
+                    mOnToolbarAlphaChange);
         } else if (isFullSpaceModeOnAndroidXr && getTabListMode() == TabListMode.GRID) {
             SyncOneshotSupplier<List<View>> animationDataSupplier =
                     requestTabListAnimationData(hubContainerView);
@@ -321,9 +325,12 @@ public abstract class TabSwitcherPaneBase extends PaneBase
             HubContainerView hubContainerView) {
         assert !DeviceFormFactor.isNonMultiDisplayContextOnTablet(hubContainerView.getContext());
         Tab tab = getCurrentTab();
-        if (tab == null || SysUtils.isLowEndDevice()) {
+        boolean compact = SysUtils.isLowResourceNougatDevice();
+        if (tab == null || compact || SysUtils.isLowEndDevice()) {
             return FadeHubLayoutAnimationFactory.createFadeOutAnimatorProvider(
-                    hubContainerView, HUB_LAYOUT_FADE_DURATION_MS, mOnToolbarAlphaChange);
+                    hubContainerView,
+                    compact ? COMPACT_FADE_DURATION_MS : HUB_LAYOUT_FADE_DURATION_MS,
+                    mOnToolbarAlphaChange);
         }
 
         @ColorInt int backgroundColor = getAnimationBackgroundColor();

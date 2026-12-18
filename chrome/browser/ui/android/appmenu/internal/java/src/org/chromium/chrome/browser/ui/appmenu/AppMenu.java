@@ -369,7 +369,10 @@ class AppMenu implements OnKeyListener {
         // Make sure that the popup window will be closed when touch outside of it.
         popup.setOutsideTouchable(true);
 
-        if (!isByPermanentButton) {
+        boolean simpleMenu = SysUtils.useSimpleAnimations();
+        if (simpleMenu) {
+            popup.setAnimationStyle(0);
+        } else if (!isByPermanentButton) {
             popup.setAnimationStyle(
                     isMenuIconAtStart
                             ? R.style.StartIconMenuAnim
@@ -378,15 +381,12 @@ class AppMenu implements OnKeyListener {
                                     : R.style.EndIconMenuAnimBottom));
         }
 
-        // Turn off window animations for low end devices.
-        if (SysUtils.isLowEndDevice()) popup.setAnimationStyle(0);
-
         mCurrentScreenRotation = screenRotation;
         mIsByPermanentButton = isByPermanentButton;
 
         View contentView = createAppMenuContentView(context, addTopPaddingBeforeFirstRow);
 
-        if (SysUtils.isLowEndDevice()) {
+        if (simpleMenu) {
             var sharedDrawable = AppCompatResources.getDrawable(context, R.drawable.popup_bg_8dp);
             if (sharedDrawable != null) {
                 var drawable = sharedDrawable.mutate();
@@ -507,7 +507,7 @@ class AppMenu implements OnKeyListener {
         }
 
         // Don't animate the menu items for low end devices.
-        if (!SysUtils.isLowEndDevice()) {
+        if (!simpleMenu) {
             mListView.addOnLayoutChangeListener(
                     new View.OnLayoutChangeListener() {
                         @Override

@@ -5,6 +5,7 @@ base/android/java/src/org/chromium/base/PackageUtils.java
 base/android/java/src/org/chromium/base/PathUtils.java
 base/android/java/src/org/chromium/base/PowerMonitor.java
 base/android/java/src/org/chromium/base/RadioUtils.java
+base/android/java/src/org/chromium/base/SysUtils.java
 base/android/java/src/org/chromium/base/process_launcher/BindService.java
 base/android/java/src/org/chromium/base/process_launcher/ChildConnectionAllocator.java
 base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnection.java
@@ -21,6 +22,8 @@ build/android/gyp/write_build_config.py
 build/config/android/internal_rules.gni
 build/config/android/rules.gni
 chrome/android/chrome_public_apk_tmpl.gni
+chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
+chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneUnitTest.java
 chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
 chrome/android/java/AndroidManifest.xml
 chrome/android/java/res/drawable/chrome_logo_on_circular_background.xml
@@ -104,6 +107,8 @@ chrome/browser/share/android/java/src/org/chromium/chrome/browser/share/share_sh
 chrome/browser/share/share_ranking.cc
 chrome/browser/share/share_ranking_unittest.cc
 chrome/browser/tabwindow/internal/android/java/src/org/chromium/chrome/browser/tabwindow/TabWindowManagerImpl.java
+chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
+chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuItemViewBinder.java
 chrome/browser/ui/android/default_browser_promo/java/src/org/chromium/chrome/browser/ui/default_browser_promo/DefaultBrowserPromoUtils.java
 chrome/browser/ui/android/logo/java/src/org/chromium/chrome/browser/logo/LogoMediator.java
 chrome/browser/ui/android/night_mode/BUILD.gn

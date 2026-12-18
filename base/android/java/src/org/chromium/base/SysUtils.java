@@ -7,6 +7,7 @@ package org.chromium.base;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.StrictMode;
 
 import org.jni_zero.CalledByNative;
@@ -137,6 +138,32 @@ public class SysUtils {
             sAmountOfPhysicalMemoryKB = detectAmountOfPhysicalMemoryKB();
         }
         return sAmountOfPhysicalMemoryKB;
+    }
+
+    /**
+     * Checks the hardware profile for lighter browser UI and background navigation.
+     * Keep this separate from the system-wide low-end setting, which also changes
+     * the GPU process model and memory policy.
+     */
+    public static boolean isLowResourceNougatDevice(int processorCount) {
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
+                || processorCount < 1
+                || processorCount > 2) {
+            return false;
+        }
+        int memoryKb = amountOfPhysicalMemoryKB();
+        return memoryKb > 0 && memoryKb <= 2 * 1024 * 1024;
+    }
+
+    /** Checks the OS first to avoid querying CPU count on newer Android versions. */
+    public static boolean isLowResourceNougatDevice() {
+        return Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1
+                && isLowResourceNougatDevice(Runtime.getRuntime().availableProcessors());
+    }
+
+    /** Whether to use the low-cost phone animations on this device. */
+    public static boolean useSimpleAnimations() {
+        return isLowEndDevice() || isLowResourceNougatDevice();
     }
 
     /**

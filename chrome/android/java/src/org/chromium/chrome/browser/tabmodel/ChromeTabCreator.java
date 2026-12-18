@@ -9,7 +9,6 @@ import static org.chromium.build.NullUtil.assumeNonNull;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.os.Build;
 import android.text.TextUtils;
 
 import org.chromium.base.IntentUtils;
@@ -183,16 +182,11 @@ public class ChromeTabCreator implements TabCreator, NeedsTabModel, NeedsTabMode
     // Avoid competing with the visible page when queuing links from its context menu.
     static boolean shouldDeferBackgroundLink(
             @TabLaunchType int type, GURL url, int processorCount) {
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1
-                || processorCount > 2
-                || processorCount < 1
-                || (type != TabLaunchType.FROM_LONGPRESS_BACKGROUND
-                        && type != TabLaunchType.FROM_LONGPRESS_BACKGROUND_IN_GROUP)) {
+        if (type != TabLaunchType.FROM_LONGPRESS_BACKGROUND
+                && type != TabLaunchType.FROM_LONGPRESS_BACKGROUND_IN_GROUP) {
             return false;
         }
-        int memoryKb = SysUtils.amountOfPhysicalMemoryKB();
-        return memoryKb > 0
-                && memoryKb <= 2 * 1024 * 1024
+        return SysUtils.isLowResourceNougatDevice(processorCount)
                 && url.isValid()
                 && (UrlConstants.HTTP_SCHEME.equals(url.getScheme())
                         || UrlConstants.HTTPS_SCHEME.equals(url.getScheme()));
