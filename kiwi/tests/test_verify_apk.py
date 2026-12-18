@@ -67,6 +67,24 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
         with self.assertRaisesRegex(ValueError, 'Compressed memory-mapped'):
             verify(b'v8', zipfile.ZIP_DEFLATED)
 
+    def test_webapk_asset(self):
+        def check(version=b'9', files=('webapk9.dex',), header=b'dex\n037\0'):
+            with zipfile.ZipFile(io.BytesIO(), 'w') as archive:
+                archive.writestr('assets/webapk_dex_version.txt', version)
+                for name in files:
+                    archive.writestr('assets/' + name, header +
+                                     b'Lorg/chromium/webapk/lib/runtime_library/WebApkServiceImpl;')
+                verify_apk.check_webapk(archive)
+
+        check()
+        with self.assertRaisesRegex(ValueError, 'version'):
+            check(version=b'8')
+        for files in [(), ('webapk8.dex',), ('webapk8.dex', 'webapk9.dex')]:
+            with self.subTest(files=files), self.assertRaisesRegex(ValueError, 'stale'):
+                check(files=files)
+        with self.assertRaisesRegex(ValueError, 'Invalid Android 7'):
+            check(header=b'dex\n038\0')
+
     def test_wrong_manifest(self):
         for value in ("'24'", "'36'", '.unofficial', 'Kiwi Browser', 'launchable-activity',
                       '145.0.7632.161'):

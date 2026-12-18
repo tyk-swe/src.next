@@ -77,6 +77,8 @@ python3 kiwi/tests/run_shared_memory_probe.py ../kiwi-build --serial emulator-55
 python3 kiwi/tests/run_media_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_class_probe.py ../kiwi-build --serial emulator-5554
 python3 kiwi/tests/run_image_probe.py ../kiwi-build --serial emulator-5554
+python3 kiwi/tests/run_webapk_probe.py ../kiwi-build --serial emulator-5554 \
+  --apk ../kiwi-build/src/out/Kiwi/apks/ChromePublic.apk
 ```
 
 ## What the checks cover
@@ -128,6 +130,14 @@ loads them in a 32-bit ART process without initializing the native engine.
 The image probe uses the share sheet's decoder on Android 7. It compares
 the original bitmap with a scaled preview and checks that invalid and missing
 streams yield an empty preview. It creates its own image in memory.
+
+The WebAPK probe uses the separate service DEX from your own Kiwi build.
+It installs a temporary test app that posts one local notification, checks
+that it appears, cancels it, and then uninstalls the test app. Android 7
+uses direct notifications. Android 8 and newer also support channels.
+The APK verifier checks that the runtime version matches the packaged DEX
+so cached WebAPKs can pick up the update.
+
 Browser startup and navigation require separate tests of the complete APK.
 
 ## Source and attribution

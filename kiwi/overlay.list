@@ -66,6 +66,8 @@ chrome/android/junit/BUILD.gn
 chrome/android/junit/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelperTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreatorUnitTest.java
 chrome/android/webapk/libs/common/src/org/chromium/webapk/lib/common/splash/SplashLayout.java
+chrome/android/webapk/libs/runtime_library/src/org/chromium/webapk/lib/runtime_library/WebApkServiceImpl.java
+chrome/android/webapk/libs/runtime_library_version.gni
 chrome/app/chromium_strings.grd
 chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
 chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/AutofillClientProviderUtils.java

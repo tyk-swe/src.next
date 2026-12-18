@@ -16,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.kiwibrowser.browser.unofficial'
 ABI = 'armeabi-v7a'
+NOUGAT_DEX = (b'dex\n035\0', b'dex\n037\0')
 # Base locale packs shipped by the original standalone M145 build. Gender
 # variants are supplemental packs and can legitimately contain no entries.
 LOCALES = frozenset('''
@@ -160,6 +161,25 @@ def check_assets(archive):
                     f'Compressed memory-mapped asset: {path}')
 
 
+def check_webapk(archive):
+    # WebAPKs can cache this separate DEX until its version changes.
+    config = ROOT / 'chrome/android/webapk/libs/runtime_library_version.gni'
+    match = re.search(r'^runtime_library_version = (\d+)$', config.read_text(), re.M)
+    require(match, 'Cannot determine the WebAPK runtime version')
+    version = match[1]
+    names = archive.namelist()
+    marker = 'assets/webapk_dex_version.txt'
+    require(marker in names and archive.read(marker).strip() == version.encode(),
+            'Incorrect WebAPK runtime version')
+    name = f'assets/webapk{version}.dex'
+    require([n for n in names if re.fullmatch(r'assets/webapk\d+\.dex', n)] == [name],
+            'Missing or stale WebAPK runtime')
+    data = archive.read(name)
+    require(data[:8] in NOUGAT_DEX and
+            b'Lorg/chromium/webapk/lib/runtime_library/WebApkServiceImpl;' in data,
+            'Invalid Android 7 WebAPK service DEX')
+
+
 def check_contents(apk, third):
     ndk = (third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64'
            '/sysroot/usr/lib/arm-linux-androideabi/24')
@@ -176,6 +196,7 @@ def check_contents(apk, third):
         require(all(n.startswith(f'lib/{ABI}/') for n in libs), 'Unexpected ABI in APK')
         check_assets(z)
         check_locales(z)
+        check_webapk(z)
         available = system | {Path(n).name for n in libs}
         exported, _ = dynamic_symbols(readelf, [ndk / n for n in sorted(system)])
         imports = {}
@@ -196,7 +217,7 @@ def check_contents(apk, third):
         found_runtime = False
         for name in dex:
             data = z.read(name)
-            require(data[:8] in (b'dex\n035\0', b'dex\n037\0'),
+            require(data[:8] in NOUGAT_DEX,
                     f'{name} targets a newer Android runtime')
             found_runtime |= data == runtime
         require(found_runtime, 'Missing matching Android 7 Java backport')
