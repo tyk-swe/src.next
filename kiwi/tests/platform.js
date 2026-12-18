@@ -1,6 +1,6 @@
 // Limit all browser state to the loopback test page and its random path.
 function cookie() {
-  const entry = 'kiwi=' + location.pathname.split('/').at(-2);
+  const entry = 'xo' + location.hash.slice(1) + '=' + location.pathname.split('/').at(-2);
   const attributes = '; Path=' + location.pathname + '; SameSite=Strict';
   try {
     document.cookie = entry + attributes;
@@ -18,7 +18,7 @@ function requestResult(request) {
 }
 
 async function database() {
-  const name = location.pathname;
+  const name = location.pathname + location.hash;
   const open = indexedDB.open(name, 1);
   open.onupgradeneeded = () => open.result.createObjectStore('data');
   const db = await requestResult(open);

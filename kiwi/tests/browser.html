@@ -55,8 +55,9 @@
   const timeoutMs = Number(root.dataset.checkTimeoutMs);
   if (root.hasAttribute('data-verify-navigation')) {
     const url = location.href;
-    const path = location.pathname;
-    check('Navigation', document.referrer === url + 'start');
+    const path = location.pathname + location.hash;
+    check('Navigation', location.hash.length > 1 &&
+          document.referrer === new URL('start', location).href);
     try {
       const stored = sessionStorage.getItem(path) === 'tab' &&
                      localStorage.getItem(path) === 'origin';

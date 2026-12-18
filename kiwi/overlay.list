@@ -65,6 +65,8 @@ chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
 chrome/android/junit/BUILD.gn
 chrome/android/junit/src/org/chromium/chrome/browser/compositor/overlays/strip/StripLayoutHelperTest.java
+chrome/android/junit/src/org/chromium/chrome/browser/native_page/NativePageFactoryTest.java
+chrome/android/junit/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegateUnitTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreatorUnitTest.java
 chrome/android/webapk/libs/common/src/org/chromium/webapk/lib/common/splash/SplashLayout.java
 chrome/android/webapk/libs/runtime_library/src/org/chromium/webapk/lib/runtime_library/WebApkServiceImpl.java
@@ -112,6 +114,8 @@ chrome/browser/ui/android/signin/java/src/org/chromium/chrome/browser/ui/signin/
 chrome/browser/ui/android/strings/android_chrome_strings.grd
 chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/ExtensionsUrlOverrideRegistry.java
+chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolverFactory.java
+chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolverFactoryUnitTest.java
 chrome/browser/util/android/java/src/org/chromium/chrome/browser/util/AndroidTaskUtils.java
 components/android_autofill/browser/java/src/org/chromium/components/autofill/AutofillManagerWrapper.java
 components/browser_ui/http_auth/android/java/src/org/chromium/components/browser_ui/http_auth/LoginPrompt.java

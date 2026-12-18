@@ -60,12 +60,15 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
         pages[prefix + 'start'] = ('text/html; charset=utf-8', b"""<!doctype html>
 <title>XoBrowser navigation test</title>
 <script>
-  const path = new URL('./', location).pathname;
+  // A restored browser can navigate to this URL twice. Give each visit its own
+  // values so cleanup in one tab cannot remove another tab's storage test.
+  const visit = crypto.randomUUID();
+  const path = new URL('./', location).pathname + '#' + visit;
   try {
     sessionStorage.setItem(path, 'tab');
     localStorage.setItem(path, 'origin');
   } finally {
-    location.assign('./');
+    location.assign('./#' + visit);
   }
 </script>""")
     if media:
