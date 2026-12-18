@@ -21,18 +21,23 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.ApplicationInfo;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.RemoteException;
 
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.invocation.InvocationOnMock;
@@ -749,6 +754,57 @@ public class ChildProcessConnectionTest {
         ShadowLooper.runUiThreadTasks();
         Assert.assertEquals(exceptionString, connection.getExceptionDuringInit());
         Assert.assertFalse(mFirstServiceConnection.isBound());
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testNougatBindsOnSuppliedHandler() {
+        Handler handler = new Handler(Looper.getMainLooper());
+        Context context =
+                mock(
+                        Context.class,
+                        invocation -> {
+                            if ("bindServiceAsUser".equals(invocation.getMethod().getName())) {
+                                return invocation.getArguments()[3] == handler;
+                            }
+                            return Answers.RETURNS_DEFAULTS.answer(invocation);
+                        });
+        assertTrue(
+                BindService.doBindService(
+                        context,
+                        new Intent(),
+                        mock(ServiceConnection.class),
+                        Context.BIND_AUTO_CREATE,
+                        handler,
+                        Runnable::run,
+                        /* instanceName= */ null));
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testNougatBindingFallsBackWhenHandlerIsUnsupported() {
+        Context context =
+                mock(
+                        Context.class,
+                        invocation -> {
+                            if ("bindServiceAsUser".equals(invocation.getMethod().getName())) {
+                                throw new UnsupportedOperationException();
+                            }
+                            return Answers.RETURNS_DEFAULTS.answer(invocation);
+                        });
+        Intent intent = new Intent();
+        ServiceConnection connection = mock(ServiceConnection.class);
+        when(context.bindService(intent, connection, Context.BIND_AUTO_CREATE)).thenReturn(true);
+        assertTrue(
+                BindService.doBindService(
+                        context,
+                        intent,
+                        connection,
+                        Context.BIND_AUTO_CREATE,
+                        new Handler(Looper.getMainLooper()),
+                        Runnable::run,
+                        /* instanceName= */ null));
+        verify(context).bindService(intent, connection, Context.BIND_AUTO_CREATE);
     }
 
     @Test
