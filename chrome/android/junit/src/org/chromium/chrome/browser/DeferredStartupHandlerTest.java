@@ -4,6 +4,7 @@
 
 package org.chromium.chrome.browser;
 
+import android.os.Build;
 import android.os.MessageQueue;
 import android.os.MessageQueue.IdleHandler;
 
@@ -27,7 +28,9 @@ import java.util.List;
 
 /** Unit tests for DeferredStartupHandler. */
 @RunWith(BaseRobolectricTestRunner.class)
-@Config(manifest = Config.NONE)
+@Config(
+        manifest = Config.NONE,
+        sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1, Build.VERSION_CODES.Q})
 @LooperMode(LooperMode.Mode.LEGACY)
 public class DeferredStartupHandlerTest {
     @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
