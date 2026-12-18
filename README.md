@@ -250,6 +250,9 @@ extension implementation classes in the packaged DEX files.
 
 ## Startup and memory measurements
 
+See the [480p measurements](kiwi/measurements/README.md) for the tested
+versions, device configuration and individual observations.
+
 Use a disposable test profile with first-run setup complete and the screen
 unlocked. The benchmark force-stops XoBrowser between rounds and opens local test
 tabs. It leaves app data intact. Put Android platform tools on your PATH.
