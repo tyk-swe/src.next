@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import re
 import secrets
+import statistics
 import subprocess
 import threading
 import time
@@ -65,7 +66,33 @@ def sample_memory(adb, timeout, previous_pid=None):
             return dict(sample, browserPid=previous_pid, attempts=attempt)
 
 
-def handler(path, times, done):
+def scroll_results(body):
+    """Only count complete trips with a sample after each requested move."""
+    distance = body['distance']
+    positions = body['positions']
+    gaps = body['intervals']
+    if (type(distance) is not int or distance < 64 or
+            not isinstance(positions, list) or len(positions) != 65 or
+            not isinstance(gaps, list) or len(gaps) != 64):
+        raise ValueError('Incomplete scroll')
+    for i, position in enumerate(positions):
+        expected = distance * min(i, 64 - i) / 32
+        if (type(position) not in (int, float) or not math.isfinite(position)
+                or abs(position - expected) > 1):
+            raise ValueError('Unexpected scroll position')
+    if any(type(t) not in (int, float) or not math.isfinite(t) or t <= 0 for t in gaps):
+        raise ValueError('Invalid interval')
+    p95 = sorted(gaps)[math.ceil(0.95 * len(gaps)) - 1]
+    return dict(distanceCssPx=distance, intervalsMs=gaps,
+                medianMs=statistics.median(gaps), p95Ms=p95)
+
+
+def handler(path, times, done, scroll=False):
+    page = PAGE
+    if scroll:
+        script = Path(__file__).with_name('scroll.js').read_bytes()
+        page += b'<script>' + script + b'</script>'
+
     class Request(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path != path:
@@ -73,30 +100,35 @@ def handler(path, times, done):
             times.setdefault('get', time.monotonic())
             self.send_response(200)
             self.send_header('Content-Type', 'text/html')
-            self.send_header('Content-Length', str(len(PAGE)))
+            self.send_header('Content-Length', str(len(page)))
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
-            self.wfile.write(PAGE)
+            self.wfile.write(page)
 
         def do_POST(self):
-            if self.path != path + 'ready' or 'get' not in times:
+            movement = scroll and self.path == path + 'scroll'
+            if 'get' not in times or (not movement and self.path != path + 'ready'):
                 return self.send_error(404)
             try:
                 size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= 256:
+                if not 0 < size <= (8192 if movement else 256):
                     raise ValueError
                 body = json.loads(self.rfile.read(size))
-                elapsed = body['navigationMs']
-                if (body['count'] != 80 or type(elapsed) not in (int, float)
-                        or not math.isfinite(elapsed) or elapsed <= 0):
-                    raise ValueError
-            except (KeyError, TypeError, ValueError):
+                if movement:
+                    times.setdefault('scroll', scroll_results(body))
+                else:
+                    elapsed = body['navigationMs']
+                    if (body['count'] != 80 or type(elapsed) not in (int, float)
+                            or not math.isfinite(elapsed) or elapsed <= 0):
+                        raise ValueError
+                    times.setdefault('navigationMs', elapsed)
+                    times.setdefault('ready', time.monotonic())
+            except (KeyError, TypeError, ValueError, OverflowError):
                 return self.send_error(400)
-            times.setdefault('ready', time.monotonic())
-            times.setdefault('navigationMs', elapsed)
             self.send_response(204)
             self.end_headers()
-            done.set()
+            if 'ready' in times and (not scroll or 'scroll' in times):
+                done.set()
 
         def log_message(self, *args):
             pass
@@ -104,11 +136,11 @@ def handler(path, times, done):
     return Request
 
 
-def measure(adb, timeout, cold):
+def measure(adb, timeout, cold, scroll=False):
     done = threading.Event()
     times = {}
     path = '/kiwi-benchmark/' + secrets.token_hex(12) + '/'
-    with ThreadingHTTPServer(('127.0.0.1', 0), handler(path, times, done)) as server:
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler(path, times, done, scroll)) as server:
         endpoint = f'tcp:{server.server_port}'
         url = f'http://127.0.0.1:{server.server_port}{path}'
         subprocess.run([*adb, 'reverse', '--no-rebind', endpoint, endpoint], check=True)
@@ -122,11 +154,16 @@ def measure(adb, timeout, cold):
                             '-d', url, '-p', PACKAGE, '--es', 'com.android.browser.application_id',
                             'org.kiwibrowser.benchmark'], check=True, timeout=timeout)
             if not done.wait(max(0, timeout - (time.monotonic() - start))):
+                if scroll and 'ready' in times:
+                    raise TimeoutError('The page loaded but did not complete the scroll test')
                 raise TimeoutError('XoBrowser did not render the local benchmark page')
-            return dict(launch='cold' if cold else 'warm',
-                        requestMs=round(1000 * (times['get'] - start)),
-                        readyMs=round(1000 * (times['ready'] - start)),
-                        navigationMs=round(times['navigationMs'], 1))
+            sample = dict(launch='cold' if cold else 'warm',
+                          requestMs=round(1000 * (times['get'] - start)),
+                          readyMs=round(1000 * (times['ready'] - start)),
+                          navigationMs=round(times['navigationMs'], 1))
+            if scroll:
+                sample['scroll'] = times['scroll']
+            return sample
         finally:
             server.shutdown()
             subprocess.run([*adb, 'reverse', '--remove', endpoint], check=False)
@@ -141,6 +178,8 @@ def main():
                         help='Number of links to open without restarting XoBrowser per round')
     parser.add_argument('--timeout', type=int, default=300, help='Seconds per navigation')
     parser.add_argument('--settle', type=int, default=30, help='Seconds before sampling memory')
+    parser.add_argument('--scroll', action='store_true',
+                        help='Check 64 scroll steps and measure animation frame intervals')
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--test-profile', action='store_true', required=True,
                         help='Confirm XoBrowser may be force-stopped and test tabs opened')
@@ -156,7 +195,7 @@ def main():
     for iteration in range(args.rounds):
         pid = None
         for link in range(args.warm_links + 1):
-            sample = measure(adb, args.timeout, cold=link == 0)
+            sample = measure(adb, args.timeout, cold=link == 0, scroll=args.scroll)
             print(iteration + 1, sample, flush=True)
             time.sleep(args.settle)
             sample['memory'] = sample_memory(adb, args.timeout, pid)

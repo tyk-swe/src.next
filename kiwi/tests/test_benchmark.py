@@ -8,6 +8,41 @@ from kiwi.tests import run_benchmark as bench
 
 
 class BenchmarkTest(unittest.TestCase):
+    def test_scroll_requires_every_step_and_a_return_to_the_top(self):
+        positions = [min(i, 64 - i) * 8 for i in range(65)]
+        gaps = [16] * 60 + [72] * 4
+        data = dict(distance=256, positions=positions, intervals=gaps)
+        result = bench.scroll_results(data)
+        self.assertEqual(result['medianMs'], 16)
+        self.assertEqual(result['p95Ms'], 72)
+        for change in (dict(distance=0), dict(positions=positions[:-1]),
+                       dict(positions=positions[:-1] + [8]),
+                       dict(positions=[0] * 65), dict(intervals=gaps[:-1]),
+                       dict(intervals=[True] * 64), dict(intervals=[0] * 64),
+                       dict(intervals=[float('nan')] * 64)):
+            with self.assertRaises(ValueError):
+                bench.scroll_results({**data, **change})
+
+    def test_scroll_waits_for_both_reports(self):
+        for first in ('ready', 'scroll'):
+            done = threading.Event()
+            times = {}
+            request = bench.handler('/test/', times, done, scroll=True)
+            get = Mock(path='/test/', wfile=BytesIO())
+            request.do_GET(get)
+            self.assertIn(b'scrollTo(', get.wfile.getvalue())
+            reports = dict(ready=dict(navigationMs=15, count=80),
+                           scroll=dict(distance=320, intervals=[17] * 64,
+                                       positions=[min(i, 64 - i) * 10 for i in range(65)]))
+            for key in (first, 'scroll' if first == 'ready' else 'ready'):
+                body = json.dumps(reports[key]).encode()
+                post = Mock(path='/test/' + key, headers={'Content-Length': str(len(body))},
+                            rfile=BytesIO(body))
+                request.do_POST(post)
+                post.send_response.assert_called_once_with(204)
+                self.assertEqual(done.is_set(), key != first)
+            self.assertEqual(times['scroll']['distanceCssPx'], 320)
+
     def test_process_accounting(self):
         app = bench.PACKAGE
         def block(pid, name, pss):
@@ -66,6 +101,7 @@ class BenchmarkTest(unittest.TestCase):
         get = Mock(path='/test/', wfile=BytesIO())
         request.do_GET(get)
         self.assertIn(b'requestAnimationFrame', get.wfile.getvalue())
+        self.assertNotIn(b'scrollTo(', get.wfile.getvalue())
         report(path='/different/ready').send_error.assert_called_once_with(404)
         for count, ms in [(20, 10), (80, -2), (80, float('nan')), (80, True)]:
             report(count, ms).send_error.assert_called_once_with(400)

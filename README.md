@@ -262,6 +262,22 @@ The page also reports its own navigation time on the Android clock. After
 each settling interval the script records proportional set size (PSS) from
 Android 7 across the browser and its child processes.
 
+Add `--scroll` to move down the page and back to the top in 64 steps.
+The test checks every position and reports animation frame intervals in
+milliseconds, including the median and 95th percentile. Lower values mean
+the page received callbacks more frequently. The test uses scripted
+scrolling. It cannot measure touch latency or the refresh rate of a screen.
+
+For the 480p target, check that Android sees both CPU cores, about 2 GiB of
+RAM and a 480 × 854 display. The Android 7 emulator can start with only
+one CPU online even when configured for two.
+
+```sh
+adb -s emulator-5554 shell 'cat /sys/devices/system/cpu/online; head -1 /proc/meminfo; wm size; wm density'
+python3 kiwi/tests/run_benchmark.py --serial emulator-5554 --test-profile \
+  --scroll --rounds 3 --warm-links 2 --timeout 900 --report /tmp/xobrowser-scroll.json
+```
+
 Compare medians on the same device with matching profiles, screen size,
 extensions and background activity. Report emulator timings separately from
 hardware measurements. Keep the JSON from incomplete runs separate.
