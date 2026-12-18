@@ -24,11 +24,14 @@ _BROWSER_NAME = re.compile(
 
 
 def _XoBrowserLabel(name, text, lang='en'):
-  if not name.startswith('IDS_') or any(part in name for part in (
-      'POLICY_', 'LICENSE', 'COPYRIGHT', 'TERMS_OF_SERVICE', 'TOS_',
+  if (not name.startswith('IDS_') or
+      name.startswith(('IDS_POLICY_', 'IDS_TOS_', 'IDS_MANAGEMENT_THREAT_'))):
+    return text
+  if any(part in name for part in (
+      'LICENSE', 'COPYRIGHT', 'TERMS_OF_SERVICE',
       'PRIVACY_POLICY', 'WEBSTORE', 'WEB_STORE', 'EXTENSION', 'ENTERPRISE',
       'CHROME_OS', 'CHROMEOS', 'CHROMEBOOK', 'CHROMECAST', 'USER_AGENT',
-      'MANAGEMENT_', 'ABOUT_VERSION', 'ABOUT_CREDITS', 'LEGAL_NOTICE')):
+      'ABOUT_VERSION', 'ABOUT_CREDITS', 'LEGAL_NOTICE')):
     return text
   text = _BROWSER_NAME.sub('XoBrowser', text)
   # Some translations decline the product name. Keep the case ending and

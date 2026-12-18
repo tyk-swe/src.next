@@ -62,6 +62,14 @@ class MessageUnittest(unittest.TestCase):
       self.assertEqual(value, message._XoBrowserLabel('IDS_MENU', value))
     self.assertEqual('Chrome', message._XoBrowserLabel('IDS_TOS_LINK', 'Chrome'))
 
+  def testXoBrowserStorageAndAccountLabels(self):
+    for name in ('IDS_STORAGE_MANAGEMENT_ALL_STORAGE_DESCRIPTION',
+                 'IDS_ACCOUNT_MANAGEMENT_SIGN_OUT',
+                 'IDS_MANAGEMENT_BROWSER_NOTICE',
+                 'IDS_MANAGED_SIGNIN_WITH_USER_POLICY_SUBTITLE'):
+      self.assertEqual('XoBrowser', message._XoBrowserLabel(name, 'Chrome'))
+    self.assertEqual('Chrome', message._XoBrowserLabel('IDS_POLICY_NAME', 'Chrome'))
+
   def testMessage(self):
     root = util.ParseGrdForUnittest('''
         <messages>
