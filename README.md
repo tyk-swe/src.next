@@ -16,7 +16,7 @@ them. Disable or export anything you need from your extensions before upgrading.
 
 ## Upgrading from this fork
 
-The display name is **XoBrowser**. Version code `763216160` keeps
+The display name is **XoBrowser**. Version code `763216170` keeps
 `com.kiwibrowser.browser.unofficial` so that an APK signed with the same
 key can update this fork's Kiwi and XoBrowser builds in place. Install over the old
 app to keep the profile. The official Kiwi app has a different package
@@ -71,7 +71,10 @@ softfp calling convention. Chromium's JavaScript engine keeps its runtime
 CPU detection. The browser leaves CPU frequency and scheduling to Android.
 
 On this phone, XoBrowser uses a short fade for the tab switcher and a
-simpler menu. The policy also applies when Android takes cores offline.
+simpler menu. When there is no tab to restore, build 763216170 lets the
+toolbar appear as the new-tab page loads. This avoids a black transition
+after setup. Existing tabs and incognito restoration keep their usual draw
+conditions. The hardware checks still work when Android takes cores offline.
 Opening an HTTP or HTTPS link in a background tab queues it until you select it.
 This leaves more resources for the visible page. The queued page needs a
 connection when you first switch to it. Links opened in the foreground
@@ -276,8 +279,9 @@ callbacks. These values do not measure hardware refresh rate or touch latency.
 
 ## Startup and memory measurements
 
-See the [Cortex-A7 test results](kiwi/measurements/CORTEX_A7.md) for the
-signed APK, clean installation, profile migration and stability checks.
+The [Cortex-A7 test results](kiwi/measurements/CORTEX_A7.md) cover
+installation, profile migration and stability on build 763216160, before
+the change to drawing the toolbar during first launch.
 
 The [earlier 480p measurements](kiwi/measurements/README.md) compare Kiwi
 and XoBrowser 763216150 on a two-core emulator. They predate the Cortex-A7

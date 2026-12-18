@@ -71,6 +71,7 @@ chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedRootUiCoor
 chrome/android/java/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreator.java
 chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
 chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationManager.java
+chrome/android/java/src/org/chromium/chrome/browser/ui/AppLaunchDrawBlocker.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
 chrome/android/junit/BUILD.gn
@@ -79,6 +80,7 @@ chrome/android/junit/src/org/chromium/chrome/browser/compositor/overlays/strip/S
 chrome/android/junit/src/org/chromium/chrome/browser/native_page/NativePageFactoryTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegateUnitTest.java
 chrome/android/junit/src/org/chromium/chrome/browser/tabmodel/ChromeTabCreatorUnitTest.java
+chrome/android/junit/src/org/chromium/chrome/browser/ui/AppLaunchDrawBlockerUnitTest.java
 chrome/android/webapk/libs/common/src/org/chromium/webapk/lib/common/splash/SplashLayout.java
 chrome/android/webapk/libs/runtime_library/src/org/chromium/webapk/lib/runtime_library/WebApkServiceImpl.java
 chrome/android/webapk/libs/runtime_library_version.gni
