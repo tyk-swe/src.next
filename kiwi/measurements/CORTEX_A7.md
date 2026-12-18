@@ -56,3 +56,44 @@ Workers, WebAssembly and the contents of a downloaded file.
 
 The [recorded checks](763216160-checks.json) include the ABI, code generation
 samples, results by profile, archived package sizes and memory observations.
+
+## Comparison with the previous XoBrowser build
+
+The [80 observations](763216160.csv) compare 763216150 with 763216160 on
+Android 7.0. Each pair started from copies of the same saved data. Two batches
+of five pairs used opposite host CPU assignments. Each round stopped the browser
+for the first navigation and reused its process for the second. Both guests
+reported four Cortex-A7 cores. QEMU used instruction-counted time. The emulator
+and host clocks advance at different rates, so compare the two builds **within
+a column**. These timings cannot predict speed on a phone.
+
+Each row contains the median of ten observations. The first two timings use
+the host clock, beginning with the Android launch command. The callback
+follows layout and two animation frames. First visible content was sampled
+by looking for a different grid color on each navigation, once every two
+seconds. Both differences in visible content are smaller than that interval.
+
+| Grid | Build | Callback (host s) | First visible (host s) | PSS (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Cold | 150 | 51.04 | 54.86 | 114.9 |
+| Cold | 160 | 46.55 | 55.56 | 115.1 |
+| Warm | 150 | 18.84 | 19.93 | 118.1 |
+| Warm | 160 | 18.34 | 19.54 | 118.4 |
+
+On the article feed, the script moved four viewport heights down and back
+in 64 steps, starting immediately after the initial frames. The last two
+columns are measured on the Android clock. The 95th percentile column shows
+the median of the ten per-navigation 95th percentiles.
+
+| Feed | Build | Callback (host s) | Scroll duration (guest ms) | 95th percentile gap (guest ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Cold | 150 | 49.46 | 1,922 | 50.0 |
+| Cold | 160 | 44.66 | 2,381 | 83.3 |
+| Warm | 150 | 17.90 | 1,622 | 33.3 |
+| Warm | 160 | 17.84 | 1,647 | 44.5 |
+
+The cold callback was earlier in build 160. Cold scrolling took 23.9%
+longer, and some frames had longer gaps. Across the four cases, median PSS
+differed by at most 0.4%. A real-device check is needed to judge smoothness.
+The CSV counts intervals greater than 33.4 ms after rounding to a tenth of a
+millisecond. Its empty columns apply only to the other workload.
