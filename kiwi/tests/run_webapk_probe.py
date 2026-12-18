@@ -33,7 +33,7 @@ def main():
         runtime = apk.read('assets/webapk' + version + '.dex')
     print('Testing WebAPK runtime', version, 'on API', api)
     package = 'com.xobrowser.test.webapk.p' + secrets.token_hex(8)
-    test = 'com.xobrowser.test.KiwiWebApkProbe'
+    test = 'com.xobrowser.test.WebApkProbe'
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         manifest = tmp / 'AndroidManifest.xml'
@@ -43,7 +43,7 @@ def main():
     <application android:allowBackup="false" android:testOnly="true" />
     <instrumentation android:name="{test}" android:targetPackage="{package}" />
 </manifest>''')
-        probe = Path(__file__).with_name('KiwiWebApkProbe.java')
+        probe = Path(__file__).with_name('WebApkProbe.java')
         subprocess.run([jdk / 'javac', '--release', '11', '-cp', android, '-d', tmp, probe],
                        check=True)
         subprocess.run([jdk / 'java', '-cp', third / 'r8/cipd/lib/r8.jar',

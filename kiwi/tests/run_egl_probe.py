@@ -17,7 +17,7 @@ def main():
     clang = third / 'llvm-build/Release+Asserts/bin/clang'
     sysroot = third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'
     adb = [third / 'android_sdk/public/platform-tools/adb', '-s', args.serial]
-    device = '/data/local/tmp/kiwi-egl-' + secrets.token_hex(8)
+    device = '/data/local/tmp/xobrowser-egl-' + secrets.token_hex(8)
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / 'egl_probe'
         subprocess.run([

@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /** Run through the same core-library desugaring steps as the browser. */
-public final class KiwiApiProbe {
+public final class ApiProbe {
     public static void main(String[] args) throws Exception {
         String os = Build.VERSION.RELEASE;
         String abi = Build.SUPPORTED_ABIS[0];

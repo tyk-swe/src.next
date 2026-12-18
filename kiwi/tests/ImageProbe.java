@@ -8,7 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 
 /** Exercise the actual share preview decoder on Android without opening a user's files. */
-public final class KiwiImageProbe {
+public final class ImageProbe {
     public static void main(String[] args) throws Exception {
         if (Build.VERSION.SDK_INT != Integer.parseInt(args[0])) throw new AssertionError("SDK");
         Bitmap original = Bitmap.createBitmap(1600, 1200, Bitmap.Config.ARGB_8888);

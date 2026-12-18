@@ -23,16 +23,16 @@ def main():
     android = sdk / 'platforms/android-36/android.jar'
     library = third / 'kiwi_desugar'
     adb = [sdk / 'platform-tools/adb', '-s', args.serial]
-    device = '/data/local/tmp/kiwi-' + secrets.token_hex(8)
+    device = '/data/local/tmp/xobrowser-' + secrets.token_hex(8)
     with tempfile.TemporaryDirectory(dir=src / 'out') as directory:
         tmp = Path(directory)
-        probe = Path(__file__).with_name('KiwiApiProbe.java').resolve()
+        probe = Path(__file__).with_name('ApiProbe.java').resolve()
         subprocess.run([jdk / 'javac', '--release', '11', '-cp', android, '-d', tmp,
                         probe], check=True)
-        subprocess.run([jdk / 'jar', 'cf', 'inputs.jar', 'KiwiApiProbe.class'],
+        subprocess.run([jdk / 'jar', 'cf', 'inputs.jar', 'ApiProbe.class'],
                        check=True, cwd=tmp)
         (tmp / 'keep.txt').write_text(
-            '-keep class KiwiApiProbe { public static void main(java.lang.String[]); }\n')
+            '-keep class ApiProbe { public static void main(java.lang.String[]); }\n')
         subprocess.run([
             sys.executable, src / 'build/android/gyp/proguard.py',
             '--r8-path=../../third_party/r8/cipd/lib/r8.jar',
@@ -53,7 +53,7 @@ def main():
             subprocess.run([*adb, 'push', tmp / 'probe.jar', device + '/'], check=True)
             output = subprocess.check_output([
                 *adb, 'shell', f'CLASSPATH={device}/probe.jar', 'app_process',
-                '/system/bin', 'KiwiApiProbe', '7', f'{device}/probe.txt',
+                '/system/bin', 'ApiProbe', '7', f'{device}/probe.txt',
             ], text=True)
             print(output, end='')
             if f'API {args.api}, armeabi-v7a' not in output or 'PASS ' not in output:

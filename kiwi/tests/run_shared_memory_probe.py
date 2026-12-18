@@ -17,7 +17,7 @@ def main():
     clang = third / 'llvm-build/Release+Asserts/bin/clang++'
     sysroot = third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'
     adb = [third / 'android_sdk/public/platform-tools/adb', '-s', args.serial]
-    device = '/data/local/tmp/kiwi-ashmem-' + secrets.token_hex(8)
+    device = '/data/local/tmp/xobrowser-ashmem-' + secrets.token_hex(8)
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / 'memory_probe'
         subprocess.run([

@@ -10,8 +10,8 @@
 
 int main() {
   constexpr size_t size = 4096;
-  constexpr char text[] = "Kiwi Browser";
-  const int fd = SharedMemoryRegionCreate("Kiwi test", size);
+  constexpr char text[] = "XoBrowser";
+  const int fd = SharedMemoryRegionCreate("XoBrowser test", size);
   assert(fd >= 0);
   assert(SharedMemoryRegionSetProtectionFlags(fd, PROT_READ | PROT_WRITE) == 0);
   void* writer = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);

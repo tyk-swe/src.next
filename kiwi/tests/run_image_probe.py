@@ -23,13 +23,13 @@ def main():
                                   text=True).strip()
     if api not in ('24', '25'):
         raise SystemExit('Use an Android 7.0 or 7.1 device for this probe')
-    device = '/data/local/tmp/kiwi-image-' + secrets.token_hex(8)
+    device = '/data/local/tmp/xobrowser-image-' + secrets.token_hex(8)
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         helper = (src / 'components/browser_ui/share/android/java/src/org/chromium/'
                   'components/browser_ui/share/ShareImageDecoder.java')
         annotations = src / 'build/android/java/src/org/chromium/build/annotations'
-        probe = Path(__file__).with_name('KiwiImageProbe.java')
+        probe = Path(__file__).with_name('ImageProbe.java')
         subprocess.run([jdk / 'javac', '--release', '11', '-cp', android, '-d', tmp,
                         annotations / 'NullMarked.java', annotations / 'Nullable.java',
                         helper, probe], check=True)
@@ -42,7 +42,7 @@ def main():
             subprocess.run([*adb, 'push', jar, device + '/'], check=True)
             output = subprocess.check_output([
                 *adb, 'shell', f'CLASSPATH={device}/image.jar', 'app_process', '/system/bin',
-                'org.chromium.components.browser_ui.share.KiwiImageProbe', api,
+                'org.chromium.components.browser_ui.share.ImageProbe', api,
             ], text=True)
             print(output, end='')
             if f'PASS API {api} ' not in output:

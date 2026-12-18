@@ -20,7 +20,7 @@ def main():
     media = Path(__file__).with_name('media').resolve()
     sysroot = third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot'
     adb = [third / 'android_sdk/public/platform-tools/adb', '-s', args.serial]
-    device = '/data/local/tmp/kiwi-media-' + secrets.token_hex(8)
+    device = '/data/local/tmp/xobrowser-media-' + secrets.token_hex(8)
     with tempfile.TemporaryDirectory() as directory:
         binary = Path(directory) / 'decode'
         subprocess.run([

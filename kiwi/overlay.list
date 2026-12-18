@@ -99,6 +99,7 @@ chrome/app/theme/default_200_percent/chromium/product_logo_32.png
 chrome/app/theme/default_200_percent/chromium/product_logo_name_22.png
 chrome/app/theme/default_200_percent/chromium/product_logo_name_22_white.png
 chrome/browser/BUILD.gn
+chrome/browser/about_flags.cc
 chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
 chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/AutofillClientProviderUtils.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/ImprovedBookmarkRow.java
@@ -107,6 +108,10 @@ chrome/browser/commerce/android/java/src/org/chromium/chrome/browser/commerce/Pr
 chrome/browser/commerce/price_tracking/android/java/src/org/chromium/chrome/browser/price_tracking/PriceDropNotificationManagerImpl.java
 chrome/browser/content_settings/host_content_settings_map_factory.cc
 chrome/browser/educational_tip/java/src/org/chromium/chrome/browser/educational_tip/EducationalTipModuleUtils.java
+chrome/browser/flag-metadata.json
+chrome/browser/flag_descriptions.h
+chrome/browser/flags/android/chrome_feature_list.cc
+chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java
 chrome/browser/fullscreen/android/java/src/org/chromium/chrome/browser/fullscreen/FullscreenOptions.java
 chrome/browser/hub/internal/android/java/src/org/chromium/chrome/browser/hub/ApplyButtonData.java
 chrome/browser/notifications/android/java/src/org/chromium/chrome/browser/notifications/NotificationUmaTracker.java

@@ -88,9 +88,9 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
         </manifest>"""
         verify_apk.check_app_identity(xml)
         for invalid in (
-            xml.replace('com.xobrowser.browser', 'com.kiwibrowser.browser.unofficial'),
+            xml.replace('com.xobrowser.browser', 'com.example.other'),
             xml.replace('browser.File', 'browser2.File'),
-            xml.replace('com.xobrowser.browser.data', 'com.kiwibrowser.browser.unofficial'),
+            xml.replace('com.xobrowser.browser.data', 'com.example.other.data'),
             xml.replace('browser.permission', 'other.permission'),
             xml.replace('<manifest ', '<manifest sharedUserId="shared" '),
         ):

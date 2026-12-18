@@ -146,7 +146,7 @@ def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0):
 def measure(adb, timeout, cold, scroll=False, articles=False, scroll_delay_ms=0):
     done = threading.Event()
     times = {}
-    path = '/kiwi-benchmark/' + secrets.token_hex(12) + '/'
+    path = '/xobrowser-benchmark/' + secrets.token_hex(12) + '/'
     request = handler(path, times, done, scroll, articles, scroll_delay_ms)
     with ThreadingHTTPServer(('127.0.0.1', 0), request) as server:
         endpoint = f'tcp:{server.server_port}'

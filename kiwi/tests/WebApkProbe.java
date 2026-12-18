@@ -1,4 +1,4 @@
-// Exercise the WebAPK service DEX embedded in Kiwi without installing a website.
+// Exercise the WebAPK service DEX embedded in XoBrowser without installing a website.
 package com.xobrowser.test;
 
 import android.app.Activity;
@@ -12,8 +12,8 @@ import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
-public final class KiwiWebApkProbe extends Instrumentation {
-    private static final String TAG = "kiwi-test";
+public final class WebApkProbe extends Instrumentation {
+    private static final String TAG = "xobrowser-test";
     private static final int ID = 145;
 
     @Override

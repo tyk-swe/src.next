@@ -64,23 +64,23 @@ def main():
     jdk = third / 'jdk/current/bin'
     adb = [sdk / 'platform-tools/adb', '-s', args.serial]
     dex = out / 'obj/chrome/android/chrome_public_apk/chrome_public_apk.r8dex.jar'
-    device = '/data/local/tmp/kiwi-classes-' + secrets.token_hex(8)
+    device = '/data/local/tmp/xobrowser-classes-' + secrets.token_hex(8)
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         names = class_names(out)
         (tmp / 'names').write_text('\n'.join(names) + '\n')
-        probe = Path(__file__).with_name('KiwiClassProbe.java').resolve()
+        probe = Path(__file__).with_name('ClassProbe.java').resolve()
         subprocess.run([jdk / 'javac', '--release', '11', '-cp', android, '-d', tmp,
                         probe], check=True)
         subprocess.run([jdk / 'java', '-cp', third / 'r8/cipd/lib/r8.jar',
                         'com.android.tools.r8.D8', '--lib', android, '--min-api', '24',
-                        '--output', tmp / 'test.jar', tmp / 'KiwiClassProbe.class'], check=True)
+                        '--output', tmp / 'test.jar', tmp / 'ClassProbe.class'], check=True)
         subprocess.run([*adb, 'shell', 'mkdir', device], check=True)
         try:
             subprocess.run([*adb, 'push', dex, tmp / 'names', tmp / 'test.jar', device + '/'],
                            check=True)
             subprocess.run([*adb, 'shell', f'CLASSPATH={device}/test.jar:{device}/{dex.name}',
-                            '/system/bin/app_process32', '/system/bin', 'KiwiClassProbe',
+                            '/system/bin/app_process32', '/system/bin', 'ClassProbe',
                             device + '/names'], check=True)
         finally:
             subprocess.run([*adb, 'shell', 'rm', '-rf', device], check=False)

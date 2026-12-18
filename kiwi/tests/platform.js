@@ -24,9 +24,9 @@ async function database() {
   const db = await requestResult(open);
   try {
     const write = db.transaction('data', 'readwrite');
-    await requestResult(write.objectStore('data').put('Kiwi', 1));
+    await requestResult(write.objectStore('data').put('XoBrowser', 1));
     const read = db.transaction('data', 'readonly');
-    return await requestResult(read.objectStore('data').get(1)) === 'Kiwi';
+    return await requestResult(read.objectStore('data').get(1)) === 'XoBrowser';
   } finally {
     db.close();
     await requestResult(indexedDB.deleteDatabase(name));

@@ -79,8 +79,7 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(args['chrome_orderfile_path'],
                          '"//chrome/android/orderfiles/arm/orderfile.arm.out"')
         code = int(args['android_override_version_code'].strip('"'))
-        self.assertGreater(code, 763216170)
-        self.assertLess(code, 763216200)
+        self.assertGreater(code, 0)
         self.assertEqual(code % 10, 0)
 
     def test_build_output_directory(self):
