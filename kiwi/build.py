@@ -222,6 +222,8 @@ def main():
     if not args.gen_only:
         run(src, src / 'third_party/ninja/ninja', '-C', build_dir, '-j', str(args.jobs),
             'chrome_public_apk')
+        flags = out / 'gen/extensions/buildflags/buildflags.h'
+        verify_apk.check_extension_flags(flags.read_text())
         apk = out / 'apks/ChromePublic.apk'
         verify_apk.verify(work, apk)
         print(apk)

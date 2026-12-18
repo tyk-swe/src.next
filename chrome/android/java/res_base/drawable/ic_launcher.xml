@@ -5,7 +5,7 @@ Use of this source code is governed by a BSD-style license that can be
 found in the LICENSE file.
 -->
 
-<!-- Adaptive icons require Android O. Use the Kiwi density-specific bitmap
+<!-- Adaptive icons require Android O. Use the XoBrowser density-specific bitmap
      on every release, including Nougat and its round-icon launchers. -->
 <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
     android:src="@mipmap/app_icon" />

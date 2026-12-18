@@ -25,7 +25,7 @@ const char kEnableSnippetsByDse[] = "ntp_snippets_by_dse.enable";
 
 void RegisterFeedSharedProfilePrefs(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(kEnableSnippets, true);
-  // Start with Discover collapsed on Kiwi. The user can still expand the
+  // Start with Discover collapsed on XoBrowser. The user can still expand the
   // feed, and an explicit choice survives application updates.
   registry->RegisterBooleanPref(kArticlesListVisible, false);
   registry->RegisterBooleanPref(kEnableSnippetsByDse, true);

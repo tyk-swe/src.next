@@ -8,8 +8,8 @@ Security Critical: no
 Shipped: yes
 
 Description:
-Kiwi Browser provides the original launcher artwork and Android user interface
-behavior for this unofficial port.
+XoBrowser builds on Kiwi Browser's Android user interface behavior.
 
 Local Modifications:
-The browser menu and extension controls are adapted to Chromium 145 on Android.
+The browser menu and night mode are adapted for a mobile-only Chromium 145
+build. XoBrowser supplies its own artwork and omits browser extensions.

@@ -21,7 +21,6 @@ EXTRA = {
     'org.chromium.chrome.browser.share.share_sheet.ShareSheetBottomSheetContent',
     'org.chromium.chrome.browser.tabbed_mode.TabbedAppMenuPropertiesDelegate',
     'org.chromium.chrome.browser.toolbar.top.ToolbarPhone',
-    'org.chromium.chrome.browser.ui.extensions.ExtensionUi',
     'org.chromium.components.browser_ui.share.ShareImageDecoder',
     'org.chromium.components.browser_ui.share.ShareImageFileUtils',
     'org.chromium.content.browser.ChildProcessLauncherHelperImpl',

@@ -346,7 +346,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
             modelList.add(buildTranslateMenuItem(currentTab, shouldShowIconBeforeItem()));
         }
 
-        // Kiwi exposes the same policy-checked DevTools action to touch and keyboard users.
+        // XoBrowser exposes the same policy-checked DevTools action to touch and keyboard users.
         if (currentTab != null
                 && shouldShowWebContentsDependentMenuItem(currentTab)
                 && DevToolsWindowAndroid.isDevToolsAllowedFor(

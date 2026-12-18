@@ -15,6 +15,7 @@ is_desktop_android = false
 enable_extensions = false
 enable_desktop_android_extensions = false
 enable_extensions_core = false
+xobrowser_branding = true
 
 is_debug = false
 is_java_debug = false

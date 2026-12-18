@@ -89,7 +89,7 @@ public class SigninFirstRunFragment extends Fragment
                                 /* dismissText= */ FullscreenSigninConfig
                                         .DISMISS_TEXT_NOT_INITIALIZED,
                                 /* logoId= */ 0,
-                                // The unofficial Kiwi build has no Google sign-in client.
+                                // The XoBrowser build has no Google sign-in client.
                                 /* shouldDisableSignin= */ true,
                                 /* surveyType= */ SigninSurveyController.SigninSurveyType.FRE),
                         SigninAccessPoint.START_PAGE);

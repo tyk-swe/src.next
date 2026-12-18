@@ -203,7 +203,7 @@ public class WebContentsDarkModeMessageControllerUnitTest {
         reset(mMockWebContents, mMockSettingsNavigation, mMockTracker);
         setOptOut(true);
         String enabledFeature = USER_ED_FEATURE;
-        String messageTitle = TEST_OPT_OUT_TITLE + " Kiwi";
+        String messageTitle = TEST_OPT_OUT_TITLE + " XoBrowser";
         when(mMockTracker.shouldTriggerHelpUi(eq(enabledFeature))).thenReturn(true);
 
         // Successfully send message.

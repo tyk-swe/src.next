@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a standalone Kiwi APK with Chromium's Android and LLVM tools."""
+"""Check a standalone XoBrowser APK with Chromium's Android and LLVM tools."""
 
 import argparse
 import hashlib
@@ -88,6 +88,7 @@ def check_manifest(badging, manifest=None):
                     if line.startswith('package: ')), '')
     require(f"name='{PACKAGE}'" in package, f'Unexpected package: {package}')
     require(f"versionName='{version}'" in package, f'Unexpected version: {package}')
+    require("versionCode='763216130'" in package, f'Unexpected version code: {package}')
     require('application-debuggable' not in badging.splitlines(),
             'The release application must not be debuggable')
     require(re.search(r"^(?:minSdkVersion|sdkVersion):'24'$", badging, re.M), 'Expected minSdkVersion 24')
@@ -97,8 +98,8 @@ def check_manifest(badging, manifest=None):
     require(has_launcher(manifest) if manifest is not None else
             re.search(r"^launchable-activity: name='[^']+'", badging, re.M),
             'Missing launcher activity')
-    require(re.search(r"^application-label:'Kiwi Browser \(unofficial\)'", badging, re.M),
-            'Missing Kiwi application label')
+    require(re.search(r"^application-label:'XoBrowser'", badging, re.M),
+            'Missing XoBrowser application label')
     return version
 
 
@@ -214,6 +215,22 @@ def check_webapk(archive):
             'Invalid Android 7 WebAPK service DEX')
 
 
+def check_extension_flags(flags):
+    for key in ('ENABLE_EXTENSIONS', 'ENABLE_EXTENSIONS_CORE',
+                'ENABLE_DESKTOP_ANDROID_EXTENSIONS', 'ENABLE_PLATFORM_APPS'):
+        require(f'#define BUILDFLAG_INTERNAL_{key}() (0)' in flags.splitlines(),
+                f'Expected {key} to be disabled')
+
+
+def check_mobile_dex(data):
+    # These JNI names are preserved by R8 in extension-capable Android builds.
+    for name in ('ExtensionActionsBridge', 'ExtensionDeveloperPrivateBridge',
+                 'ExtensionInstallDialogBridge', 'ExtensionUtilBridge',
+                 'ExtensionsToolbarBridge', 'ExtensionsMenuBridge'):
+        descriptor = f'Lorg/chromium/chrome/browser/ui/extensions/{name};'.encode()
+        require(descriptor not in data, f'Browser extension code found: {name}')
+
+
 def check_contents(apk, third):
     ndk = (third / 'android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64'
            '/sysroot/usr/lib/arm-linux-androideabi/24')
@@ -253,6 +270,7 @@ def check_contents(apk, third):
             data = z.read(name)
             require(data[:8] in NOUGAT_DEX,
                     f'{name} targets a newer Android runtime')
+            check_mobile_dex(data)
             found_runtime |= data == runtime
         require(found_runtime, 'Missing matching Android 7 Java backport')
         return len(libs), len(dex)
@@ -278,7 +296,7 @@ def verify(work, apk):
         for chunk in iter(lambda: file.read(1024 * 1024), b''):
             checksum.update(chunk)
     digest = checksum.hexdigest()
-    print(f'Kiwi {version} · Android API 24 · {ABI} · {libs} libraries · {dex} DEX files')
+    print(f'XoBrowser {version} · Android API 24 · {ABI} · {libs} libraries · {dex} DEX files')
     print(f'{digest}  {apk.name}')
 
 

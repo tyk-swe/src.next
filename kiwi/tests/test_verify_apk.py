@@ -9,13 +9,31 @@ from kiwi import verify_apk
 
 
 class ApkTest(unittest.TestCase):
-    MANIFEST = """package: name='com.kiwibrowser.browser.unofficial' versionCode='763216100' versionName='145.0.7632.161'
+    MANIFEST = """package: name='com.kiwibrowser.browser.unofficial' versionCode='763216130' versionName='145.0.7632.161'
 sdkVersion:'24'
 targetSdkVersion:'36'
   uses-gl-es: '0x20000'
-application-label:'Kiwi Browser (unofficial)'
+application-label:'XoBrowser'
 launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
 """
+
+    def test_no_native_extension_platform(self):
+        names = ('ENABLE_EXTENSIONS', 'ENABLE_EXTENSIONS_CORE',
+                 'ENABLE_DESKTOP_ANDROID_EXTENSIONS', 'ENABLE_PLATFORM_APPS')
+        lines = [f'#define BUILDFLAG_INTERNAL_{name}() (0)' for name in names]
+        verify_apk.check_extension_flags('\n'.join(lines))
+        for line in lines:
+            for changed in ('', line.replace('(0)', '(1)')):
+                with self.subTest(flag=line), self.assertRaisesRegex(ValueError, 'disabled'):
+                    verify_apk.check_extension_flags('\n'.join(lines).replace(line, changed))
+
+    def test_rejects_extension_implementation(self):
+        verify_apk.check_mobile_dex(b'Landroidx/window/extensions/WindowExtensions;')
+        for name in (b'ExtensionInstallDialogBridge', b'ExtensionActionsBridge',
+                     b'ExtensionDeveloperPrivateBridge', b'ExtensionsToolbarBridge'):
+            with self.subTest(bridge=name), self.assertRaisesRegex(ValueError, 'extension'):
+                verify_apk.check_mobile_dex(
+                    b'Lorg/chromium/chrome/browser/ui/extensions/' + name + b';')
 
     def test_identity(self):
         self.assertEqual(verify_apk.check_manifest(self.MANIFEST), '145.0.7632.161')
@@ -99,7 +117,7 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
             check(header=b'dex\n038\0')
 
     def test_wrong_manifest(self):
-        for value in ("'24'", "'36'", '.unofficial', 'Kiwi Browser', 'launchable-activity',
+        for value in ("'24'", "'36'", '.unofficial', 'XoBrowser', '763216130', 'launchable-activity',
                       '145.0.7632.161'):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 verify_apk.check_manifest(self.MANIFEST.replace(value, 'invalid'))

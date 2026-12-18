@@ -3522,8 +3522,8 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
       <message name="IDS_FRE_ACCEPT_CONTINUE" desc="Text for first page accept and continue button [CHAR_LIMIT=20]">
         Accept &amp; continue
       </message>
-      <message name="IDS_FRE_WELCOME" desc="Welcome screen for this unofficial browser.">
-        Welcome to Kiwi Browser
+      <message name="IDS_FRE_WELCOME" desc="Text for greeting the user on Chrome First Run">
+        Welcome to Chrome
       </message>
       <message name="IDS_FRE_BROWSER_MANAGED_BY_ORGANIZATION" desc="Text that indicates the browser is managed by policy">
         Your browser is managed by your organization
@@ -4334,7 +4334,7 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
       <message name="IDS_MENU_REQUEST_DESKTOP_SITE_OFF" desc="Accessibility description for when Request Desktop Site is disabled.">
         Turn on Request desktop site
       </message>
-      <message name="IDS_KIWI_NIGHT_MODE" desc="Toggle the browser's dark theme from the Kiwi page menu.">
+      <message name="IDS_KIWI_NIGHT_MODE" desc="Toggle the browser's dark theme from the XoBrowser page menu.">
         Night mode
       </message>
       <message name="IDS_KIWI_BLOCK_INTRUSIVE_ADS" desc="Per-site toggle for Chromium's intrusive ad filter.">

@@ -164,7 +164,7 @@ public class FullscreenSigninMediator
                         mConfig.dismissText,
                         /* showInitialLoadProgressSpinner= */ !mInitialLoadCompleted);
         if (mConfig.shouldDisableSignin) {
-            // The sign-in animation otherwise draws its Chrome logo over the Kiwi artwork.
+            // The sign-in animation otherwise draws its Chrome logo over the XoBrowser artwork.
             mModel.set(FullscreenSigninProperties.SHOW_ANIMATION, false);
         }
 
@@ -322,7 +322,7 @@ public class FullscreenSigninMediator
             mModel.set(FullscreenSigninProperties.SUBTITLE_STRING, null);
         }
 
-        // Keep the terms link and avoid offering Chrome telemetry in Kiwi's local setup.
+        // Keep the terms link and avoid offering Chrome telemetry in XoBrowser's local setup.
         mAllowMetricsAndCrashUploading =
                 !mConfig.shouldDisableSignin && !isMetricsReportingDisabledByPolicy;
         mModel.set(
