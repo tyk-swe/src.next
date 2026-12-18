@@ -85,6 +85,14 @@ class BenchmarkTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing or duplicate'):
             bench.sample_memory(['adb'], 60)
 
+    def test_scroll_delay_is_per_request(self):
+        for delay in (2500, 0):
+            get = Mock(path='/test/', wfile=BytesIO())
+            handler = bench.handler('/test/', {}, threading.Event(),
+                                    scroll=True, scroll_delay_ms=delay)
+            handler.do_GET(get)
+            self.assertIn(f'data-delay-ms="{delay}"'.encode(), get.wfile.getvalue())
+
     def test_articles_preserve_scroll_and_leave_grid_unchanged(self):
         for articles in (True, False):
             get = Mock(path='/test/', wfile=BytesIO())

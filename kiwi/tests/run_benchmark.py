@@ -87,14 +87,15 @@ def scroll_results(body):
                 medianMs=statistics.median(gaps), p95Ms=p95)
 
 
-def handler(path, times, done, scroll=False, articles=False):
+def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0):
     page = PAGE
     if articles:
         style = Path(__file__).with_name('articles.css').read_bytes()
         page = page.replace(b'<h1>', b'<style>' + style + b'</style><h1>', 1)
     if scroll:
         script = Path(__file__).with_name('scroll.js').read_bytes()
-        page += b'<script>' + script + b'</script>'
+        start = f'<script data-delay-ms="{scroll_delay_ms:d}">'.encode()
+        page += start + script + b'</script>'
 
     class Request(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -139,11 +140,11 @@ def handler(path, times, done, scroll=False, articles=False):
     return Request
 
 
-def measure(adb, timeout, cold, scroll=False, articles=False):
+def measure(adb, timeout, cold, scroll=False, articles=False, scroll_delay_ms=0):
     done = threading.Event()
     times = {}
     path = '/kiwi-benchmark/' + secrets.token_hex(12) + '/'
-    request = handler(path, times, done, scroll, articles)
+    request = handler(path, times, done, scroll, articles, scroll_delay_ms)
     with ThreadingHTTPServer(('127.0.0.1', 0), request) as server:
         endpoint = f'tcp:{server.server_port}'
         url = f'http://127.0.0.1:{server.server_port}{path}'
@@ -186,24 +187,30 @@ def main():
                         help='Use a long article feed with gradients, text and shadows')
     parser.add_argument('--scroll', action='store_true',
                         help='Check 64 scroll steps and measure animation frame intervals')
+    parser.add_argument('--scroll-delay-ms', type=int, default=0,
+                        help='Delay scrolling after the first two frames on the device')
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--test-profile', action='store_true', required=True,
                         help='Confirm XoBrowser may be force-stopped and test tabs opened')
     args = parser.parse_args()
     if min(args.rounds, args.warm_links, args.timeout, args.settle) < 1:
         parser.error('Rounds, warm links, timeout and settle interval must be positive.')
+    if args.scroll_delay_ms and not args.scroll:
+        parser.error('--scroll-delay-ms requires --scroll.')
+    if not 0 <= args.scroll_delay_ms < args.timeout * 1000:
+        parser.error('The scroll delay must be nonnegative and shorter than the timeout.')
     if args.report.exists():
         parser.error('Specify a new report file.')
     adb = [args.adb, '-s', args.serial]
     report = dict(device=device_info(adb), rounds=args.rounds, warmLinks=args.warm_links,
                   workload='articles' if args.articles else 'grid',
-                  settleSeconds=args.settle, samples=[])
+                  scrollDelayMs=args.scroll_delay_ms, settleSeconds=args.settle, samples=[])
     print(report['device'], flush=True)
     for iteration in range(args.rounds):
         pid = None
         for link in range(args.warm_links + 1):
             sample = measure(adb, args.timeout, cold=link == 0, scroll=args.scroll,
-                             articles=args.articles)
+                             articles=args.articles, scroll_delay_ms=args.scroll_delay_ms)
             print(iteration + 1, sample, flush=True)
             time.sleep(args.settle)
             sample['memory'] = sample_memory(adb, args.timeout, pid)

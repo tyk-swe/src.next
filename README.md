@@ -308,6 +308,11 @@ drawn in CSS. The default page is a two-column grid. Both use 80 items served
 over loopback. Compare runs with the same workload.
 
 Add `--scroll` to move down the page and back to the top in 64 steps.
+To compare immediate scrolling with scrolling after the page has settled,
+repeat the run with `--scroll-delay-ms 2500`. The delay runs on the Android
+device after the first two animation frames. The separate `--settle` interval
+runs on the host before it reads memory usage.
+
 The test checks every position and reports animation frame intervals in
 milliseconds, including the median and 95th percentile. Lower values mean
 the page received callbacks more frequently. The test uses scripted
