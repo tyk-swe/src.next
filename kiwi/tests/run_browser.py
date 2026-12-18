@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Open a loopback page in an installed Kiwi build and check its actual renderer."""
+"""Open a loopback page in an installed XoBrowser build and check its actual renderer."""
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,7 +18,7 @@ PLATFORM_CHECKS = {'Cookie', 'IndexedDB', 'Web Worker', 'WebAssembly'}
 
 
 def handler(prefix, reports, done, extensions=False, media=False, navigation=False,
-            download=None, check_timeout=None, platform=False):
+            download=None, check_timeout=None, platform=False, no_extensions=False):
     expected = CHECKS | ({'Manifest V2', 'Manifest V3'} if extensions else set())
     page = Path(__file__).with_name('browser.html').read_bytes()
     if check_timeout is not None:
@@ -26,6 +26,11 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
             raise ValueError('Use a check timeout between 1 and 86400 seconds')
         attribute = f'data-check-timeout-ms="{check_timeout * 1000}"'.encode()
         page = page.replace(b'<html ', b'<html ' + attribute + b' ', 1)
+    if extensions and no_extensions:
+        raise ValueError('Choose only one extension test mode')
+    if no_extensions:
+        page = page.replace(b'<html ', b'<html data-no-extensions ', 1)
+        expected = expected | {'No MV2 activity', 'No MV3 activity'}
     if extensions:
         page = page.replace(b'<html ', b'<html data-verify-extensions ')
     if media:
@@ -42,8 +47,8 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
         page = page.replace(b'id="download" hidden', link.encode())
     pages = {
         prefix: ('text/html; charset=utf-8', page),
-        prefix + 'kiwi.svg': ('image/svg+xml', (ROOT / 'kiwi_logo_circle.svg').read_bytes()),
-        prefix + 'download.txt': ('text/plain; charset=utf-8', b'Kiwi download test\n'),
+        prefix + 'xobrowser.svg': ('image/svg+xml', (ROOT / 'kiwi/brand/xobrowser.svg').read_bytes()),
+        prefix + 'download.txt': ('text/plain; charset=utf-8', b'XoBrowser download test\n'),
     }
 
     if download:
@@ -53,7 +58,7 @@ def handler(prefix, reports, done, extensions=False, media=False, navigation=Fal
             'text/javascript; charset=utf-8', Path(__file__).with_name('platform.js').read_bytes())
     if navigation:
         pages[prefix + 'start'] = ('text/html; charset=utf-8', b"""<!doctype html>
-<title>Kiwi navigation test</title>
+<title>XoBrowser navigation test</title>
 <script>
   const path = new URL('./', location).pathname;
   try {
@@ -134,7 +139,7 @@ def device_info(adb):
     abi = re.search(r'^\s*primaryCpuAbi=(\S+)', package, re.M)
     code = re.search(r'^\s*versionCode=(\d+)\b', package, re.M)
     if not version or not code or not abi:
-        raise SystemExit('Could not verify the installed Kiwi version and ABI')
+        raise SystemExit('Could not verify the installed XoBrowser version and ABI')
     return {'androidRelease': release, 'androidApi': int(api), 'package': PACKAGE,
             'versionName': version[1], 'versionCode': int(code[1]), 'primaryCpuAbi': abi[1]}
 
@@ -157,8 +162,11 @@ def main():
                         help='Decode H.264 and AAC, then check the pixel and audio samples')
     parser.add_argument('--platform', action='store_true',
                         help='Check cookies, IndexedDB, Web Workers and WebAssembly')
-    parser.add_argument('--extensions', action='store_true',
-                        help='Require both loopback test extensions to be installed')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--extensions', action='store_true',
+                      help='Confirm both loopback fixtures work on the old Kiwi profile')
+    mode.add_argument('--no-extensions', action='store_true',
+                      help='Verify neither fixture runs after upgrading that profile')
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
@@ -169,9 +177,9 @@ def main():
     reports = []
     done = threading.Event()
     prefix = '/kiwi-check/' + secrets.token_hex(12) + '/'
-    download = f'kiwi-{secrets.token_hex(10)}.txt' if args.download else None
+    download = f'xobrowser-{secrets.token_hex(10)}.txt' if args.download else None
     test = handler(prefix, reports, done, args.extensions, args.media, args.navigation,
-                   download, args.check_timeout, args.platform)
+                   download, args.check_timeout, args.platform, args.no_extensions)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'
@@ -184,7 +192,7 @@ def main():
             subprocess.run([*adb, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
                             '-d', url, '-p', PACKAGE], check=True)
             if not done.wait(args.timeout):
-                raise SystemExit('Timed out before Kiwi reported the page checks')
+                raise SystemExit('Timed out before XoBrowser reported the page checks')
             print(json.dumps(reports[0], indent=2))
             if args.screenshot:
                 image = subprocess.check_output([*adb, 'exec-out', 'screencap', '-p'])

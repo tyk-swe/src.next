@@ -39,6 +39,22 @@ class MessageUnittest(unittest.TestCase):
         ('Chrome: %1$s', 'XoBrowser: %1$s')]:
       self.assertEqual(expected, message._XoBrowserLabel('IDS_MENU', src))
 
+  def testXoBrowserLocalizedNames(self):
+    for lang, text, expected in [
+        ('fi', 'Tervetuloa Chromeen', 'Tervetuloa XoBrowseriin'),
+        ('fi', 'Tietoja Chromesta', 'Tietoja XoBrowserista'),
+        ('bs', 'O Chromeu', 'O XoBrowseru'),
+        ('hr', 'Chromeov', 'XoBrowserov'),
+        ('cs', 'Chromu', 'XoBrowseru'),
+        ('sk', 'Chromom', 'XoBrowserom'),
+        ('sl', 'Dobrodošli v Chromu', 'Dobrodošli v XoBrowserju'),
+        ('sl', 'Chromovega', 'XoBrowserjevega'),
+        ('uz', 'Chromening', 'XoBrowserning'),
+        ('sv', 'Chromes', 'XoBrowsers'),
+        ('en-XA', 'Çĥrömé', 'XoBrowser')]:
+      with self.subTest(lang=lang):
+        self.assertEqual(expected, message._XoBrowserLabel('IDS_MENU', text, lang))
+
   def testXoBrowserKeepsExternalNames(self):
     for value in ['Chrome OS', 'Chrome Web Store', 'Chrome Enterprise',
                   'ChromeOS', 'Chrome/145', 'The Chromium Authors',

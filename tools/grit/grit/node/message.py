@@ -23,14 +23,35 @@ _BROWSER_NAME = re.compile(
     r'Help Center|Browser Cloud Management|DevTools|Authors|Project|Projects)\b)')
 
 
-def _XoBrowserLabel(name, text):
+def _XoBrowserLabel(name, text, lang='en'):
   if not name.startswith('IDS_') or any(part in name for part in (
       'POLICY_', 'LICENSE', 'COPYRIGHT', 'TERMS_OF_SERVICE', 'TOS_',
       'PRIVACY_POLICY', 'WEBSTORE', 'WEB_STORE', 'EXTENSION', 'ENTERPRISE',
       'CHROME_OS', 'CHROMEOS', 'CHROMEBOOK', 'CHROMECAST', 'USER_AGENT',
       'MANAGEMENT_', 'ABOUT_VERSION', 'ABOUT_CREDITS', 'LEGAL_NOTICE')):
     return text
-  return _BROWSER_NAME.sub('XoBrowser', text)
+  text = _BROWSER_NAME.sub('XoBrowser', text)
+  # Some translations decline the product name. Keep the case ending and
+  # adjust its stem, without replacing unrelated words like "Chromebook".
+  if lang == 'fi':
+    return re.sub(r'\bChrome(en|n|ssa|sta|a|lla|e)\b',
+                  lambda m: 'XoBrowseri' + {'en': 'in', 'e': 'i'}.get(
+                      m[1], m[1]), text)
+  if lang in ('bs', 'hr'):
+    return re.sub(r'\bChrome(a|u|ov(?:a|e|i|ih|og|om|u)?)\b',
+                  r'XoBrowser\1', text)
+  if lang in ('cs', 'sk'):
+    return re.sub(r'\bChrom(u|om)\b', r'XoBrowser\1', text)
+  if lang == 'sl':
+    text = re.sub(r'\bChrom(a|u)\b', r'XoBrowserj\1', text)
+    return re.sub(r'\bChromov(a|e|ega|ih|imi|o)?\b', r'XoBrowserjev\1', text)
+  if lang == 'uz':
+    return re.sub(r'\bChrome(ni|ning|da|dan|ga)\b', r'XoBrowser\1', text)
+  if lang in ('sv', 'da'):
+    return re.sub(r'\bChromes\b', 'XoBrowsers', text)
+  if lang == 'en-XA':
+    return text.replace('Çĥrömé', 'XoBrowser')
+  return text
 
 
 # Matches exactly three dots ending a line or followed by whitespace.
@@ -286,9 +307,9 @@ class MessageNode(base.ContentNode):
     # Always remove all byte order marks (\uFEFF) https://crbug.com/1033305
     msg = msg.replace('\uFEFF','')
     # Substitute after the XTB lookup so localized strings keep their IDs.
-    if (('Chrome' in msg or 'Chromium' in msg)
+    if (('Chrom' in msg or lang == 'en-XA')
         and getattr(self.GetRoot(), 'defines', {}).get('_xobrowser')):
-      msg = _XoBrowserLabel(self.attrs.get('name', ''), msg)
+      msg = _XoBrowserLabel(self.attrs.get('name', ''), msg, lang)
     return msg.replace('[GRITLANGCODE]', lang)
 
   def NameOrOffset(self):

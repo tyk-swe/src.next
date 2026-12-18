@@ -2,8 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kiwi compatibility test</title>
-<link rel="icon" href="kiwi.svg">
+<title>XoBrowser compatibility test</title>
+<link rel="icon" href="xobrowser.svg">
 <style>
   body { margin: 0 auto; max-width: 36rem; padding: 1.6rem; color: #172a29;
          background: #fafbf9; font: 1rem/1.45 system-ui, sans-serif; }
@@ -18,7 +18,7 @@
   p { overflow-wrap: anywhere; font-size: .82rem; }
   a { color: #00645e; }
 </style>
-<header><img src="kiwi.svg" alt="" width="58" height="58"><b>Kiwi Browser</b></header>
+<header><img src="xobrowser.svg" alt="" width="58" height="58"><b>XoBrowser</b></header>
 <h1 id="result">Checking the browser…</h1>
 <a id="download" hidden>Download a test file</a>
 <ul id="checks"></ul>
@@ -49,7 +49,7 @@
   } catch (e) { check('Canvas', false); }
   try {
     const response = await fetch('download.txt');
-    check('Local network', await response.text() === 'Kiwi download test\n');
+    check('Local network', await response.text() === 'XoBrowser download test\n');
   } catch (e) { check('Local network', false); }
   const root = document.documentElement;
   const timeoutMs = Number(root.dataset.checkTimeoutMs);
@@ -124,6 +124,12 @@
         check(name, false);
       }
     }
+  }
+  if (root.hasAttribute('data-no-extensions')) {
+    // Give both old content scripts and their background contexts time to reply.
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    check('No MV2 activity', !root.hasAttribute('data-kiwi-mv2'));
+    check('No MV3 activity', !root.hasAttribute('data-kiwi-mv3'));
   }
   const ok = Object.values(report.checks).every(Boolean);
   document.querySelector('#result').textContent = ok ? 'Browser checks passed' : 'Check failed';

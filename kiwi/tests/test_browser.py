@@ -7,6 +7,20 @@ from kiwi.tests import run_browser
 
 
 class BrowserReportTest(unittest.TestCase):
+    def test_disabled_extensions_check(self):
+        with self.assertRaisesRegex(ValueError, 'one extension test mode'):
+            run_browser.handler('/test/', [], None, extensions=True, no_extensions=True)
+        server = run_browser.handler('/test/', [], None, no_extensions=True)
+        page = Mock(path='/test/', wfile=BytesIO())
+        server.do_GET(page)
+        html = page.wfile.getvalue()
+        self.assertIn(b'data-no-extensions', html.split(b'<html ', 1)[1].split(b'>', 1)[0])
+        self.assertIn(b'No MV2 activity', html)
+        self.assertIn(b'No MV3 activity', html)
+        icon = Mock(path='/test/xobrowser.svg', wfile=BytesIO())
+        server.do_GET(icon)
+        self.assertIn(b'<title id="title">XoBrowser</title>', icon.wfile.getvalue())
+
     def test_platform_module_is_opt_in(self):
         for enabled in (True, False):
             with self.subTest(enabled=enabled):
@@ -58,7 +72,7 @@ class BrowserReportTest(unittest.TestCase):
     @patch('subprocess.check_output')
     def test_missing_browser(self, check_output):
         check_output.return_value = '7.0\n24\nUnable to find package\n'
-        with self.assertRaisesRegex(SystemExit, 'installed Kiwi'):
+        with self.assertRaisesRegex(SystemExit, 'installed XoBrowser'):
             run_browser.device_info(['adb'])
 
     @patch('subprocess.run')
