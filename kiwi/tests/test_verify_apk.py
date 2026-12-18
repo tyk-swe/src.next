@@ -67,6 +67,19 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
         with self.assertRaisesRegex(ValueError, 'Compressed memory-mapped'):
             verify(b'v8', zipfile.ZIP_DEFLATED)
 
+    def test_nougat_activity_themes(self):
+        self.assertEqual(verify_apk.ACTIVITY_THEMES[0x7f15046d], 'Theme.Chromium.TabbedMode')
+        rows = [f'    resource {number:#010x} style/{name}'
+                for number, name in verify_apk.ACTIVITY_THEMES.items()]
+        table = '\n'.join(rows)
+        verify_apk.check_activity_themes(table)
+        for replacement in ['0x7f150473 style/Theme.Chromium.TabbedMode',
+                            '0x7f15046d style/Theme.Chromium.Multiwindow.CloseConfirmDialog']:
+            changed = table.replace('0x7f15046d style/Theme.Chromium.TabbedMode', replacement)
+            with self.subTest(replacement=replacement), self.assertRaisesRegex(
+                    ValueError, '0x7f15046d'):
+                verify_apk.check_activity_themes(changed)
+
     def test_webapk_asset(self):
         def check(version=b'9', files=('webapk9.dex',), header=b'dex\n037\0'):
             with zipfile.ZipFile(io.BytesIO(), 'w') as archive:

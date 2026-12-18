@@ -17,6 +17,31 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.kiwibrowser.browser.unofficial'
 ABI = 'armeabi-v7a'
 NOUGAT_DEX = (b'dex\n035\0', b'dex\n037\0')
+# Android 7 can restore a task with the previous APK's theme ID. Preserve
+# the manifest themes used by the first 145.0.7632.161 release (763216100).
+ACTIVITY_THEMES = {
+    0x7f1501a5: 'LauncherTheme',
+    0x7f150458: 'Theme.BrowserUI.DayNight.AlertDialog.NoActionBar',
+    0x7f15045d: 'Theme.BrowserUI.NoDisplay',
+    0x7f15045e: 'Theme.BrowserUI.Translucent',
+    0x7f15045f: 'Theme.BrowserUI.Translucent.NoTitleBar',
+    0x7f150461: 'Theme.Chromium.Activity',
+    0x7f150462: 'Theme.Chromium.Activity.FakeTranslucent',
+    0x7f150463: 'Theme.Chromium.Activity.Fullscreen',
+    0x7f150464: 'Theme.Chromium.Activity.Fullscreen.Transparent',
+    0x7f150465: 'Theme.Chromium.ClearDataDialogActivity',
+    0x7f150466: 'Theme.Chromium.DialogWhenLarge',
+    0x7f150469: 'Theme.Chromium.SearchActivity',
+    0x7f15046a: 'Theme.Chromium.Settings',
+    0x7f15046b: 'Theme.Chromium.Settings.ManageSpace',
+    0x7f15046c: 'Theme.Chromium.SigninAndHistorySyncActivity',
+    0x7f15046d: 'Theme.Chromium.TabbedMode',
+    0x7f15046e: 'Theme.Chromium.Webapp',
+    0x7f15046f: 'Theme.Chromium.Webapp.Translucent',
+    0x7f150471: 'Theme.Chromium.WithWindowAnimation',
+    0x7f15049d: 'Theme.Material3Expressive.DayNight',
+    0x7f1504df: 'Theme.PlayCore.Transparent',
+}
 # Base locale packs shipped by the original standalone M145 build. Gender
 # variants are supplemental packs and can legitimately contain no entries.
 LOCALES = frozenset('''
@@ -161,6 +186,15 @@ def check_assets(archive):
                     f'Compressed memory-mapped asset: {path}')
 
 
+def check_activity_themes(resources):
+    styles = {int(number, 16): name for number, name in re.findall(
+        r'^\s*resource (0x[0-9a-fA-F]+) style/(\S+)', resources, re.M)}
+    for number, expected in ACTIVITY_THEMES.items():
+        actual = styles.get(number)
+        require(actual == expected,
+                f'Android 7 activity theme {number:#010x} must be {expected}, found {actual}')
+
+
 def check_webapk(archive):
     # WebAPKs can cache this separate DEX until its version changes.
     config = ROOT / 'chrome/android/webapk/libs/runtime_library_version.gni'
@@ -232,6 +266,9 @@ def verify(work, apk):
     analyzer = third / 'android_sdk/public/cmdline-tools/latest/bin/apkanalyzer'
     manifest = subprocess.check_output([analyzer, 'manifest', 'print', apk], env=env)
     version = check_manifest(badging, manifest)
+    resources = subprocess.check_output(
+        [tools / 'aapt2', 'dump', 'resources', '--no-values', apk], text=True)
+    check_activity_themes(resources)
     subprocess.run([tools / 'apksigner', 'verify', '--verbose', '--print-certs',
                     '--min-sdk-version', '24', apk], env=env, check=True)
     subprocess.run([tools / 'zipalign', '-c', '4', apk], check=True)

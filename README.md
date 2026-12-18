@@ -56,8 +56,10 @@ The mode also adjusts media buffering. It leaves site isolation intact.
 
 Android version code `763216120` identifies this revision of the unofficial
 APK. The browser version remains `145.0.7632.161`. To upgrade from
-`763216100` or `763216110` while retaining your profile, install an APK signed with the
-same private key over the existing app.
+`763216100` or `763216110` while retaining your profile, install an APK signed
+with the same private key over the existing app. Skip the withdrawn
+`763216110` build, which could crash when Android restored a task after an
+update.
 
 The repository contains a selection of upstream files. The script fetches the
 full source and dependencies, checks revisions, applies only the files named
@@ -89,6 +91,8 @@ V8 snapshot, ICU data, resource packs, DEX headers, Java backport, and 32-bit
 ARM shared objects. It validates the indexes of all 83 base locale packs and
 compares their translation IDs, including aliases, with the US English pack.
 It checks native dependencies against the Android 7 system libraries.
+It also compares the IDs of 21 manifest themes with the original release.
+Android 7 can restore a window with its old theme ID after an in-place update.
 Run it separately with the command below.
 
 ```sh
