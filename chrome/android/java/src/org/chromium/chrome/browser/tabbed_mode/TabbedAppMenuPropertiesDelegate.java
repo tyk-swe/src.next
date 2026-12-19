@@ -417,16 +417,11 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                     new MVCListAdapter.ListItem(
                             AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
                             buildModelForMenuItemWithCheckbox(
-                                    R.id.xobrowser_intrusive_ads_id,
-                                    R.string.xobrowser_block_intrusive_ads,
+                                    R.id.xobrowser_block_ads_id,
+                                    R.string.xobrowser_block_ads,
                                     Resources.ID_NULL,
-                                    R.id.xobrowser_intrusive_ads_check_id,
+                                    R.id.xobrowser_block_ads_check_id,
                                     ads == ContentSetting.BLOCK)));
-        }
-
-        // Auto Dark
-        if (shouldShowAutoDarkItem(currentTab, isNativePage)) {
-            modelList.add(buildAutoDarkItem(currentTab, isNativePage, shouldShowIconBeforeItem()));
         }
 
         // Paint Preview

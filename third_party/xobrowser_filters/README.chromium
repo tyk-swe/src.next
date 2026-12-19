@@ -1,0 +1,21 @@
+Name: EasyList and EasyPrivacy network filters
+Short Name: EasyList
+URL: https://github.com/easylist/easylist
+Version: 61c906a2b0d2fea37b7b3351f47a5393bd1f7144
+Revision: 61c906a2b0d2fea37b7b3351f47a5393bd1f7144
+Update Mechanism: Manual
+License: CC-BY-SA-3.0
+License File: LICENSE
+Security Critical: no
+Shipped: yes
+
+Description:
+Network filters by The EasyList authors (https://easylist.to/).
+XoBrowser uses the Creative Commons license option for the list data.
+https://easylist.to/pages/licence.html
+
+Local Modifications:
+snapshot.py collects the network sections of the two default templates,
+excluding cosmetic, popup and engine-specific sections. The build compiles
+supported rules to read-only tables. The adapted list data is distributed
+under CC BY-SA 3.0. No subscription is downloaded at runtime.

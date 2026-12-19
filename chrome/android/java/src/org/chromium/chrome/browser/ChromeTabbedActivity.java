@@ -825,8 +825,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                         @Override
                         public void onFinishingTabClosure(
                                 Tab tab, @TabClosingSource int closingSource) {
-                            closeIfNoTabsAndHomepageEnabled(
-                                    false, shouldRemoveWindowWithZeroTabs(closingSource));
+                            onTabsClosed();
                         }
 
                         @Override
@@ -834,30 +833,19 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                                 List<Tab> tabs,
                                 boolean isAllTabs,
                                 @TabClosingSource int closingSource) {
-                            closeIfNoTabsAndHomepageEnabled(
-                                    true, shouldRemoveWindowWithZeroTabs(closingSource));
+                            onTabsClosed();
                         }
 
-                        @Override
-                        public void tabRemoved(Tab tab) {
-                            closeIfNoTabsAndHomepageEnabled(
-                                    false, /* shouldRemoveWindowWithZeroTabs= */ false);
-                        }
-
-                        private void closeIfNoTabsAndHomepageEnabled(
-                                boolean isPendingClosure, boolean shouldRemoveWindowWithZeroTabs) {
-                            if (getTabModelSelector().getTotalTabCount() == 0) {
-                                if (shouldRemoveWindowWithZeroTabs) {
-                                    finishAndRemoveTask();
-                                } else if (HomepageManager.getInstance()
-                                        .shouldCloseAppWithZeroTabs()) {
-                                    // If the last tab is closed, and homepage is enabled, then exit
-                                    // Chrome.
-                                    finish();
-                                } else if (isPendingClosure) {
-                                    NewTabPageUma.recordNtpImpression(
-                                            NewTabPageUma.NTP_IMPRESSION_POTENTIAL_NO_TAB);
-                                }
+                        private void onTabsClosed() {
+                            if (getTabModelSelector().getTotalTabCount() != 0
+                                    || isActivityFinishingOrDestroyed()) {
+                                return;
+                            }
+                            if (mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD) {
+                                finishAndRemoveTask();
+                            } else if (!isInOverviewMode()) {
+                                // Keep the empty switcher open so Undo can restore the closed tabs.
+                                showOverview();
                             }
                         }
 
@@ -910,16 +898,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         } finally {
             TraceEvent.end("ChromeTabbedActivity.initializeCompositor");
         }
-    }
-
-    private boolean shouldRemoveWindowWithZeroTabs(@TabClosingSource int closingSource) {
-        // Close incognito window when the last tab is closed.
-        if (mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD) {
-            return true;
-        }
-
-        return closingSource == TabClosingSource.TABLET_TAB_STRIP
-                || closingSource == TabClosingSource.KEYBOARD_SHORTCUT;
     }
 
     private void onNewTabButtonClick(View view) {

@@ -149,7 +149,6 @@ import org.chromium.chrome.browser.night_mode.NightModeUtils;
 import org.chromium.chrome.browser.night_mode.SystemNightModeMonitor;
 import org.chromium.chrome.browser.night_mode.ThemeType;
 import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
-import org.chromium.chrome.browser.night_mode.WebContentsDarkModeMessageController;
 import org.chromium.chrome.browser.ntp.NewTabPageUma;
 import org.chromium.chrome.browser.offlinepages.OfflinePageUtils;
 import org.chromium.chrome.browser.omaha.UpdateMenuItemHelper;
@@ -2858,7 +2857,7 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
             return true;
         }
 
-        if (id == R.id.xobrowser_intrusive_ads_id || id == R.id.xobrowser_intrusive_ads_check_id) {
+        if (id == R.id.xobrowser_block_ads_id || id == R.id.xobrowser_block_ads_check_id) {
             Profile profile = currentTab.getProfile();
             GURL url = currentTab.getUrl();
             if (!UrlUtilities.isHttpOrHttps(url)
@@ -2877,29 +2876,6 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
             WebsitePreferenceBridge.setContentSettingDefaultScope(
                     profile, ContentSettingsType.ADS, url, url, next);
             currentTab.reload();
-            return true;
-        }
-
-        if (id == R.id.auto_dark_web_contents_id || id == R.id.auto_dark_web_contents_check_id) {
-            // Get values needed to check/enable auto dark for the current site.
-            Profile profile = getCurrentTabModel().getProfile();
-            GURL url = currentTab.getUrl();
-
-            // Flip auto dark state.
-            boolean isEnabled = WebContentsDarkModeController.isEnabledForUrl(profile, url);
-            WebContentsDarkModeController.setEnabledForUrl(profile, url, !isEnabled);
-            currentTab.getWebContents().notifyRendererPreferenceUpdate();
-
-            WebContentsDarkModeController.recordAutoDarkUkm(
-                    currentTab.getWebContents(), !isEnabled);
-
-            // Show dialog informing user how to disable the feature globally and give feedback if
-            // disabling through the app menu for the nth time (determined by feature engagement).
-            if (isEnabled) {
-                WebContentsDarkModeMessageController.attemptToShowDialog(
-                        this, profile, url.getSpec(), getModalDialogManager());
-            }
-
             return true;
         }
 

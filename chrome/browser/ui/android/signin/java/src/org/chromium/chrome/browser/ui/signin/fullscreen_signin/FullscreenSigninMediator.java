@@ -163,7 +163,7 @@ public class FullscreenSigninMediator
                         mConfig.subtitle,
                         mConfig.dismissText,
                         /* showInitialLoadProgressSpinner= */ !mInitialLoadCompleted);
-        if (mConfig.shouldDisableSignin) {
+        if (mConfig.shouldDisableSignin || mConfig.logoId == 0) {
             // The sign-in animation otherwise draws its Chrome logo over the XoBrowser artwork.
             mModel.set(FullscreenSigninProperties.SHOW_ANIMATION, false);
         }
@@ -282,11 +282,8 @@ public class FullscreenSigninMediator
                 AccountUtils.getAccountsIfFulfilledOrEmpty(mAccountManagerFacade.getAccounts()),
                 this::onChildAccountStatusReady);
 
-        boolean isMetricsReportingDisabledByPolicy = false;
         Log.i(TAG, "#onInitialLoadCompleted() hasPolicies:" + hasPolicies);
         if (hasPolicies) {
-            isMetricsReportingDisabledByPolicy =
-                    !mPrivacyPreferencesManager.isUsageAndCrashReportingPermittedByPolicy();
             mModel.set(
                     FullscreenSigninProperties.SHOW_ENTERPRISE_MANAGEMENT_NOTICE,
                     mDelegate.shouldDisplayManagementNoticeOnManagedDevices());
@@ -322,12 +319,11 @@ public class FullscreenSigninMediator
             mModel.set(FullscreenSigninProperties.SUBTITLE_STRING, null);
         }
 
-        // Keep the terms link and avoid offering Chrome telemetry in XoBrowser's local setup.
-        mAllowMetricsAndCrashUploading =
-                !mConfig.shouldDisableSignin && !isMetricsReportingDisabledByPolicy;
+        // Keep telemetry and crash uploading disabled even when sign-in is enabled.
+        mAllowMetricsAndCrashUploading = false;
         mModel.set(
                 FullscreenSigninProperties.FOOTER_STRING,
-                getFooterString(!mAllowMetricsAndCrashUploading));
+                getFooterString(/* isMetricsReportingDisabled= */ true));
     }
 
     private void updateDimissText() {

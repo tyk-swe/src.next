@@ -4337,8 +4337,8 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
       <message name="IDS_XOBROWSER_NIGHT_MODE" desc="Toggle the browser's dark theme from the XoBrowser page menu.">
         Night mode
       </message>
-      <message name="IDS_XOBROWSER_BLOCK_INTRUSIVE_ADS" desc="Per-site toggle for Chromium's intrusive ad filter.">
-        Block intrusive ads
+      <message name="IDS_XOBROWSER_BLOCK_ADS" desc="Use the local ad and tracker lists for this site.">
+        Block ads and trackers
       </message>
       <message name="IDS_MENU_AUTO_DARK_WEB_CONTENTS" desc="Menu item in Chrome's overflow/options menu. When Chrome's browser UI is set to dark theme and this option is checked, sites will have a dark theme automatically applied as well. [CHAR_LIMIT=24]">
         Dark theme

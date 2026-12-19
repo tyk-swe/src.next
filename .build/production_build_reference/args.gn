@@ -10,7 +10,7 @@ android_ndk_api_level = 24
 chrome_public_manifest_package = "com.xobrowser.browser"
 use_unofficial_version_number = false
 # Same upstream engine, XoBrowser for Android 7. Leave the ARM ABI digit at zero.
-android_override_version_code = "763216180"
+android_override_version_code = "763216190"
 
 # Use Chromium's phone build and leave the extension runtime out of the APK.
 is_desktop_android = false

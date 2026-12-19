@@ -1,0 +1,200 @@
+// Copyright 2026 The XoBrowser Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+#include "services/network/xobrowser/matcher.h"
+
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <string>
+#include <vector>
+
+using network::xobrowser::FilterMatcher;
+using network::xobrowser::RequestType;
+
+namespace {
+
+bool IsThirdParty(void* ctx) {
+  return *static_cast<bool*>(ctx);
+}
+
+std::vector<uint8_t> ReadFile(const char* path) {
+  std::ifstream in(path, std::ios::binary | std::ios::ate);
+  if (!in) {
+    std::fprintf(stderr, "Failed to open %s\n", path);
+    std::exit(2);
+  }
+  const auto size = in.tellg();
+  std::vector<uint8_t> buf(static_cast<size_t>(size));
+  in.seekg(0);
+  in.read(reinterpret_cast<char*>(buf.data()), size);
+  return buf;
+}
+
+void Check(bool cond, const char* msg) {
+  if (!cond) {
+    std::fprintf(stderr, "FAIL: %s\n", msg);
+    std::exit(1);
+  }
+}
+
+bool Test(const FilterMatcher& m,
+          std::string_view url,
+          std::string_view host,
+          size_t after_host,
+          std::string_view top_host,
+          RequestType type,
+          bool third_party) {
+  return m.ShouldBlock(url, host, after_host, top_host, type, &IsThirdParty,
+                       &third_party);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc != 3) {
+    std::fprintf(stderr, "usage: %s <custom.bin> <easylist_combo.bin>\n",
+                 argv[0]);
+    return 2;
+  }
+
+  // 1. Custom rule semantics test.
+  {
+    auto bytes = ReadFile(argv[1]);
+    FilterMatcher m(bytes.data(), bytes.size());
+    Check(m.is_valid(), "custom table valid");
+
+    // Host block + exception override
+    Check(Test(m, "https://ads.example.com/a.js", "ads.example.com", 23,
+               "news.site", RequestType::kScript, true),
+          "block host");
+    Check(Test(m, "https://sub.ads.example.com/a.js", "sub.ads.example.com", 27,
+               "news.site", RequestType::kScript, true),
+          "block subdomain of host");
+    Check(!Test(m, "https://ads.example.com/safe.js", "ads.example.com", 23,
+                "news.site", RequestType::kScript, true),
+          "allow exception overrides host block");
+    Check(!Test(m, "https://ads.example.com-evil.test/a.js",
+                "ads.example.com-evil.test", 33, "news.site",
+                RequestType::kScript, true),
+          "no partial host match");
+
+    // Third-party & first-party
+    Check(Test(m, "https://trk.example.org/p.png", "trk.example.org", 23,
+               "news.site", RequestType::kImage, true),
+          "third-party blocks 3p");
+    Check(!Test(m, "https://trk.example.org/p.png", "trk.example.org", 23,
+                "example.org", RequestType::kImage, false),
+          "third-party allows 1p");
+
+    // Type mask
+    Check(Test(m, "https://onlyjs.example.net/x", "onlyjs.example.net", 26,
+               "news.site", RequestType::kScript, true),
+          "type mask blocks script");
+    Check(!Test(m, "https://onlyjs.example.net/x", "onlyjs.example.net", 26,
+                "news.site", RequestType::kImage, true),
+          "type mask allows image");
+
+    // Domain option (positive and negative)
+    Check(Test(m, "https://dom.example.io/b.js", "dom.example.io", 22,
+               "sub.allow.com", RequestType::kScript, true),
+          "domain positive matches subdomain");
+    Check(!Test(m, "https://dom.example.io/b.js", "dom.example.io", 22,
+                "skip.allow.com", RequestType::kScript, true),
+          "domain negative excludes subdomain");
+    Check(!Test(m, "https://dom.example.io/b.js", "dom.example.io", 22,
+                "notallow.com", RequestType::kScript, true),
+          "domain does not match suffix collision");
+
+    // Separator & right anchor
+    Check(Test(m, "https://sep.test/ad", "sep.test", 16, "news.site",
+               RequestType::kScript, true),
+          "caret matches end of url");
+    Check(Test(m, "https://sep.test/ad?x=1", "sep.test", 16, "news.site",
+               RequestType::kScript, true),
+          "caret matches query separator");
+    Check(!Test(m, "https://sep.test/adx", "sep.test", 16, "news.site",
+                RequestType::kScript, true),
+          "caret rejects word char");
+
+    // Wildcard + case insensitivity + generic token rule + exception
+    Check(Test(m, "https://cdn.site/PROMO/banner_123.JS", "cdn.site", 16,
+               "news.site", RequestType::kScript, true),
+          "generic wildcard token rule matches case-insensitively");
+    Check(!Test(m, "https://cdn.site/promo/banner_ok.js", "cdn.site", 16,
+                "news.site", RequestType::kScript, true),
+          "generic allow overrides block");
+    Check(Test(m, "https://exact.test/end", "exact.test", 18, "news.site",
+               RequestType::kImage, true),
+          "right anchor matches exact end");
+    Check(!Test(m, "https://exact.test/end/more", "exact.test", 18, "news.site",
+                RequestType::kImage, true),
+          "right anchor rejects trailing chars");
+    Check(Test(m, "https://exact.test/a/b/c/end", "exact.test", 18, "news.site",
+               RequestType::kImage, true),
+          "wildcard + right anchor retry matches end");
+    Check(!Test(m, "https://127.0.0.1:8080/index.html", "127.0.0.1", 22,
+                "127.0.0.1", RequestType::kScript, false),
+          "normal localhost request allowed");
+
+    // Parent host unconditional block overridden by generic allow exception
+    Check(!Test(m, "https://blocked.test/allowed_token/x.js", "blocked.test",
+                20, "news.site", RequestType::kScript, true),
+          "generic allow overrides unconditional host block");
+
+    // Domain-anchored generic rule
+    Check(Test(m, "https://sub.adgw-12.example/x.js", "sub.adgw-12.example", 27,
+               "news.site", RequestType::kScript, true),
+          "domain-anchored generic rule matches host label");
+    Check(!Test(m, "https://ok.example/adgw-12/x.js", "ok.example", 18,
+                "news.site", RequestType::kScript, true),
+          "domain-anchored generic rule skips path");
+
+    std::printf("Custom semantics tests: PASSED\n");
+  }
+
+  // 2. Full EasyList + EasyPrivacy smoke & timing benchmark.
+  {
+    auto bytes = ReadFile(argv[2]);
+    FilterMatcher m(bytes.data(), bytes.size());
+    Check(m.is_valid(), "easylist+easyprivacy table valid");
+
+    Check(Test(m, "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+               "pagead2.googlesyndication.com", 37, "example.com",
+               RequestType::kScript, true),
+          "EasyList blocks googlesyndication");
+    Check(Test(m, "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+               "securepubads.g.doubleclick.net", 38, "example.com",
+               RequestType::kScript, true),
+          "EasyList blocks doubleclick");
+    Check(Test(m, "https://www.google-analytics.com/analytics.js",
+               "www.google-analytics.com", 32, "example.com",
+               RequestType::kScript, true),
+          "EasyPrivacy blocks google-analytics");
+    Check(!Test(m, "https://example.com/assets/app.js", "example.com", 19,
+                "example.com", RequestType::kScript, false),
+          "normal site asset allowed");
+    Check(!Test(m, "http://127.0.0.1:41697/xobrowser-check/app.js", "127.0.0.1",
+                22, "127.0.0.1", RequestType::kScript, false),
+          "local check page allowed");
+
+    // Microbenchmark: 100k ordinary requests.
+    constexpr int kIters = 100000;
+    volatile bool sink = false;
+    const auto t0 = std::chrono::steady_clock::now();
+    for (int i = 0; i < kIters; ++i) {
+      sink = Test(m,
+                  "https://static.wikipedia.org/assets/v123/style-sheet-bundle.min.css",
+                  "static.wikipedia.org", 28, "en.wikipedia.org",
+                  RequestType::kStylesheet, true);
+    }
+    const auto t1 = std::chrono::steady_clock::now();
+    const double ns =
+        std::chrono::duration<double, std::nano>(t1 - t0).count() / kIters;
+    std::printf("EasyList+EasyPrivacy smoke tests: PASSED (%zu bytes, %.1f ns/ordinary request, sink=%d)\n",
+                bytes.size(), ns, sink ? 1 : 0);
+  }
+  return 0;
+}

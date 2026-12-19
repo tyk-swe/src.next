@@ -2312,6 +2312,7 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         assertNull(findItemById(items, R.id.extensions_parent_menu_id));
         assertNull(findItemById(items, R.id.extensions_menu_id));
         assertNull(findItemById(items, R.id.extensions_webstore_menu_id));
+        assertNull(findItemById(items, R.id.auto_dark_web_contents_id));
         assertNotNull(findItemById(items, R.id.new_tab_menu_id));
         assertNotNull(findItemById(items, R.id.downloads_menu_id));
         assertNotNull(findItemById(items, R.id.all_bookmarks_menu_id));
