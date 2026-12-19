@@ -89,8 +89,8 @@ public class SigninFirstRunFragment extends Fragment
                                 /* dismissText= */ FullscreenSigninConfig
                                         .DISMISS_TEXT_NOT_INITIALIZED,
                                 /* logoId= */ 0,
-                                // Allow browser-level Google sign-in without sync when Play services exist.
-                                /* shouldDisableSignin= */ false,
+                                // Browser Google sign-in is disabled in XoBrowser.
+                                /* shouldDisableSignin= */ true,
                                 /* surveyType= */ SigninSurveyController.SigninSurveyType.FRE),
                         SigninAccessPoint.START_PAGE);
 

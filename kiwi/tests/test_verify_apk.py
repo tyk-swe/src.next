@@ -9,7 +9,7 @@ from kiwi import verify_apk
 
 
 class ApkTest(unittest.TestCase):
-    MANIFEST = """package: name='com.xobrowser.browser' versionCode='763216190' versionName='145.0.7632.161'
+    MANIFEST = """package: name='com.xobrowser.browser' versionCode='763216200' versionName='145.0.7632.161'
 sdkVersion:'24'
 targetSdkVersion:'26'
   uses-gl-es: '0x20000'
@@ -116,7 +116,7 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
             check(header=b'dex\n038\0')
 
     def test_wrong_manifest(self):
-        for value in ("'24'", "'26'", 'com.xobrowser.browser', 'XoBrowser', '763216190', 'launchable-activity',
+        for value in ("'24'", "'26'", 'com.xobrowser.browser', 'XoBrowser', '763216200', 'launchable-activity',
                       '145.0.7632.161'):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 verify_apk.check_manifest(self.MANIFEST.replace(value, 'invalid'))
