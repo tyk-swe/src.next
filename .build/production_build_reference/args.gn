@@ -10,7 +10,7 @@ android_ndk_api_level = 24
 chrome_public_manifest_package = "com.xobrowser.browser"
 use_unofficial_version_number = false
 # Same upstream engine, XoBrowser for Android 7. Leave the ARM ABI digit at zero.
-android_override_version_code = "763216200"
+android_override_version_code = "763216210"
 
 # Use Chromium's phone build and leave the extension runtime out of the APK.
 is_desktop_android = false
@@ -33,6 +33,52 @@ use_thin_lto = true
 thin_lto_enable_optimizations = true
 clang_use_default_sample_profile = true
 chrome_orderfile_path = "//chrome/android/orderfiles/arm/orderfile.arm.out"
+
+# Remove pattern stack auto-init, runtime Java asserts, and inaccurate profile shrinking.
+init_stack_vars = false
+enable_java_asserts = false
+sample_profile_is_accurate = false
+use_sized_deallocation = true
+
+# Eliminate C++ vtable dynamic relocations and move vtables to shared .rodata.
+use_relative_vtables_abi = true
+
+# Package pre-baked Blink/DOM V8 context snapshot (v8_context_snapshot_32.bin).
+use_v8_context_snapshot = true
+v8_force_optimize_speed = true
+
+# Disable BackupRefPtr / MiraclePtr overhead on 32-bit in-order Cortex-A7.
+enable_backup_ref_ptr_support = false
+use_raw_ptr_backup_ref_impl = false
+backup_ref_ptr_extra_oob_checks = false
+
+# Strip .ARM.exidx/.ARM.extab unwind tables (~3.5 MB).
+exclude_unwind_tables = true
+
+# Disable Safe Browsing & UnRAR scanner.
+safe_browsing_mode = 0
+safe_browsing_use_unrar = false
+
+# Android 7 Cortex-A7 targets GLES 2/3; omit Dawn/WebGPU, ANGLE Vulkan, and SwiftShader Vulkan.
+# Keep enable_vulkan=true because Chromium 145 Android shared_image unconditionally uses Vulkan headers.
+angle_enable_vulkan = false
+dawn_enable_vulkan = false
+dawn_use_swiftshader = false
+enable_swiftshader_vulkan = false
+use_dawn = false
+skia_use_dawn = false
+
+# Omit Glic, tracing processors, and unused features.
+enable_glic_android = false
+enable_remoting = false
+enable_reporting = false
+enable_click_to_call = false
+enable_media_remoting = false
+use_kerberos = false
+enable_pseudolocales = false
+use_viz_debugger = false
+enable_trace_logging = false
+enable_trace_event_bytecode_rewriting = false
 
 # Remove unreferenced resources while keeping locales and runtime resource names.
 enable_resource_allowlist_generation = true

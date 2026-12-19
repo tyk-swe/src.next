@@ -9,7 +9,7 @@ from kiwi import verify_apk
 
 
 class ApkTest(unittest.TestCase):
-    MANIFEST = """package: name='com.xobrowser.browser' versionCode='763216200' versionName='145.0.7632.161'
+    MANIFEST = """package: name='com.xobrowser.browser' versionCode='763216210' versionName='145.0.7632.161'
 sdkVersion:'24'
 targetSdkVersion:'26'
   uses-gl-es: '0x20000'
@@ -42,7 +42,7 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
             with zipfile.ZipFile(output) as z:
                 verify_apk.check_locales(z)
 
-        self.assertEqual(len(verify_apk.LOCALES), 83)
+        self.assertEqual(len(verify_apk.LOCALES), 81)
         check(pack())
         with self.assertRaisesRegex(ValueError, 'Missing locale: es'):
             check(None)
@@ -56,7 +56,7 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
                              'chrome_200_percent.pak', 'icudtl.dat', 'locales/en-US.pak'):
                     archive.writestr('assets/' + name, b'test')
                 if snapshot is not None:
-                    archive.writestr('assets/snapshot_blob_32.bin', snapshot, compression)
+                    archive.writestr('assets/v8_context_snapshot_32.bin', snapshot, compression)
                 verify_apk.check_assets(archive)
 
         verify(b'v8')
@@ -116,7 +116,7 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
             check(header=b'dex\n038\0')
 
     def test_wrong_manifest(self):
-        for value in ("'24'", "'26'", 'com.xobrowser.browser', 'XoBrowser', '763216200', 'launchable-activity',
+        for value in ("'24'", "'26'", 'com.xobrowser.browser', 'XoBrowser', '763216210', 'launchable-activity',
                       '145.0.7632.161'):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 verify_apk.check_manifest(self.MANIFEST.replace(value, 'invalid'))

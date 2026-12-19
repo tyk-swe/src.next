@@ -152,6 +152,26 @@ int main(int argc, char** argv) {
                 "news.site", RequestType::kScript, true),
           "domain-anchored generic rule skips path");
 
+    // Long URL (> 512 bytes) exercises non-stack-buffer fallback path.
+    {
+      const std::string pad(600, 'q');
+      const std::string long_block =
+          "https://cdn.site/" + pad + "/PROMO/banner_123.JS";
+      const std::string long_allow =
+          "https://cdn.site/" + pad + "/PROMO/banner_ok.JS";
+      const std::string long_host_allow =
+          "https://blocked.test/" + pad + "/ALLOWED_TOKEN/x.js";
+      Check(Test(m, long_block, "cdn.site", 16, "news.site",
+                 RequestType::kScript, true),
+            "long mixed-case URL blocked by generic rule");
+      Check(!Test(m, long_allow, "cdn.site", 16, "news.site",
+                  RequestType::kScript, true),
+            "long mixed-case URL allowed by exception rule");
+      Check(!Test(m, long_host_allow, "blocked.test", 20, "news.site",
+                  RequestType::kScript, true),
+            "long mixed-case URL host block overridden by allow token");
+    }
+
     std::printf("Custom semantics tests: PASSED\n");
   }
 

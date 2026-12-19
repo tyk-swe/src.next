@@ -4,20 +4,28 @@
 
 #include "services/network/xobrowser/matcher.h"
 
+#include <cstring>
+
 #if !defined(XOBROWSER_FILTER_NO_EMBEDDED_DATA)
 extern "C" const uint8_t kXoBrowserFilterData[];
 extern "C" const uint32_t kXoBrowserFilterDataSize;
+#endif
+
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
 #endif
 
 namespace network::xobrowser {
 
 namespace {
 
-constexpr uint32_t kMagic = 0x31464258u;  // 'XBF1'
-constexpr uint32_t kVersion = 1u;
-constexpr uint32_t kHeaderSize = 72u;
+constexpr uint32_t kMagic = 0x32464258u;  // 'XBF2'
+constexpr uint32_t kVersion = 2u;
+constexpr uint32_t kHeaderSize = 76u;
 constexpr uint32_t kRuleSize = 12u;
 constexpr uint32_t kTokenBitsWords = 2048u;
+constexpr size_t kLowerStackBufferSize = 512u;
 
 constexpr uint8_t kFlagAllow = 1u << 0;
 constexpr uint8_t kFlagThird = 1u << 1;
@@ -30,8 +38,7 @@ constexpr uint8_t AsciiLower(uint8_t c) {
   return (c >= 'A' && c <= 'Z') ? static_cast<uint8_t>(c + ('a' - 'A')) : c;
 }
 
-constexpr bool IsSeparator(uint8_t c) {
-  c = AsciiLower(c);
+constexpr bool IsSeparatorLower(uint8_t c) {
   return !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ||
            c == '-' || c == '.' || c == '%');
 }
@@ -46,29 +53,29 @@ uint32_t HostHash(std::string_view host) {
   return value ^ (value >> 16);
 }
 
-uint8_t ReadU8(std::string_view buf, size_t off) {
-  return static_cast<uint8_t>(buf[off]);
+inline uint16_t ReadUnalignedU16(const uint8_t* ptr) {
+  uint16_t val;
+  std::memcpy(&val, ptr, sizeof(val));
+  return val;
 }
 
-uint16_t ReadU16(std::string_view buf, size_t off) {
-  return static_cast<uint16_t>(ReadU8(buf, off) |
-                               (static_cast<uint16_t>(ReadU8(buf, off + 1)) << 8));
+inline uint32_t ReadAlignedU32(const uint8_t* base, size_t off) {
+  uint32_t val;
+  std::memcpy(&val, base + off, sizeof(val));
+  return val;
 }
 
-uint32_t ReadU32(std::string_view buf, size_t off) {
-  return static_cast<uint32_t>(ReadU8(buf, off)) |
-         (static_cast<uint32_t>(ReadU8(buf, off + 1)) << 8) |
-         (static_cast<uint32_t>(ReadU8(buf, off + 2)) << 16) |
-         (static_cast<uint32_t>(ReadU8(buf, off + 3)) << 24);
-}
-
-std::string_view ReadCString(std::string_view text, size_t off) {
-  if (off >= text.size()) {
+inline std::string_view ReadCString(const char* text,
+                                    size_t text_size,
+                                    size_t off) {
+  if (off >= text_size) {
     return std::string_view();
   }
-  const size_t end = text.find('\0', off);
-  return (end == std::string_view::npos) ? text.substr(off)
-                                         : text.substr(off, end - off);
+  const char* start = text + off;
+  const char* end =
+      static_cast<const char*>(std::memchr(start, '\0', text_size - off));
+  return end ? std::string_view(start, static_cast<size_t>(end - start))
+             : std::string_view(start, text_size - off);
 }
 
 bool HostMatchesDomain(std::string_view host, std::string_view domain) {
@@ -76,7 +83,7 @@ bool HostMatchesDomain(std::string_view host, std::string_view domain) {
     return false;
   }
   const size_t offset = host.size() - domain.size();
-  if (host.substr(offset) != domain) {
+  if (std::memcmp(host.data() + offset, domain.data(), domain.size()) != 0) {
     return false;
   }
   return offset == 0 || host[offset - 1] == '.';
@@ -117,6 +124,7 @@ bool MatchesDomainList(std::string_view domains, std::string_view top_host) {
 // at position 0 of |text|. |end_anchor| requires consuming all of |text|.
 bool MatchAnchored(std::string_view pattern,
                    std::string_view text,
+                   bool is_lower,
                    bool end_anchor) {
   size_t p = 0;
   size_t t = 0;
@@ -143,10 +151,11 @@ bool MatchAnchored(std::string_view pattern,
         ++p;
         continue;
       }
-      matched = IsSeparator(static_cast<uint8_t>(text[t]));
+      const uint8_t tc = static_cast<uint8_t>(text[t]);
+      matched = IsSeparatorLower(is_lower ? tc : AsciiLower(tc));
     } else if (t < text.size()) {
-      matched = AsciiLower(static_cast<uint8_t>(text[t])) ==
-                static_cast<uint8_t>(pc);
+      const uint8_t tc = static_cast<uint8_t>(text[t]);
+      matched = (is_lower ? tc : AsciiLower(tc)) == static_cast<uint8_t>(pc);
     }
 
     if (matched) {
@@ -190,10 +199,11 @@ bool MatchAnchored(std::string_view pattern,
           ++p;
           continue;
         }
-        matched = IsSeparator(static_cast<uint8_t>(text[t]));
+        const uint8_t tc = static_cast<uint8_t>(text[t]);
+        matched = IsSeparatorLower(is_lower ? tc : AsciiLower(tc));
       } else if (t < text.size()) {
-        matched = AsciiLower(static_cast<uint8_t>(text[t])) ==
-                  static_cast<uint8_t>(pc);
+        const uint8_t tc = static_cast<uint8_t>(text[t]);
+        matched = (is_lower ? tc : AsciiLower(tc)) == static_cast<uint8_t>(pc);
       }
       if (matched) {
         ++p;
@@ -211,6 +221,7 @@ bool MatchAnchored(std::string_view pattern,
 
 bool MatchDomainAnchored(std::string_view pattern,
                          std::string_view url,
+                         bool is_lower,
                          bool end_anchor) {
   const size_t scheme_end = url.find("://");
   if (scheme_end == std::string_view::npos) {
@@ -221,7 +232,7 @@ bool MatchDomainAnchored(std::string_view pattern,
   const size_t limit =
       (authority_end == std::string_view::npos) ? url.size() : authority_end;
   while (pos < limit) {
-    if (MatchAnchored(pattern, url.substr(pos), end_anchor)) {
+    if (MatchAnchored(pattern, url.substr(pos), is_lower, end_anchor)) {
       return true;
     }
     const size_t dot = url.find('.', pos);
@@ -235,20 +246,40 @@ bool MatchDomainAnchored(std::string_view pattern,
 
 bool MatchUnanchored(std::string_view pattern,
                      std::string_view url,
+                     bool is_lower,
                      bool end_anchor) {
   if (pattern.empty()) {
     return !end_anchor || url.empty();
   }
   const char first = pattern[0];
   if (first == '*') {
-    return MatchAnchored(pattern, url, end_anchor);
+    return MatchAnchored(pattern, url, is_lower, end_anchor);
+  }
+  if (is_lower && first != '^') {
+    const char* cur = url.data();
+    const char* const end = cur + url.size();
+    while (cur < end) {
+      const char* hit =
+          static_cast<const char*>(std::memchr(cur, first, static_cast<size_t>(end - cur)));
+      if (!hit) {
+        return false;
+      }
+      if (MatchAnchored(pattern,
+                        std::string_view(hit, static_cast<size_t>(end - hit)),
+                        /*is_lower=*/true, end_anchor)) {
+        return true;
+      }
+      cur = hit + 1;
+    }
+    return false;
   }
   for (size_t i = 0; i < url.size(); ++i) {
     const uint8_t c = static_cast<uint8_t>(url[i]);
+    const uint8_t lc = is_lower ? c : AsciiLower(c);
     const bool candidate = (first == '^')
-                               ? IsSeparator(c)
-                               : (AsciiLower(c) == static_cast<uint8_t>(first));
-    if (candidate && MatchAnchored(pattern, url.substr(i), end_anchor)) {
+                               ? IsSeparatorLower(lc)
+                               : (lc == static_cast<uint8_t>(first));
+    if (candidate && MatchAnchored(pattern, url.substr(i), is_lower, end_anchor)) {
       return true;
     }
   }
@@ -289,36 +320,29 @@ const FilterMatcher& FilterMatcher::Default() {
 
 FilterMatcher::FilterMatcher(const uint8_t* data, size_t size) {
   static_assert(sizeof(Rule) == kRuleSize);
-  if (!data || size < kHeaderSize) {
+  if (!data || size < kHeaderSize || (reinterpret_cast<uintptr_t>(data) & 3u)) {
     return;
   }
-#if defined(__clang__)
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wunsafe-buffer-usage"
-#endif
-  const std::string_view buf(reinterpret_cast<const char*>(data), size);
-#if defined(__clang__)
-#pragma clang diagnostic pop
-#endif
 
-  const uint32_t magic = ReadU32(buf, 0);
-  const uint32_t version = ReadU32(buf, 4);
-  const uint32_t total_size = ReadU32(buf, 8);
-  const uint32_t host_bits = ReadU32(buf, 12);
-  const uint32_t token_bits = ReadU32(buf, 16);
-  const uint32_t host_offsets_off = ReadU32(buf, 20);
-  const uint32_t host_entries_off = ReadU32(buf, 24);
-  const uint32_t host_entries_count = ReadU32(buf, 28);
-  const uint32_t hosts_off = ReadU32(buf, 32);
-  const uint32_t hosts_size = ReadU32(buf, 36);
-  const uint32_t token_bits_off = ReadU32(buf, 40);
-  const uint32_t token_offsets_off = ReadU32(buf, 44);
-  const uint32_t token_keys_off = ReadU32(buf, 48);
-  const uint32_t token_keys_count = ReadU32(buf, 52);
-  const uint32_t rules_off = ReadU32(buf, 56);
-  const uint32_t rules_count = ReadU32(buf, 60);
-  const uint32_t text_off = ReadU32(buf, 64);
-  const uint32_t text_size = ReadU32(buf, 68);
+  const uint32_t magic = ReadAlignedU32(data, 0);
+  const uint32_t version = ReadAlignedU32(data, 4);
+  const uint32_t total_size = ReadAlignedU32(data, 8);
+  const uint32_t host_bits = ReadAlignedU32(data, 12);
+  const uint32_t token_bits = ReadAlignedU32(data, 16);
+  const uint32_t host_offsets_off = ReadAlignedU32(data, 20);
+  const uint32_t host_entries_off = ReadAlignedU32(data, 24);
+  const uint32_t host_entries_count = ReadAlignedU32(data, 28);
+  const uint32_t hosts_off = ReadAlignedU32(data, 32);
+  const uint32_t hosts_size = ReadAlignedU32(data, 36);
+  const uint32_t token_bits_off = ReadAlignedU32(data, 40);
+  const uint32_t token_offsets_off = ReadAlignedU32(data, 44);
+  const uint32_t token_keys_off = ReadAlignedU32(data, 48);
+  const uint32_t token_keys_count = ReadAlignedU32(data, 52);
+  const uint32_t rules_off = ReadAlignedU32(data, 56);
+  const uint32_t rules_count = ReadAlignedU32(data, 60);
+  const uint32_t text_off = ReadAlignedU32(data, 64);
+  const uint32_t text_size = ReadAlignedU32(data, 68);
+  const uint32_t allow_token_bits_off = ReadAlignedU32(data, 72);
 
   if (magic != kMagic || version != kVersion || total_size != size ||
       host_bits == 0 || host_bits > 20 || token_bits == 0 || token_bits > 16 ||
@@ -332,6 +356,7 @@ FilterMatcher::FilterMatcher(const uint8_t* data, size_t size) {
       !BoundsOk(host_entries_off, host_entries_count * 4u, total_size) ||
       !BoundsOk(hosts_off, hosts_size, total_size) ||
       !BoundsOk(token_bits_off, kTokenBitsWords * 4u, total_size) ||
+      !BoundsOk(allow_token_bits_off, kTokenBitsWords * 4u, total_size) ||
       !BoundsOk(token_offsets_off, (token_buckets + 1u) * 2u, total_size) ||
       !BoundsOk(token_keys_off, token_keys_count * 4u, total_size) ||
       !BoundsOk(rules_off, rules_count * kRuleSize, total_size) ||
@@ -339,19 +364,20 @@ FilterMatcher::FilterMatcher(const uint8_t* data, size_t size) {
     return;
   }
   if ((host_offsets_off & 3u) || (host_entries_off & 3u) ||
-      (token_bits_off & 3u) || (token_offsets_off & 1u) ||
-      (token_keys_off & 3u) || (rules_off & 3u)) {
+      (token_bits_off & 3u) || (allow_token_bits_off & 3u) ||
+      (token_offsets_off & 1u) || (token_keys_off & 3u) || (rules_off & 3u)) {
     return;
   }
 
-  const std::string_view text = buf.substr(text_off, text_size);
+  const char* text = reinterpret_cast<const char*>(data + text_off);
   if (text[0] != '\0' || text[text_size - 1] != '\0') {
     return;
   }
 
-  const uint32_t token_base = ReadU16(buf, token_offsets_off);
-  const uint32_t token_end =
-      ReadU16(buf, token_offsets_off + token_buckets * 2u);
+  const uint16_t* token_offsets =
+      reinterpret_cast<const uint16_t*>(data + token_offsets_off);
+  const uint32_t token_base = token_offsets[0];
+  const uint32_t token_end = token_offsets[token_buckets];
   if (token_base > rules_count || token_end != rules_count ||
       token_end - token_base != token_keys_count) {
     return;
@@ -366,33 +392,33 @@ FilterMatcher::FilterMatcher(const uint8_t* data, size_t size) {
   rules_count_ = rules_count;
   text_size_ = text_size;
 
-  data_ = buf;
-  host_offsets_off_ = host_offsets_off;
-  host_entries_off_ = host_entries_off;
-  hosts_off_ = hosts_off;
-  token_bits_off_ = token_bits_off;
-  token_offsets_off_ = token_offsets_off;
-  token_keys_off_ = token_keys_off;
-  rules_off_ = rules_off;
-  text_off_ = text_off;
+  host_offsets_ = reinterpret_cast<const uint32_t*>(data + host_offsets_off);
+  host_entries_ = reinterpret_cast<const uint32_t*>(data + host_entries_off);
+  hosts_ = data + hosts_off;
+  token_bits_ = reinterpret_cast<const uint32_t*>(data + token_bits_off);
+  allow_token_bits_ =
+      reinterpret_cast<const uint32_t*>(data + allow_token_bits_off);
+  token_offsets_ = token_offsets;
+  token_keys_ = reinterpret_cast<const uint32_t*>(data + token_keys_off);
+  rules_ = reinterpret_cast<const Rule*>(data + rules_off);
+  text_ = text;
   valid_ = true;
 }
 
-bool FilterMatcher::MatchesRule(size_t rule_index,
+bool FilterMatcher::MatchesRule(const Rule& rule,
                                 std::string_view url,
                                 std::string_view after_host,
                                 bool is_host_rule,
+                                bool is_lower,
                                 std::string_view top_host,
                                 uint16_t type_bit,
                                 int8_t* third_party_cache,
                                 bool (*third_party_fn)(void* ctx),
                                 void* ctx) const {
-  const size_t rule_off = rules_off_ + rule_index * kRuleSize;
-  const uint16_t type_mask = ReadU16(data_, rule_off + 8u);
-  if (!(type_mask & type_bit)) {
+  if (!(rule.type_mask & type_bit)) {
     return false;
   }
-  const uint8_t flags = ReadU8(data_, rule_off + 10u);
+  const uint8_t flags = rule.flags;
   if ((flags & kFlagThird) &&
       !CheckThirdParty(third_party_cache, third_party_fn, ctx)) {
     return false;
@@ -401,30 +427,29 @@ bool FilterMatcher::MatchesRule(size_t rule_index,
       CheckThirdParty(third_party_cache, third_party_fn, ctx)) {
     return false;
   }
-  const std::string_view text = data_.substr(text_off_, text_size_);
-  const uint32_t domains_off = ReadU32(data_, rule_off + 4u);
-  if (domains_off != 0) {
-    if (domains_off >= text_size_ ||
-        !MatchesDomainList(ReadCString(text, domains_off), top_host)) {
+  if (rule.domains_off != 0) {
+    if (rule.domains_off >= text_size_ ||
+        !MatchesDomainList(ReadCString(text_, text_size_, rule.domains_off),
+                           top_host)) {
       return false;
     }
   }
-  const uint32_t pattern_off = ReadU32(data_, rule_off);
-  if (pattern_off >= text_size_) {
+  if (rule.pattern_off >= text_size_) {
     return false;
   }
   const bool end_anchor = (flags & kFlagRight) != 0;
-  const std::string_view pattern = ReadCString(text, pattern_off);
+  const std::string_view pattern =
+      ReadCString(text_, text_size_, rule.pattern_off);
   if (is_host_rule) {
-    return MatchAnchored(pattern, after_host, end_anchor);
+    return MatchAnchored(pattern, after_host, is_lower, end_anchor);
   }
   if (flags & kFlagLeft) {
-    return MatchAnchored(pattern, url, end_anchor);
+    return MatchAnchored(pattern, url, is_lower, end_anchor);
   }
   if (flags & kFlagDomain) {
-    return MatchDomainAnchored(pattern, url, end_anchor);
+    return MatchDomainAnchored(pattern, url, is_lower, end_anchor);
   }
-  return MatchUnanchored(pattern, url, end_anchor);
+  return MatchUnanchored(pattern, url, is_lower, end_anchor);
 }
 
 bool FilterMatcher::ShouldBlock(std::string_view url,
@@ -437,14 +462,27 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
   if (!valid_ || url.empty()) {
     return false;
   }
-  const std::string_view hosts = data_.substr(hosts_off_, hosts_size_);
   const uint16_t type_bit =
       static_cast<uint16_t>(1u << static_cast<uint8_t>(type));
-  const std::string_view after_host =
-      (after_host_offset <= url.size()) ? url.substr(after_host_offset)
-                                        : std::string_view();
   int8_t third_party_cache = -1;
   bool blocked = false;
+
+  // Lowercase once into a small stack buffer when possible to avoid repeating
+  // AsciiLower across the sliding token window and every candidate rule.
+  char lower_buf[kLowerStackBufferSize];
+  std::string_view match_url = url;
+  bool is_lower = false;
+  if (url.size() <= kLowerStackBufferSize) {
+    for (size_t i = 0; i < url.size(); ++i) {
+      lower_buf[i] = static_cast<char>(AsciiLower(static_cast<uint8_t>(url[i])));
+    }
+    match_url = std::string_view(lower_buf, url.size());
+    is_lower = true;
+  }
+  const std::string_view after_host =
+      (after_host_offset <= match_url.size())
+          ? match_url.substr(after_host_offset)
+          : std::string_view();
 
   // Walk host and parent domain labels (e.g. a.b.example.com -> b.example.com
   // -> example.com). Once blocked, keep checking only for exception rules.
@@ -457,11 +495,11 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
     const uint32_t h = HostHash(suffix);
     const uint32_t bucket = h & host_bucket_mask_;
     const uint32_t tag = h & 0xff000000u;
-    const uint32_t begin = ReadU32(data_, host_offsets_off_ + bucket * 4u);
-    const uint32_t end = ReadU32(data_, host_offsets_off_ + (bucket + 1u) * 4u);
+    const uint32_t begin = host_offsets_[bucket];
+    const uint32_t end = host_offsets_[bucket + 1u];
     if (end <= host_entries_count_) {
       for (uint32_t i = begin; i < end; ++i) {
-        const uint32_t entry = ReadU32(data_, host_entries_off_ + i * 4u);
+        const uint32_t entry = host_entries_[i];
         if ((entry & 0xff000000u) != tag) {
           continue;
         }
@@ -469,15 +507,15 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
         if (pos >= hosts_size_) {
           continue;
         }
-        const uint8_t name_len = ReadU8(hosts, pos);
+        const uint8_t name_len = hosts_[pos];
         if (name_len != suffix.size() || pos + 1u + name_len >= hosts_size_) {
           continue;
         }
-        if (hosts.substr(pos + 1u, name_len) != suffix) {
+        if (std::memcmp(hosts_ + pos + 1u, suffix.data(), name_len) != 0) {
           continue;
         }
         const uint32_t kind_pos = pos + 1u + name_len;
-        const uint8_t kind = ReadU8(hosts, kind_pos);
+        const uint8_t kind = hosts_[kind_pos];
         if (kind == 0) {
           blocked = true;
         } else if (kind == 1) {
@@ -486,18 +524,17 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
             blocked = true;
           }
         } else if (kind == 2 && kind_pos + 5u <= hosts_size_) {
-          const uint32_t start = ReadU16(hosts, kind_pos + 1u);
-          const uint32_t count = ReadU16(hosts, kind_pos + 3u);
+          const uint32_t start = ReadUnalignedU16(hosts_ + kind_pos + 1u);
+          const uint32_t count = ReadUnalignedU16(hosts_ + kind_pos + 3u);
           if (start + count <= rules_count_) {
             for (uint32_t r = start; r < start + count; ++r) {
-              const uint8_t flags =
-                  ReadU8(data_, rules_off_ + r * kRuleSize + 10u);
-              const bool is_allow = (flags & kFlagAllow) != 0;
+              const Rule& rule = rules_[r];
+              const bool is_allow = (rule.flags & kFlagAllow) != 0;
               if (blocked && !is_allow) {
                 continue;
               }
-              if (MatchesRule(r, url, after_host, /*is_host_rule=*/true,
-                              top_host, type_bit, &third_party_cache,
+              if (MatchesRule(rule, match_url, after_host, /*is_host_rule=*/true,
+                              is_lower, top_host, type_bit, &third_party_cache,
                               third_party_fn, ctx)) {
                 if (is_allow) {
                   return false;
@@ -512,42 +549,45 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
     suffix.remove_prefix(dot + 1);
   }
 
-  // Scan every lowercase 4-byte window of |url| through the 8 KiB L1 bitset.
-  if (url.size() >= 4 && token_keys_count_ > 0) {
-    uint32_t key =
-        (static_cast<uint32_t>(AsciiLower(static_cast<uint8_t>(url[0]))) << 16) |
-        (static_cast<uint32_t>(AsciiLower(static_cast<uint8_t>(url[1]))) << 8) |
-        static_cast<uint32_t>(AsciiLower(static_cast<uint8_t>(url[2])));
-    for (size_t i = 3; i < url.size(); ++i) {
-      key = (key << 8) | AsciiLower(static_cast<uint8_t>(url[i]));
+  // Scan every lowercase 4-byte window of |match_url| through an 8 KiB L1
+  // bitset. Once blocked, switch to allow_token_bits_ to skip block-only hits.
+  if (match_url.size() >= 4 && token_keys_count_ > 0) {
+    const uint32_t* active_bits = blocked ? allow_token_bits_ : token_bits_;
+    auto byte_at = [&](size_t idx) -> uint32_t {
+      const uint8_t c = static_cast<uint8_t>(match_url[idx]);
+      return static_cast<uint32_t>(is_lower ? c : AsciiLower(c));
+    };
+    uint32_t key = (byte_at(0) << 16) | (byte_at(1) << 8) | byte_at(2);
+    for (size_t i = 3; i < match_url.size(); ++i) {
+      key = (key << 8) | byte_at(i);
       const uint32_t h = (key * 2654435761u) >> 16;
-      const uint32_t word = ReadU32(data_, token_bits_off_ + (h >> 5) * 4u);
+      const uint32_t word = active_bits[h >> 5];
       if (!(word & (1u << (h & 31)))) {
         continue;
       }
       const uint32_t bucket = h >> token_shift_;
-      const uint32_t begin = ReadU16(data_, token_offsets_off_ + bucket * 2u);
-      const uint32_t end =
-          ReadU16(data_, token_offsets_off_ + (bucket + 1u) * 2u);
+      const uint32_t begin = token_offsets_[bucket];
+      const uint32_t end = token_offsets_[bucket + 1u];
       if (begin < token_base_rule_ || end > rules_count_) {
         continue;
       }
       for (uint32_t r = begin; r < end; ++r) {
-        if (ReadU32(data_, token_keys_off_ + (r - token_base_rule_) * 4u) !=
-            key) {
+        if (token_keys_[r - token_base_rule_] != key) {
           continue;
         }
-        const uint8_t flags = ReadU8(data_, rules_off_ + r * kRuleSize + 10u);
-        const bool is_allow = (flags & kFlagAllow) != 0;
+        const Rule& rule = rules_[r];
+        const bool is_allow = (rule.flags & kFlagAllow) != 0;
         if (blocked && !is_allow) {
           continue;
         }
-        if (MatchesRule(r, url, after_host, /*is_host_rule=*/false, top_host,
-                        type_bit, &third_party_cache, third_party_fn, ctx)) {
+        if (MatchesRule(rule, match_url, after_host, /*is_host_rule=*/false,
+                        is_lower, top_host, type_bit, &third_party_cache,
+                        third_party_fn, ctx)) {
           if (is_allow) {
             return false;
           }
           blocked = true;
+          active_bits = allow_token_bits_;
         }
       }
     }
@@ -557,3 +597,7 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
 }
 
 }  // namespace network::xobrowser
+
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif

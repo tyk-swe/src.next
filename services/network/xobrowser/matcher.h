@@ -26,7 +26,7 @@ enum class RequestType : uint8_t {
   kOther = 10,
 };
 
-// Zero-allocation matcher over an immutable little-endian XBF1 table built by
+// Zero-allocation matcher over an immutable little-endian XBF2 table built by
 // compile_rules.py. The backing buffer must outlive the FilterMatcher.
 class FilterMatcher {
  public:
@@ -43,9 +43,7 @@ class FilterMatcher {
   // |after_host_offset| is the byte offset in |url| immediately after |host|
   // (or url.size() if not present).
   // |top_host| is the lowercase host of the top-level document (empty if none).
-  // |is_third_party| is 0 for first-party, 1 for third-party, or -1 if the
-  // caller wants it computed lazily via |third_party_fn| only when a rule needs
-  // it.
+  // |third_party_fn| is computed lazily only when a rule needs it.
   bool ShouldBlock(std::string_view url,
                    std::string_view host,
                    size_t after_host_offset,
@@ -57,10 +55,11 @@ class FilterMatcher {
  private:
   struct Rule;
 
-  bool MatchesRule(size_t rule_index,
+  bool MatchesRule(const Rule& rule,
                    std::string_view url,
                    std::string_view after_host,
                    bool is_host_rule,
+                   bool is_lower,
                    std::string_view top_host,
                    uint16_t type_bit,
                    int8_t* third_party_cache,
@@ -77,15 +76,23 @@ class FilterMatcher {
   uint32_t rules_count_ = 0;
   uint32_t text_size_ = 0;
 
-  std::string_view data_;
-  uint32_t host_offsets_off_ = 0;
-  uint32_t host_entries_off_ = 0;
-  uint32_t hosts_off_ = 0;
-  uint32_t token_bits_off_ = 0;
-  uint32_t token_offsets_off_ = 0;
-  uint32_t token_keys_off_ = 0;
-  uint32_t rules_off_ = 0;
-  uint32_t text_off_ = 0;
+#if defined(__clang__) && __has_attribute(annotate)
+#define XOBROWSER_RAW_PTR_EXCLUSION __attribute__((annotate("raw_ptr_exclusion")))
+#else
+#define XOBROWSER_RAW_PTR_EXCLUSION
+#endif
+
+  XOBROWSER_RAW_PTR_EXCLUSION const uint32_t* host_offsets_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const uint32_t* host_entries_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const uint8_t* hosts_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const uint32_t* token_bits_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const uint32_t* allow_token_bits_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const uint16_t* token_offsets_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const uint32_t* token_keys_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const Rule* rules_ = nullptr;
+  XOBROWSER_RAW_PTR_EXCLUSION const char* text_ = nullptr;
+
+#undef XOBROWSER_RAW_PTR_EXCLUSION
 };
 
 }  // namespace network::xobrowser

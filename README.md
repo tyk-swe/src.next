@@ -12,7 +12,7 @@ requires OpenGL ES 2.0 and prefers ES 3 when available.
 
 ## Installing XoBrowser
 
-Build `763216180` uses the application ID `com.xobrowser.browser` and the
+Build `763216210` uses the application ID `com.xobrowser.browser` and the
 launcher `com.xobrowser.browser.Main`. Install it as a separate app. Earlier
 Kiwi and XoBrowser installs keep their own profiles. There is no automatic
 import of tabs, sign-ins, site data or preferences.
@@ -37,7 +37,8 @@ Use Linux x86-64 with Git, Python 3, and the
 [Chromium Android build prerequisites](https://chromium.googlesource.com/chromium/src/+/1ba6b4b4e4cb978378390eaf8129d1c4e7a69cf8/docs/android_build_instructions.md).
 Allow at least 100 GB of free space. ThinLTO also keeps an incremental link cache.
 The ARMv7 build runs 32-bit V8 generators on
-the host. On Ubuntu, make sure `gperf`, `libc6-i386`, and `lib32gcc-s1` are installed.
+the host. On Ubuntu, make sure `gperf`, `libc6-i386`, `lib32gcc-s1`,
+`pkg-config`, and `libexpat1:i386` are installed.
 
 Run from this repository. Choose a dedicated build directory outside it.
 
@@ -61,10 +62,18 @@ partial low-end mode. It uses smaller caches for inactive web storage and
 thread allocations, and avoids duplicate buffers during partial image decodes.
 The mode also adjusts media buffering. It leaves site isolation intact.
 
-The production profile compiles the compositor, Skia drawing code and
-Viz display service for Cortex-A7. These targets keep Thumb-2 and Android's
-softfp calling convention. Chromium's JavaScript engine keeps its runtime
-CPU detection. The browser leaves CPU frequency and scheduling to Android.
+The production profile compiles native targets globally for Cortex-A7
+(`-mcpu=cortex-a7 -mfpu=neon-vfpv4`), preserving Thumb-2 and Android's softfp
+calling convention, and enables hardware `sdiv`/`udiv` in V8 embedded builtins.
+It packs dynamic relocations with Android's APS2 format (`ANDROID_REL`), uses
+relative C++ vtables, enables ModernLinker RELRO sharing across child processes
+via Nougat's ashmem shim, bundles a pre-baked `v8_context_snapshot_32.bin`,
+disables stack pattern auto-init, Java runtime asserts, and BackupRefPtr, and
+strips unwind tables, pseudolocales, Dawn/WebGPU, ANGLE/SwiftShader Vulkan,
+Glic, Safe Browsing, and unused developer tracing features. It uses an `XBF2`
+EasyList/EasyPrivacy matcher compiled at `-O3` with an allow-token early-exit
+bitset and aligned typed table pointers. The browser leaves CPU frequency and
+scheduling to Android.
 
 On this phone, XoBrowser uses a short fade for the tab switcher and a
 simpler menu. When there is no tab to restore, XoBrowser lets the

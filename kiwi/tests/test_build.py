@@ -74,8 +74,15 @@ class ProfileTest(unittest.TestCase):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
         for key in ('use_thin_lto', 'thin_lto_enable_optimizations',
                     'clang_use_default_sample_profile', 'enable_resource_allowlist_generation',
-                    'optimize_chrome_public_apk_resources'):
+                    'optimize_chrome_public_apk_resources',
+                    'use_sized_deallocation', 'use_relative_vtables_abi',
+                    'use_v8_context_snapshot', 'v8_force_optimize_speed',
+                    'exclude_unwind_tables'):
             self.assertEqual(args[key], 'true', key)
+        for key in ('init_stack_vars', 'enable_java_asserts',
+                    'sample_profile_is_accurate',
+                    'enable_backup_ref_ptr_support', 'use_raw_ptr_backup_ref_impl'):
+            self.assertEqual(args[key], 'false', key)
         self.assertEqual(args['chrome_orderfile_path'],
                          '"//chrome/android/orderfiles/arm/orderfile.arm.out"')
         code = int(args['android_override_version_code'].strip('"'))

@@ -204,12 +204,15 @@ def check_a7_objects(src, out):
         'cc/cc/layer_tree_settings',
         'cc/paint/paint/draw_looper',
         'components/viz/service/service/display_utils',
+        'services/network/xobrowser_matcher/matcher',
         'skia/skia/SkBmpBaseCodec',
         'skia/skia_core_and_effects/SkBitmap',
+        'third_party/blink/renderer/core/core/absolute_utils',
         'third_party/blink/renderer/platform/platform/bitmap_image',
         'third_party/blink/renderer/platform/loader/loader/resource_fetcher',
         'third_party/blink/renderer/platform/scheduler/scheduler/main_thread_scheduler_impl',
         'third_party/harfbuzz-ng/harfbuzz-ng/hb-shape',
+        'v8/v8_base_without_compiler/api',
     )
     clang = src / 'third_party/llvm-build/Release+Asserts/bin/clang'
     for name in objects:

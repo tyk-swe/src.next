@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.xobrowser.browser'
 ABI = 'armeabi-v7a'
 NOUGAT_DEX = (b'dex\n035\0', b'dex\n037\0')
-# Base locale packs shipped by the original standalone M145 build. Gender
+# Base locale packs shipped by XoBrowser (pseudolocales disabled). Gender
 # variants are supplemental packs and can legitimately contain no entries.
 LOCALES = frozenset('''
-    af am ar ar-XB as az be bg bn bs ca cs da de el en-GB en-US en-XA es es-419 et eu fa
+    af am ar as az be bg bn bs ca cs da de el en-GB en-US es es-419 et eu fa
     fi fil fr fr-CA gl gu he hi hr hu hy id is it ja ka kk km kn ko ky lo lt lv mk ml mn
     mr ms my nb ne nl or pa pl pt-BR pt-PT ro ru si sk sl sq sr sr-Latn sv sw ta te th
     tr uk ur uz vi zh-CN zh-HK zh-TW zu
@@ -85,7 +85,7 @@ def check_manifest(badging, manifest=None):
                     if line.startswith('package: ')), '')
     require(f"name='{PACKAGE}'" in package, f'Unexpected package: {package}')
     require(f"versionName='{version}'" in package, f'Unexpected version: {package}')
-    require("versionCode='763216200'" in package, f'Unexpected version code: {package}')
+    require("versionCode='763216210'" in package, f'Unexpected version code: {package}')
     require('application-debuggable' not in badging.splitlines(),
             'The release application must not be debuggable')
     require(re.search(r"^(?:minSdkVersion|sdkVersion):'24'$", badging, re.M), 'Expected minSdkVersion 24')
@@ -173,7 +173,7 @@ def check_locales(archive):
 
 def check_assets(archive):
     # Chromium maps these assets directly out of the standalone APK.
-    mapped = ('snapshot_blob_32.bin', 'icudtl.dat', 'resources.pak',
+    mapped = ('v8_context_snapshot_32.bin', 'icudtl.dat', 'resources.pak',
               'chrome_100_percent.pak', 'chrome_200_percent.pak')
     names = set(archive.namelist())
     for asset in (*mapped, 'locales/en-US.pak'):

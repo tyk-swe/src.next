@@ -161,11 +161,16 @@ class Index:
         counts = collections.Counter(t for r in generic for t in tokens(r[0]))
         buckets = [[] for _ in range(1 << TOKEN_BITS)]
         self.bits = [0] * 2048
+        self.allow_bits = [0] * 2048
         for rule in generic:
             value = min(tokens(rule[0]), key=lambda t: (counts[t], t))
             key = int.from_bytes(value.encode(), 'big')
             h = ((key * 2654435761) & 0xffffffff) >> 16
-            self.bits[h >> 5] |= 1 << (h & 31)
+            word = h >> 5
+            bit = 1 << (h & 31)
+            self.bits[word] |= bit
+            if rule[3] & ALLOW:
+                self.allow_bits[word] |= bit
             buckets[h >> (16-TOKEN_BITS)].append((key, rule))
         self.keys = []
         self.offsets_token = [len(self.rules)]
@@ -184,7 +189,7 @@ class Index:
             if pad:
                 buf.extend(b'\0' * pad)
 
-        out = bytearray(72)  # 18 * uint32_t header
+        out = bytearray(76)  # 19 * uint32_t header
         host_offsets_off = len(out)
         out.extend(struct.pack(f'<{len(self.offsets_host)}I', *self.offsets_host))
         host_entries_off = len(out)
@@ -194,6 +199,8 @@ class Index:
         align4(out)
         token_bits_off = len(out)
         out.extend(struct.pack(f'<{len(self.bits)}I', *self.bits))
+        allow_token_bits_off = len(out)
+        out.extend(struct.pack(f'<{len(self.allow_bits)}I', *self.allow_bits))
         token_offsets_off = len(out)
         out.extend(struct.pack(f'<{len(self.offsets_token)}H', *self.offsets_token))
         align4(out)
@@ -207,11 +214,11 @@ class Index:
         align4(out)
 
         struct.pack_into(
-            '<18I',
+            '<19I',
             out,
             0,
-            0x31464258,  # 'XBF1'
-            1,
+            0x32464258,  # 'XBF2'
+            2,
             len(out),
             HOST_BITS,
             TOKEN_BITS,
@@ -228,6 +235,7 @@ class Index:
             len(self.rules),
             text_off,
             len(self.text),
+            allow_token_bits_off,
         )
         return bytes(out)
 
