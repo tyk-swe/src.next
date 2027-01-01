@@ -304,18 +304,27 @@ public class EventForwarder {
 
             final int pointerCount = event.getPointerCount();
 
-            float[] touchMajor = {
-                event.getTouchMajor(), pointerCount > 1 ? event.getTouchMajor(1) : 0
-            };
-            float[] touchMinor = {
-                event.getTouchMinor(), pointerCount > 1 ? event.getTouchMinor(1) : 0
-            };
+            // Read the primary pointer in one call. Pass its scalar values with
+            // the event instead of calling back across JNI for each field.
+            // The original event still carries history and additional pointers.
+            event.getPointerCoords(0, mTmpPointerCoords);
+            float major0 = mTmpPointerCoords.touchMajor;
+            float minor0 = mTmpPointerCoords.touchMinor;
+            if (major0 < minor0) {
+                float swap = major0;
+                major0 = minor0;
+                minor0 = swap;
+            }
 
-            for (int i = 0; i < 2; i++) {
-                if (touchMajor[i] < touchMinor[i]) {
-                    float tmp = touchMajor[i];
-                    touchMajor[i] = touchMinor[i];
-                    touchMinor[i] = tmp;
+            float major1 = 0;
+            float minor1 = 0;
+            if (pointerCount > 1) {
+                major1 = event.getTouchMajor(1);
+                minor1 = event.getTouchMinor(1);
+                if (major1 < minor1) {
+                    float swap = major1;
+                    major1 = minor1;
+                    minor1 = swap;
                 }
             }
 
@@ -332,13 +341,27 @@ public class EventForwarder {
                                     oldestEventTime,
                                     latestEventTime,
                                     eventAction,
-                                    touchMajor[0],
-                                    touchMajor[1],
-                                    touchMinor[0],
-                                    touchMinor[1],
+                                    major0,
+                                    major1,
+                                    minor0,
+                                    minor1,
                                     gestureClassification,
                                     isTouchHandleEvent,
-                                    isLatestEventTimeResampled);
+                                    isLatestEventTimeResampled,
+                                    event.getDownTime(),
+                                    pointerCount,
+                                    historySize,
+                                    event.getActionIndex(),
+                                    event.getButtonState(),
+                                    event.getRawX(),
+                                    event.getRawY(),
+                                    event.getPointerId(0),
+                                    event.getToolType(0),
+                                    mTmpPointerCoords.x,
+                                    mTmpPointerCoords.y,
+                                    mTmpPointerCoords.pressure,
+                                    mTmpPointerCoords.orientation,
+                                    mTmpPointerCoords.getAxisValue(MotionEvent.AXIS_TILT));
 
             if (didOffsetEvent) event.recycle();
             return consumed;
@@ -923,7 +946,21 @@ public class EventForwarder {
                 float touchMinor1,
                 int gestureClassification,
                 boolean isTouchHandleEvent,
-                boolean isLatestEventTimeResampled);
+                boolean isLatestEventTimeResampled,
+                long downTimeMs,
+                int pointerCount,
+                int historySize,
+                int actionIndex,
+                int buttonState,
+                float rawX,
+                float rawY,
+                int pointerId0,
+                int toolType0,
+                float x0,
+                float y0,
+                float pressure0,
+                float orientation0,
+                float tilt0);
 
         void onMouseEvent(
                 long nativeEventForwarder,
