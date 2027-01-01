@@ -69,6 +69,8 @@ chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/minimize
 chrome/android/java/src/org/chromium/chrome/browser/dragdrop/DragAndDropLauncherActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunFlowSequencer.java
+chrome/android/java/src/org/chromium/chrome/browser/hub/HubLayout.java
+chrome/android/java/src/org/chromium/chrome/browser/hub/HubLayoutUnitTest.java
 chrome/android/java/src/org/chromium/chrome/browser/media/FullscreenVideoPictureInPictureController.java
 chrome/android/java/src/org/chromium/chrome/browser/metrics/UmaUtils.java
 chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java

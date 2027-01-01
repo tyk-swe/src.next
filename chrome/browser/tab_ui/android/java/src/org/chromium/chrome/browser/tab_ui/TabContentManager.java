@@ -638,6 +638,18 @@ public class TabContentManager {
                 Callback.runNullSafe(callback, null);
                 return;
             }
+            if (callback == null) {
+                // A cache-only capture has no Java consumer. Native still updates
+                // the grid thumbnail and completes the capture tracker.
+                TabContentManagerJni.get()
+                        .captureThumbnail(
+                                mNativeTabContentManager,
+                                tab,
+                                mThumbnailScale,
+                                /* returnBitmap= */ false,
+                                /* callback= */ null);
+                return;
+            }
             Callback<@Nullable Bitmap> wrappedCallback =
                     (@Nullable Bitmap bitmap) -> {
                         if (bitmap != null) {
@@ -744,7 +756,7 @@ public class TabContentManager {
                 Object tab,
                 float thumbnailScale,
                 boolean returnBitmap,
-                Callback<@Nullable Bitmap> callback);
+                @Nullable Callback<@Nullable Bitmap> callback);
 
         void cacheTabWithBitmap(
                 long nativeTabContentManager, Object tab, Object bitmap, float thumbnailScale);
