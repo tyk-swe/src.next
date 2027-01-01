@@ -13,6 +13,7 @@ TYPES = ('script', 'image', 'stylesheet', 'xmlhttprequest', 'subdocument',
          'media', 'font', 'object', 'ping', 'websocket', 'other')
 ALL = (1 << len(TYPES)) - 1
 ALLOW, THIRD, FIRST, LEFT, RIGHT, DOMAIN = (1, 2, 4, 8, 16, 32)
+LITERAL, LARGE_ID = 64, 128
 HOST = re.compile(r'^\|\|([a-z0-9_-]+(?:\.[a-z0-9_-]+)+)(?=[\^/:]|$)')
 SITE = re.compile(r'~?[a-z0-9_-]+(?:\.[a-z0-9_-]+)*')
 HOST_BITS, TOKEN_BITS = 16, 14
@@ -70,6 +71,11 @@ def parse(line):
     elif pattern.startswith('|'):
         flags |= LEFT
         pattern = pattern[1:]
+    # A trailing wildcard consumes any remaining suffix, even with a right
+    # anchor. Strip it after host extraction to keep "||name.test*" generic.
+    if pattern.endswith('*'):
+        pattern = pattern.rstrip('*')
+        flags &= ~RIGHT
     if '|' in pattern or (not host and not tokens(pattern)):
         return
     return host, pattern, domains, mask, flags
@@ -78,6 +84,12 @@ def parse(line):
 def tokens(pattern):
     return {part[i:i+4] for part in re.split(r'[*^]', pattern)
             for i in range(len(part)-3)}
+
+
+# Rare in the filter lists but present on virtually every request. For
+# instance, indexing "/stats.php?*http" by "http" scans every URL.
+COMMON_TOKENS = set().union(*(tokens(s + '://www.')
+                              for s in ('http', 'https', 'ws', 'wss')))
 
 
 def host_hash(host):
@@ -125,9 +137,10 @@ class Index:
             self.text.extend(text.encode() + b'\0')
         return self.offsets[text]
 
-    def append(self, rule):
+    def append(self, rule, lookup=0):
         pattern, domains, mask, flags = rule
-        self.rules.append((self.intern(pattern), self.intern(domains), mask, flags))
+        self.rules.append((self.intern(pattern), self.intern(domains), mask,
+                           flags, lookup))
 
     def host_index(self, groups):
         # The high byte is a hash tag. Only a tag hit reads the hostname.
@@ -163,7 +176,8 @@ class Index:
         self.bits = [0] * 2048
         self.allow_bits = [0] * 2048
         for rule in generic:
-            value = min(tokens(rule[0]), key=lambda t: (counts[t], t))
+            value = min(tokens(rule[0]),
+                        key=lambda t: (t in COMMON_TOKENS, counts[t], t))
             key = int.from_bytes(value.encode(), 'big')
             h = ((key * 2654435761) & 0xffffffff) >> 16
             word = h >> 5
@@ -171,13 +185,30 @@ class Index:
             self.bits[word] |= bit
             if rule[3] & ALLOW:
                 self.allow_bits[word] |= bit
-            buckets[h >> (16-TOKEN_BITS)].append((key, rule))
+            buckets[h >> (16-TOKEN_BITS)].append((key, value, rule))
         self.keys = []
         self.offsets_token = [len(self.rules)]
+        next_id = 1
         for bucket in buckets:
-            for key, rule in bucket:
+            for key, value, rule in bucket:
+                pattern, domains, mask, flags = rule
+                offset = pattern.index(value)
+                # Reuse XBF2's reserved byte. Literal matches start at a
+                # fixed distance before the current token. Remaining rules
+                # search the whole URL once per request, even if the token
+                # occurs repeatedly. ID 0 is uncached (also for older data).
+                lookup = 0
+                if (not flags & (LEFT | DOMAIN) and '*' not in pattern
+                        and '^' not in pattern and offset <= 255):
+                    flags |= LITERAL
+                    lookup = offset
+                elif next_id < 512:
+                    if next_id >= 256:
+                        flags |= LARGE_ID
+                    lookup = next_id & 255
+                    next_id += 1
                 self.keys.append(key)
-                self.append(rule)
+                self.append((pattern, domains, mask, flags), lookup)
             self.offsets_token.append(len(self.rules))
 
     def to_bytes(self):
@@ -207,8 +238,8 @@ class Index:
         token_keys_off = len(out)
         out.extend(struct.pack(f'<{len(self.keys)}I', *self.keys))
         rules_off = len(out)
-        for pat_off, dom_off, mask, flags in self.rules:
-            out.extend(struct.pack('<IIHBB', pat_off, dom_off, mask, flags, 0))
+        for rule in self.rules:
+            out.extend(struct.pack('<IIHBB', *rule))
         text_off = len(out)
         out.extend(self.text)
         align4(out)

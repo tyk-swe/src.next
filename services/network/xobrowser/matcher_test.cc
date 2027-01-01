@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -18,6 +19,11 @@ namespace {
 
 bool IsThirdParty(void* ctx) {
   return *static_cast<bool*>(ctx);
+}
+
+bool CountThirdParty(void* ctx) {
+  ++*static_cast<int*>(ctx);
+  return true;
 }
 
 std::vector<uint8_t> ReadFile(const char* path) {
@@ -47,6 +53,9 @@ bool Test(const FilterMatcher& m,
           std::string_view top_host,
           RequestType type,
           bool third_party) {
+  Check(after_host >= host.size() && after_host <= url.size() &&
+            url.substr(after_host - host.size(), host.size()) == host,
+        "valid test host offset");
   return m.ShouldBlock(url, host, after_host, top_host, type, &IsThirdParty,
                        &third_party);
 }
@@ -65,6 +74,13 @@ int main(int argc, char** argv) {
     auto bytes = ReadFile(argv[1]);
     FilterMatcher m(bytes.data(), bytes.size());
     Check(m.is_valid(), "custom table valid");
+    Check(!FilterMatcher(bytes.data(), bytes.size() - 1).is_valid(),
+          "truncated table rejected");
+    auto bad = bytes;
+    const uint32_t too_many_hosts = 0x40000001u;
+    std::memcpy(bad.data() + 28, &too_many_hosts, sizeof(too_many_hosts));
+    Check(!FilterMatcher(bad.data(), bad.size()).is_valid(),
+          "overflowing host entry count rejected");
 
     // Host block + exception override
     Check(Test(m, "https://ads.example.com/a.js", "ads.example.com", 23,
@@ -80,6 +96,15 @@ int main(int argc, char** argv) {
                 "ads.example.com-evil.test", 33, "news.site",
                 RequestType::kScript, true),
           "no partial host match");
+    Check(Test(m, "https://ads.example.com./a.js", "ads.example.com.", 24,
+               "news.site", RequestType::kScript, true),
+          "fully qualified hostname matches without the root dot");
+    Check(!Test(m, "https://ads.example.com./safe.js", "ads.example.com.", 24,
+                "news.site", RequestType::kScript, true),
+          "root dot does not shift a path exception");
+    Check(!Test(m, "https://safe.blocked.test/a.js", "safe.blocked.test", 25,
+                "news.site", RequestType::kScript, true),
+          "subdomain allow overrides parent block");
 
     // Third-party & first-party
     Check(Test(m, "https://trk.example.org/p.png", "trk.example.org", 23,
@@ -88,6 +113,15 @@ int main(int argc, char** argv) {
     Check(!Test(m, "https://trk.example.org/p.png", "trk.example.org", 23,
                 "example.org", RequestType::kImage, false),
           "third-party allows 1p");
+    int calls = 0;
+    Check(!m.ShouldBlock("https://metrics.test/main.js", "metrics.test", 20,
+                         "news.site", RequestType::kScript, &CountThirdParty,
+                         &calls) && calls == 0,
+          "unmatched paths avoid a domain registry lookup");
+    Check(!m.ShouldBlock("https://metrics.test/collect-safe", "metrics.test", 20,
+                         "news.site", RequestType::kScript, &CountThirdParty,
+                         &calls) && calls == 1,
+          "matching block and exception share one registry lookup");
 
     // Type mask
     Check(Test(m, "https://onlyjs.example.net/x", "onlyjs.example.net", 26,
@@ -107,6 +141,9 @@ int main(int argc, char** argv) {
     Check(!Test(m, "https://dom.example.io/b.js", "dom.example.io", 22,
                 "notallow.com", RequestType::kScript, true),
           "domain does not match suffix collision");
+    Check(Test(m, "https://dom.example.io/b.js", "dom.example.io", 22,
+               "sub.allow.com.", RequestType::kScript, true),
+          "domain matches a fully qualified top host");
 
     // Separator & right anchor
     Check(Test(m, "https://sep.test/ad", "sep.test", 16, "news.site",
@@ -135,7 +172,7 @@ int main(int argc, char** argv) {
     Check(Test(m, "https://exact.test/a/b/c/end", "exact.test", 18, "news.site",
                RequestType::kImage, true),
           "wildcard + right anchor retry matches end");
-    Check(!Test(m, "https://127.0.0.1:8080/index.html", "127.0.0.1", 22,
+    Check(!Test(m, "https://127.0.0.1:8080/index.html", "127.0.0.1", 17,
                 "127.0.0.1", RequestType::kScript, false),
           "normal localhost request allowed");
 
@@ -151,6 +188,40 @@ int main(int argc, char** argv) {
     Check(!Test(m, "https://ok.example/adgw-12/x.js", "ok.example", 18,
                 "news.site", RequestType::kScript, true),
           "domain-anchored generic rule skips path");
+    Check(!Test(m, "https://adgw-12.example@cdn.site/x.js", "cdn.site", 32,
+                "news.site", RequestType::kScript, true),
+          "domain-anchored generic rule skips credentials");
+    Check(Test(m, "https://start.test/path/more", "start.test", 18,
+               "news.site", RequestType::kScript, true),
+          "left anchor matches the URL start");
+    Check(!Test(m, "https://cdn.site/https://start.test/path", "cdn.site", 16,
+                "news.site", RequestType::kScript, true),
+          "left anchor ignores embedded URLs");
+
+    // A literal can only be rejected at one token position at a time. A
+    // wildcard rule, by contrast, must not rescan the URL on each token hit.
+    Check(Test(m, "https://cdn.site/once-only.js/once-only.js", "cdn.site", 16,
+               "news.site", RequestType::kScript, true),
+          "later literal token can satisfy the right anchor");
+    Check(!Test(m, "https://cdn.site/once-only.js?t=1", "cdn.site", 16,
+                "news.site", RequestType::kScript, true),
+          "right-anchored literal rejects a query");
+    Check(Test(m, "https://cdn.site/tracker-pixel-1.png", "cdn.site", 16,
+               "news.site", RequestType::kImage, true),
+          "trailing star still matches any suffix");
+    Check(Test(m, "https://cdn.site/client_12.js?report&test=report", "cdn.site",
+               16, "news.site", RequestType::kScript, true),
+          "multiple stars and right anchor retry");
+    std::string repeated = "https://cdn.site/";
+    for (int i = 0; i < 1024; ++i) {
+      repeated += "/Stats.php?";
+    }
+    Check(!Test(m, repeated, "cdn.site", 16, "news.site", RequestType::kScript,
+                true),
+          "many wildcard prefixes without the suffix");
+    Check(Test(m, repeated + "HTTP", "cdn.site", 16, "news.site",
+               RequestType::kScript, true),
+          "wildcard sees the last suffix on a long request");
 
     // Long URL (> 512 bytes) exercises non-stack-buffer fallback path.
     {
@@ -196,9 +267,15 @@ int main(int argc, char** argv) {
     Check(!Test(m, "https://example.com/assets/app.js", "example.com", 19,
                 "example.com", RequestType::kScript, false),
           "normal site asset allowed");
-    Check(!Test(m, "http://127.0.0.1:41697/xobrowser-check/app.js", "127.0.0.1",
-                22, "127.0.0.1", RequestType::kScript, false),
+    Check(!Test(m, "http://127.0.0.1:41697/xobrowser-check/app.js?trial=1",
+                "127.0.0.1", 16, "127.0.0.1", RequestType::kScript, false),
           "local check page allowed");
+    Check(Test(m, "http://127.0.0.1:41697/xobrowser-check/fingerprint.js?trial=1",
+               "127.0.0.1", 16, "127.0.0.1", RequestType::kScript, false),
+          "same-origin loopback fingerprint script blocked");
+    Check(!Test(m, "https://github.com/fingerprint.js", "github.com", 18,
+                "github.com", RequestType::kScript, false),
+          "EasyPrivacy domain exclusion honored");
 
     // Microbenchmark: 100k ordinary requests.
     constexpr int kIters = 100000;

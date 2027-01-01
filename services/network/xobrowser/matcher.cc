@@ -4,6 +4,7 @@
 
 #include "services/network/xobrowser/matcher.h"
 
+#include <array>
 #include <cstring>
 
 #if !defined(XOBROWSER_FILTER_NO_EMBEDDED_DATA)
@@ -33,6 +34,8 @@ constexpr uint8_t kFlagFirst = 1u << 2;
 constexpr uint8_t kFlagLeft = 1u << 3;
 constexpr uint8_t kFlagRight = 1u << 4;
 constexpr uint8_t kFlagDomain = 1u << 5;
+constexpr uint8_t kFlagLiteral = 1u << 6;
+constexpr uint8_t kFlagLargeId = 1u << 7;
 
 constexpr uint8_t AsciiLower(uint8_t c) {
   return (c >= 'A' && c <= 'Z') ? static_cast<uint8_t>(c + ('a' - 'A')) : c;
@@ -41,16 +44,6 @@ constexpr uint8_t AsciiLower(uint8_t c) {
 constexpr bool IsSeparatorLower(uint8_t c) {
   return !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' ||
            c == '-' || c == '.' || c == '%');
-}
-
-// Must match host_hash() in compile_rules.py.
-uint32_t HostHash(std::string_view host) {
-  uint32_t value = 2166136261u;
-  for (size_t i = host.size(); i-- > 0;) {
-    value ^= static_cast<uint8_t>(host[i]);
-    value *= 16777619u;
-  }
-  return value ^ (value >> 16);
 }
 
 inline uint16_t ReadUnalignedU16(const uint8_t* ptr) {
@@ -120,103 +113,56 @@ bool MatchesDomainList(std::string_view domains, std::string_view top_host) {
   return !has_positive || matched_positive;
 }
 
-// Matches a lowercase ABP-style pattern (only '*' and '^' wildcards) starting
-// at position 0 of |text|. |end_anchor| requires consuming all of |text|.
-bool MatchAnchored(std::string_view pattern,
-                   std::string_view text,
-                   bool is_lower,
-                   bool end_anchor) {
+// ABP "*" consumes any run of bytes. "^" consumes a separator or matches at
+// end-of-input. For an unanchored rule, begin with an implicit leading "*".
+// Backtrack to the latest wildcard, never to every earlier candidate prefix.
+// In particular, repeated "/stats.php?" with no trailing "http" must not
+// repeatedly rescan the remaining URL in "/stats.php?*http".
+bool MatchPattern(std::string_view pattern,
+                  std::string_view text,
+                  bool is_lower,
+                  bool end_anchor,
+                  bool search = false) {
   size_t p = 0;
   size_t t = 0;
-  size_t star_p = std::string_view::npos;
+  size_t star_p = search ? 0 : std::string_view::npos;
   size_t star_t = 0;
-
-  while (p < pattern.size()) {
-    const char pc = pattern[p];
-    if (pc == '*') {
-      while (p < pattern.size() && pattern[p] == '*') {
-        ++p;
-      }
-      if (p == pattern.size()) {
+  for (;;) {
+    if (p == pattern.size()) {
+      if (!end_anchor || t == text.size()) {
         return true;
       }
-      star_p = p;
-      star_t = t;
-      continue;
-    }
-
-    bool matched = false;
-    if (pc == '^') {
-      if (t == text.size()) {
-        ++p;
-        continue;
-      }
-      const uint8_t tc = static_cast<uint8_t>(text[t]);
-      matched = IsSeparatorLower(is_lower ? tc : AsciiLower(tc));
-    } else if (t < text.size()) {
-      const uint8_t tc = static_cast<uint8_t>(text[t]);
-      matched = (is_lower ? tc : AsciiLower(tc)) == static_cast<uint8_t>(pc);
-    }
-
-    if (matched) {
-      ++p;
-      ++t;
-      continue;
-    }
-
-    if (star_p != std::string_view::npos && star_t < text.size()) {
-      ++star_t;
-      t = star_t;
-      p = star_p;
-      continue;
-    }
-    return false;
-  }
-
-  if (!end_anchor || t == text.size()) {
-    return true;
-  }
-  while (star_p != std::string_view::npos && star_t < text.size()) {
-    ++star_t;
-    t = star_t;
-    p = star_p;
-    while (p < pattern.size()) {
-      const char pc = pattern[p];
+    } else {
+      const uint8_t pc = static_cast<uint8_t>(pattern[p]);
       if (pc == '*') {
-        while (p < pattern.size() && pattern[p] == '*') {
-          ++p;
-        }
-        if (p == pattern.size()) {
+        if (++p == pattern.size()) {
           return true;
         }
         star_p = p;
         star_t = t;
         continue;
       }
-      bool matched = false;
-      if (pc == '^') {
-        if (t == text.size()) {
+      if (t == text.size()) {
+        if (pc == '^') {
           ++p;
           continue;
         }
+      } else {
         const uint8_t tc = static_cast<uint8_t>(text[t]);
-        matched = IsSeparatorLower(is_lower ? tc : AsciiLower(tc));
-      } else if (t < text.size()) {
-        const uint8_t tc = static_cast<uint8_t>(text[t]);
-        matched = (is_lower ? tc : AsciiLower(tc)) == static_cast<uint8_t>(pc);
+        const uint8_t lower = is_lower ? tc : AsciiLower(tc);
+        if (pc == '^' ? IsSeparatorLower(lower) : pc == lower) {
+          ++p;
+          ++t;
+          continue;
+        }
       }
-      if (matched) {
-        ++p;
-        ++t;
-        continue;
-      }
-      break;
     }
-    if (p == pattern.size() && t == text.size()) {
-      return true;
+    if (star_p == std::string_view::npos || star_t == text.size()) {
+      return false;
     }
+    p = star_p;
+    t = ++star_t;
   }
-  return false;
 }
 
 bool MatchDomainAnchored(std::string_view pattern,
@@ -228,60 +174,24 @@ bool MatchDomainAnchored(std::string_view pattern,
     return false;
   }
   size_t pos = scheme_end + 3;
-  const size_t authority_end = url.find_first_of("/?#", pos);
-  const size_t limit =
-      (authority_end == std::string_view::npos) ? url.size() : authority_end;
-  while (pos < limit) {
-    if (MatchAnchored(pattern, url.substr(pos), is_lower, end_anchor)) {
+  std::string_view authority = url.substr(pos);
+  authority = authority.substr(0, authority.find_first_of("/?#"));
+  // Dots in credentials must not be interpreted as host label boundaries.
+  const size_t at = authority.rfind('@');
+  if (at != std::string_view::npos) {
+    authority.remove_prefix(at + 1);
+    pos += at + 1;
+  }
+  while (!authority.empty()) {
+    if (MatchPattern(pattern, url.substr(pos), is_lower, end_anchor)) {
       return true;
     }
-    const size_t dot = url.find('.', pos);
-    if (dot == std::string_view::npos || dot >= limit) {
+    const size_t dot = authority.find('.');
+    if (dot == std::string_view::npos) {
       break;
     }
-    pos = dot + 1;
-  }
-  return false;
-}
-
-bool MatchUnanchored(std::string_view pattern,
-                     std::string_view url,
-                     bool is_lower,
-                     bool end_anchor) {
-  if (pattern.empty()) {
-    return !end_anchor || url.empty();
-  }
-  const char first = pattern[0];
-  if (first == '*') {
-    return MatchAnchored(pattern, url, is_lower, end_anchor);
-  }
-  if (is_lower && first != '^') {
-    const char* cur = url.data();
-    const char* const end = cur + url.size();
-    while (cur < end) {
-      const char* hit =
-          static_cast<const char*>(std::memchr(cur, first, static_cast<size_t>(end - cur)));
-      if (!hit) {
-        return false;
-      }
-      if (MatchAnchored(pattern,
-                        std::string_view(hit, static_cast<size_t>(end - hit)),
-                        /*is_lower=*/true, end_anchor)) {
-        return true;
-      }
-      cur = hit + 1;
-    }
-    return false;
-  }
-  for (size_t i = 0; i < url.size(); ++i) {
-    const uint8_t c = static_cast<uint8_t>(url[i]);
-    const uint8_t lc = is_lower ? c : AsciiLower(c);
-    const bool candidate = (first == '^')
-                               ? IsSeparatorLower(lc)
-                               : (lc == static_cast<uint8_t>(first));
-    if (candidate && MatchAnchored(pattern, url.substr(i), is_lower, end_anchor)) {
-      return true;
-    }
+    pos += dot + 1;
+    authority.remove_prefix(dot + 1);
   }
   return false;
 }
@@ -295,8 +205,11 @@ bool CheckThirdParty(int8_t* cache,
   return *cache == 1;
 }
 
-bool BoundsOk(uint32_t offset, uint32_t length, uint32_t total) {
-  return offset <= total && length <= total - offset;
+bool BoundsOk(uint32_t offset,
+              uint32_t count,
+              uint32_t total,
+              uint32_t stride = 1) {
+  return offset <= total && count <= (total - offset) / stride;
 }
 
 }  // namespace
@@ -306,7 +219,8 @@ struct FilterMatcher::Rule {
   uint32_t domains_off;
   uint16_t type_mask;
   uint8_t flags;
-  uint8_t reserved;
+  // Literal token offset or the low byte of a whole-URL rule's cache ID.
+  uint8_t lookup;
 };
 
 #if !defined(XOBROWSER_FILTER_NO_EMBEDDED_DATA)
@@ -353,13 +267,13 @@ FilterMatcher::FilterMatcher(const uint8_t* data, size_t size) {
   const uint32_t host_buckets = 1u << host_bits;
   const uint32_t token_buckets = 1u << token_bits;
   if (!BoundsOk(host_offsets_off, (host_buckets + 1u) * 4u, total_size) ||
-      !BoundsOk(host_entries_off, host_entries_count * 4u, total_size) ||
+      !BoundsOk(host_entries_off, host_entries_count, total_size, 4u) ||
       !BoundsOk(hosts_off, hosts_size, total_size) ||
       !BoundsOk(token_bits_off, kTokenBitsWords * 4u, total_size) ||
       !BoundsOk(allow_token_bits_off, kTokenBitsWords * 4u, total_size) ||
       !BoundsOk(token_offsets_off, (token_buckets + 1u) * 2u, total_size) ||
-      !BoundsOk(token_keys_off, token_keys_count * 4u, total_size) ||
-      !BoundsOk(rules_off, rules_count * kRuleSize, total_size) ||
+      !BoundsOk(token_keys_off, token_keys_count, total_size, 4u) ||
+      !BoundsOk(rules_off, rules_count, total_size, kRuleSize) ||
       !BoundsOk(text_off, text_size, total_size)) {
     return;
   }
@@ -415,10 +329,44 @@ bool FilterMatcher::MatchesRule(const Rule& rule,
                                 int8_t* third_party_cache,
                                 bool (*third_party_fn)(void* ctx),
                                 void* ctx) const {
-  if (!(rule.type_mask & type_bit)) {
+  if (!(rule.type_mask & type_bit) || rule.pattern_off >= text_size_) {
     return false;
   }
   const uint8_t flags = rule.flags;
+  const bool end_anchor = (flags & kFlagRight) != 0;
+  if (rule.pattern_off != 0 || end_anchor) {
+    const std::string_view pattern =
+        ReadCString(text_, text_size_, rule.pattern_off);
+    if (is_host_rule) {
+      if (!MatchPattern(pattern, after_host, is_lower, end_anchor)) {
+        return false;
+      }
+    } else if (flags & kFlagLiteral) {
+      // |url| already starts at the only possible position for this token.
+      if (url.size() < pattern.size() ||
+          (end_anchor && url.size() != pattern.size()) ||
+          (is_lower ? url.substr(0, pattern.size()) != pattern
+                    : !MatchPattern(pattern, url, false, end_anchor))) {
+        return false;
+      }
+    } else if (flags & kFlagDomain) {
+      if (!MatchDomainAnchored(pattern, url, is_lower, end_anchor)) {
+        return false;
+      }
+    } else if (!MatchPattern(pattern, url, is_lower, end_anchor,
+                             /*search=*/!(flags & kFlagLeft))) {
+      return false;
+    }
+  }
+
+  // A token or host hit is usually a false positive. Defer both the optional
+  // domain list and the registry lookup until we have a real pattern match.
+  if (rule.domains_off != 0 &&
+      (rule.domains_off >= text_size_ ||
+       !MatchesDomainList(ReadCString(text_, text_size_, rule.domains_off),
+                          top_host))) {
+    return false;
+  }
   if ((flags & kFlagThird) &&
       !CheckThirdParty(third_party_cache, third_party_fn, ctx)) {
     return false;
@@ -427,29 +375,7 @@ bool FilterMatcher::MatchesRule(const Rule& rule,
       CheckThirdParty(third_party_cache, third_party_fn, ctx)) {
     return false;
   }
-  if (rule.domains_off != 0) {
-    if (rule.domains_off >= text_size_ ||
-        !MatchesDomainList(ReadCString(text_, text_size_, rule.domains_off),
-                           top_host)) {
-      return false;
-    }
-  }
-  if (rule.pattern_off >= text_size_) {
-    return false;
-  }
-  const bool end_anchor = (flags & kFlagRight) != 0;
-  const std::string_view pattern =
-      ReadCString(text_, text_size_, rule.pattern_off);
-  if (is_host_rule) {
-    return MatchAnchored(pattern, after_host, is_lower, end_anchor);
-  }
-  if (flags & kFlagLeft) {
-    return MatchAnchored(pattern, url, is_lower, end_anchor);
-  }
-  if (flags & kFlagDomain) {
-    return MatchDomainAnchored(pattern, url, is_lower, end_anchor);
-  }
-  return MatchUnanchored(pattern, url, is_lower, end_anchor);
+  return true;
 }
 
 bool FilterMatcher::ShouldBlock(std::string_view url,
@@ -459,7 +385,7 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
                                 RequestType type,
                                 bool (*third_party_fn)(void* ctx),
                                 void* ctx) const {
-  if (!valid_ || url.empty()) {
+  if (!valid_ || url.empty() || type > RequestType::kOther) {
     return false;
   }
   const uint16_t type_bit =
@@ -484,15 +410,29 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
           ? match_url.substr(after_host_offset)
           : std::string_view();
 
-  // Walk host and parent domain labels (e.g. a.b.example.com -> b.example.com
-  // -> example.com). Once blocked, keep checking only for exception rules.
-  std::string_view suffix = host;
-  while (true) {
-    const size_t dot = suffix.find('.');
-    if (dot == std::string_view::npos) {
-      break;
+  // Canonical URLs can retain a trailing DNS root dot. The after-host
+  // offset still includes it, so path rules continue to see the same path.
+  if (!host.empty() && host.back() == '.') {
+    host.remove_suffix(1);
+  }
+  if (!top_host.empty() && top_host.back() == '.') {
+    top_host.remove_suffix(1);
+  }
+
+  // Build the reverse FNV-1a hash (host_hash in compile_rules.py) once,
+  // looking up each complete suffix at a label boundary. The host index
+  // contains only names with at least two labels.
+  uint32_t hash = 2166136261u;
+  bool has_dot = false;
+  for (size_t start_label = host.size(); start_label-- > 0;) {
+    const uint8_t c = static_cast<uint8_t>(host[start_label]);
+    hash = (hash ^ c) * 16777619u;
+    has_dot |= c == '.';
+    if (!has_dot || (start_label && host[start_label - 1] != '.')) {
+      continue;
     }
-    const uint32_t h = HostHash(suffix);
+    const std::string_view suffix = host.substr(start_label);
+    const uint32_t h = hash ^ (hash >> 16);
     const uint32_t bucket = h & host_bucket_mask_;
     const uint32_t tag = h & 0xff000000u;
     const uint32_t begin = host_offsets_[bucket];
@@ -546,12 +486,14 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
         }
       }
     }
-    suffix.remove_prefix(dot + 1);
   }
 
   // Scan every lowercase 4-byte window of |match_url| through an 8 KiB L1
   // bitset. Once blocked, switch to allow_token_bits_ to skip block-only hits.
   if (match_url.size() >= 4 && token_keys_count_ > 0) {
+    // One bit per whole-URL pattern. See Index.token_index. Literal rules
+    // must still be checked at each occurrence until one actually matches.
+    std::array<uint32_t, 16> examined{};
     const uint32_t* active_bits = blocked ? allow_token_bits_ : token_bits_;
     auto byte_at = [&](size_t idx) -> uint32_t {
       const uint8_t c = static_cast<uint8_t>(match_url[idx]);
@@ -580,7 +522,25 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
         if (blocked && !is_allow) {
           continue;
         }
-        if (MatchesRule(rule, match_url, after_host, /*is_host_rule=*/false,
+        std::string_view candidate = match_url;
+        if (rule.flags & kFlagLiteral) {
+          const size_t token_pos = i - 3;
+          if (rule.lookup > token_pos) {
+            continue;
+          }
+          candidate.remove_prefix(token_pos - rule.lookup);
+        } else {
+          const uint32_t id =
+              rule.lookup + ((rule.flags & kFlagLargeId) ? 256u : 0u);
+          if (id) {
+            const uint32_t bit = 1u << (id & 31);
+            if (examined[id >> 5] & bit) {
+              continue;
+            }
+            examined[id >> 5] |= bit;
+          }
+        }
+        if (MatchesRule(rule, candidate, after_host, /*is_host_rule=*/false,
                         is_lower, top_host, type_bit, &third_party_cache,
                         third_party_fn, ctx)) {
           if (is_allow) {
