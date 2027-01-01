@@ -199,30 +199,45 @@ def check_a7_attributes(ir, name):
 
 def check_a7_objects(src, out):
     # The manifest only identifies the ABI. Check actual code generation as
-    # well, including Skia's separate core and Blink's nested source sets.
+    # well, including the input bridge, tab preview and video paths.
     objects = (
+        'base/base/sys_info',
         'cc/cc/layer_tree_settings',
         'cc/paint/paint/draw_looper',
+        'chrome/browser/browser/tab_content_manager',
+        'chrome/browser/thumbnail/cc/cc/jpeg_thumbnail_helper',
         'components/viz/service/service/display_utils',
+        'content/renderer/renderer/render_thread_impl',
+        'media/filters/filters/ffmpeg_video_decoder',
+        'services/network/network_service/network_context',
         'services/network/xobrowser_matcher/matcher',
         'skia/skia/SkBmpBaseCodec',
         'skia/skia_core_and_effects/SkBitmap',
         'third_party/blink/renderer/core/core/absolute_utils',
         'third_party/blink/renderer/platform/platform/bitmap_image',
+        'third_party/blink/renderer/platform/platform/layer_tree_settings',
         'third_party/blink/renderer/platform/loader/loader/resource_fetcher',
         'third_party/blink/renderer/platform/scheduler/scheduler/main_thread_scheduler_impl',
         'third_party/harfbuzz-ng/harfbuzz-ng/hb-shape',
+        'ui/android/android/event_forwarder',
         'v8/v8_base_without_compiler/api',
     )
     clang = src / 'third_party/llvm-build/Release+Asserts/bin/clang'
     for name in objects:
-        ir = subprocess.check_output([
+        command = [
             clang, '-Werror=override-module', '-S', '-x', 'ir', '-emit-llvm',
             '-target', 'thumbv7-unknown-linux-android24', '-mthumb',
             out / 'obj' / f'{name}.o', '-o', '-',
-        ], text=True)
-        check_a7_attributes(ir, name)
-    print(f'Checked Cortex-A7 code generation in {len(objects)} rendering objects.')
+        ]
+        # Large translation units can emit hundreds of megabytes of IR. Only
+        # retain function attributes and still check Clang's final exit status.
+        with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
+            attrs = b''.join(line for line in process.stdout
+                             if line.startswith(b'attributes ') and b'"target-cpu"' in line)
+            if process.wait() != 0:
+                raise SystemExit(f'Could not read target attributes for {name}')
+        check_a7_attributes(attrs.decode('utf-8'), name)
+    print(f'Checked Cortex-A7 code generation in {len(objects)} native objects.')
 
 
 def main():
