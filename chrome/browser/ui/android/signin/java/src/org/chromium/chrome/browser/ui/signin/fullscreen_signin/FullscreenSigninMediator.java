@@ -146,18 +146,14 @@ public class FullscreenSigninMediator
         mAccessPoint = accessPoint;
         mConfig = config;
 
-        mInitialLoadCompleted =
-                mDelegate.getNativeInitializationPromise().isFulfilled()
-                        && mAccountManagerFacade.getAccounts().isFulfilled()
-                        && mDelegate.getChildAccountStatusSupplier().get() != null
-                        && mDelegate.getPolicyLoadListener().get() != null;
+        mInitialLoadCompleted = isInitialLoadReady();
         mModel =
                 FullscreenSigninProperties.createModel(
                         this::onSelectedAccountClicked,
                         this::onContinueAsClicked,
                         this::onDismissClicked,
-                        ExternalAuthUtils.getInstance().canUseGooglePlayServices()
-                                && !mConfig.shouldDisableSignin,
+                        !mConfig.shouldDisableSignin
+                                && ExternalAuthUtils.getInstance().canUseGooglePlayServices(),
                         mConfig.logoId,
                         mContext.getString(R.string.fre_welcome),
                         mConfig.subtitle,
@@ -183,10 +179,12 @@ public class FullscreenSigninMediator
                     .onAvailable(ignored -> onChildAccountStatusAvailable());
         }
 
-        mAccountManagerFacade.addObserver(this);
-        updateAccounts(
-                AccountUtils.getAccountsIfFulfilledOrEmpty(mAccountManagerFacade.getAccounts()));
-        SigninMetricsUtils.logSigninStarted(accessPoint);
+        if (!mConfig.shouldDisableSignin) {
+            mAccountManagerFacade.addObserver(this);
+            updateAccounts(
+                    AccountUtils.getAccountsIfFulfilledOrEmpty(mAccountManagerFacade.getAccounts()));
+            SigninMetricsUtils.logSigninStarted(accessPoint);
+        }
     }
 
     PropertyModel getModel() {
@@ -198,7 +196,7 @@ public class FullscreenSigninMediator
         if (mProfileDataCache != null) {
             mProfileDataCache.removeObserver(this);
         }
-        mAccountManagerFacade.removeObserver(this);
+        if (!mConfig.shouldDisableSignin) mAccountManagerFacade.removeObserver(this);
         mDestroyed = true;
     }
 
@@ -228,28 +226,21 @@ public class FullscreenSigninMediator
         checkWhetherInitialLoadCompleted(LoadPoint.POLICY_LOAD);
     }
 
+    private boolean isInitialLoadReady() {
+        // Signed-out setup needs the supervision decision but never displays an account picker.
+        return mDelegate.getNativeInitializationPromise().isFulfilled()
+                && mDelegate.getChildAccountStatusSupplier().get() != null
+                && mDelegate.getPolicyLoadListener().get() != null
+                && (mConfig.shouldDisableSignin
+                        || mAccountManagerFacade.getAccounts().isFulfilled());
+    }
+
     /** Checks the initial load status. See {@link #onInitialLoadCompleted} for details. */
     private void checkWhetherInitialLoadCompleted(@LoadPoint int slowestLoadPoint) {
-        // This happens asynchronously, so this check is necessary to ensure we don't interact with
-        // the delegate after the mediator is destroyed. See https://crbug.com/1294998.
-        if (mDestroyed) return;
-
-        // The initialization flow requires native to be ready before the initial loading spinner
-        // can be hidden.
-        if (!mDelegate.getNativeInitializationPromise().isFulfilled()) return;
-
-        // We need the account fetching to be complete before we can hide the initial loading
-        // spinner.
-        if (!mAccountManagerFacade.getAccounts().isFulfilled()) return;
-
-        if (mDelegate.getChildAccountStatusSupplier().get() != null
-                && mDelegate.getPolicyLoadListener().get() != null
-                && !mInitialLoadCompleted) {
-            mInitialLoadCompleted = true;
-            onInitialLoadCompleted(mDelegate.getPolicyLoadListener().get());
-            // TODO(crbug.com/40235150): Rename this method and the corresponding histogram.
-            mDelegate.recordLoadCompletedHistograms(slowestLoadPoint);
-        }
+        if (mDestroyed || mInitialLoadCompleted || !isInitialLoadReady()) return;
+        mInitialLoadCompleted = true;
+        onInitialLoadCompleted(assertNonNull(mDelegate.getPolicyLoadListener().get()));
+        mDelegate.recordLoadCompletedHistograms(slowestLoadPoint);
     }
 
     /**
@@ -267,20 +258,26 @@ public class FullscreenSigninMediator
      */
     void onInitialLoadCompleted(boolean hasPolicies) {
         Profile profile = assumeNonNull(mDelegate.getProfileSupplier().get()).getOriginalProfile();
-        if (mProfileDataCache == null) {
-            IdentityManager identityManager =
-                    IdentityServicesProvider.get().getIdentityManager(profile);
-            mProfileDataCache =
-                    ProfileDataCache.createWithDefaultImageSizeAndNoBadge(
-                            mContext, assertNonNull(identityManager));
-            mProfileDataCache.addObserver(this);
-            updateSelectedAccountData();
+        if (mConfig.shouldDisableSignin) {
+            // Retain the parental notice without building a cache of account photos and badges.
+            mModel.set(
+                    FullscreenSigninProperties.IS_SELECTED_ACCOUNT_SUPERVISED,
+                    Boolean.TRUE.equals(mDelegate.getChildAccountStatusSupplier().get()));
+        } else {
+            if (mProfileDataCache == null) {
+                IdentityManager identityManager =
+                        IdentityServicesProvider.get().getIdentityManager(profile);
+                mProfileDataCache =
+                        ProfileDataCache.createWithDefaultImageSizeAndNoBadge(
+                                mContext, assertNonNull(identityManager));
+                mProfileDataCache.addObserver(this);
+                updateSelectedAccountData();
+            }
+            AccountUtils.checkIsSubjectToParentalControls(
+                    mAccountManagerFacade,
+                    AccountUtils.getAccountsIfFulfilledOrEmpty(mAccountManagerFacade.getAccounts()),
+                    this::onChildAccountStatusReady);
         }
-
-        AccountUtils.checkIsSubjectToParentalControls(
-                mAccountManagerFacade,
-                AccountUtils.getAccountsIfFulfilledOrEmpty(mAccountManagerFacade.getAccounts()),
-                this::onChildAccountStatusReady);
 
         Log.i(TAG, "#onInitialLoadCompleted() hasPolicies:" + hasPolicies);
         if (hasPolicies) {
@@ -290,14 +287,13 @@ public class FullscreenSigninMediator
         }
 
         boolean isSigninSupported =
-                ExternalAuthUtils.getInstance().canUseGooglePlayServices()
-                        && UserPrefs.get(profile).getBoolean(Pref.SIGNIN_ALLOWED)
-                        && !mConfig.shouldDisableSignin;
+                !mConfig.shouldDisableSignin
+                        && ExternalAuthUtils.getInstance().canUseGooglePlayServices()
+                        && UserPrefs.get(profile).getBoolean(Pref.SIGNIN_ALLOWED);
         mModel.set(FullscreenSigninProperties.IS_SIGNIN_SUPPORTED, isSigninSupported);
-        updateDimissText();
-        mModel.set(FullscreenSigninProperties.SHOW_INITIAL_LOAD_PROGRESS_SPINNER, false);
 
         if (isSigninSupported) {
+            updateDimissText();
             mModel.set(FullscreenSigninProperties.TITLE_STRING, mConfig.title);
             SyncService syncService = SyncServiceFactory.getForProfile(profile);
             assumeNonNull(syncService);
@@ -316,7 +312,11 @@ public class FullscreenSigninMediator
                             ? mContext.getString(R.string.signin_fre_subtitle_without_sync)
                             : mConfig.subtitle);
         } else {
-            mModel.set(FullscreenSigninProperties.SUBTITLE_STRING, null);
+            mModel.set(
+                    FullscreenSigninProperties.SUBTITLE_STRING,
+                    mConfig.shouldDisableSignin && mAccessPoint == SigninAccessPoint.START_PAGE
+                            ? mConfig.subtitle
+                            : null);
         }
 
         // Keep telemetry and crash uploading disabled even when sign-in is enabled.
@@ -324,6 +324,7 @@ public class FullscreenSigninMediator
         mModel.set(
                 FullscreenSigninProperties.FOOTER_STRING,
                 getFooterString(/* isMetricsReportingDisabled= */ true));
+        mModel.set(FullscreenSigninProperties.SHOW_INITIAL_LOAD_PROGRESS_SPINNER, false);
     }
 
     private void updateDimissText() {
@@ -416,6 +417,7 @@ public class FullscreenSigninMediator
 
     /** Callback for the PropertyKey {@link FullscreenSigninProperties#ON_CONTINUE_AS_CLICKED}. */
     private void onContinueAsClicked() {
+        if (mDestroyed || !mInitialLoadCompleted) return;
         assert mDelegate.getNativeInitializationPromise().isFulfilled();
         if (isContinueOrDismissClicked()) return;
         assert !mModel.get(FullscreenSigninProperties.SHOW_INITIAL_LOAD_PROGRESS_SPINNER)

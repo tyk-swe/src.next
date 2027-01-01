@@ -85,7 +85,7 @@ public class SigninFirstRunFragment extends Fragment
                         PrivacyPreferencesManagerImpl.getInstance(),
                         new FullscreenSigninConfig(
                                 /* title= */ context.getString(R.string.signin_fre_title),
-                                /* subtitle= */ context.getString(R.string.signin_fre_subtitle),
+                                /* subtitle= */ context.getString(R.string.xobrowser_welcome_tip),
                                 /* dismissText= */ FullscreenSigninConfig
                                         .DISMISS_TEXT_NOT_INITIALIZED,
                                 /* logoId= */ 0,
@@ -126,11 +126,8 @@ public class SigninFirstRunFragment extends Fragment
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        // Keep device lock page if it's currently displayed.
-        if (mDeviceLockCoordinator != null) {
-            return;
-        }
-        assumeNonNull(mFragmentView);
+        // A configuration change can arrive before the view is created.
+        if (mDeviceLockCoordinator != null || mFragmentView == null) return;
         // Inflate the view required for the current configuration and set it as the fragment view.
         mFragmentView.removeAllViews();
         mMainView =
@@ -309,7 +306,15 @@ public class SigninFirstRunFragment extends Fragment
     }
 
     private View inflateFragmentView(LayoutInflater inflater, Activity activity) {
-        boolean useLandscapeLayout = SigninUtils.shouldShowDualPanesHorizontalLayout(activity);
+        // A 480p phone in landscape is narrower than the regular 600dp dual-pane cutoff.
+        // Keep the logo beside the welcome text so Continue stays within easy reach.
+        Configuration config = activity.getResources().getConfiguration();
+        boolean compactLandscape =
+                config.orientation == Configuration.ORIENTATION_LANDSCAPE
+                        && config.screenWidthDp >= 480
+                        && config.smallestScreenWidthDp <= 360;
+        boolean useLandscapeLayout =
+                compactLandscape || SigninUtils.shouldShowDualPanesHorizontalLayout(activity);
 
         final FullscreenSigninView view =
                 (FullscreenSigninView)
