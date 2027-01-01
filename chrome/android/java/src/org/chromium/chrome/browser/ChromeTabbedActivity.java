@@ -16,7 +16,6 @@ import static org.chromium.chrome.browser.url_constants.UrlConstantResolver.getO
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -2605,7 +2604,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
             case TabOpenType.OPEN_NEW_TAB:
                 if (fromLauncherShortcut) {
                     recordLauncherShortcutAction(false);
-                    reportNewTabShortcutUsed(false);
+                    LauncherShortcutActivity.reportNewTabShortcutUsed(this, false);
                 }
 
                 resultTab = launchIntent(loadUrlParams, externalAppId, true, intent);
@@ -2663,7 +2662,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                                                 incognitoResolver.getNtpUrl(),
                                                 TabLaunchType.FROM_LAUNCHER_SHORTCUT);
                         recordLauncherShortcutAction(true);
-                        reportNewTabShortcutUsed(true);
+                        LauncherShortcutActivity.reportNewTabShortcutUsed(this, true);
                     } else if (fromAppWidget) {
                         RecordUserAction.record("QuickActionSearchWidget.StartIncognito");
                         resultTab =
@@ -3693,7 +3692,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
             getTabModelSelector().getModel(false).commitAllTabClosures();
             RecordUserAction.record("MobileMenuNewTab");
             RecordUserAction.record("MobileNewTabOpened");
-            reportNewTabShortcutUsed(false);
+            LauncherShortcutActivity.reportNewTabShortcutUsed(this, false);
             if (fromMenu) RecordUserAction.record("MobileMenuNewTab.AppMenu");
 
             TabCreatorUtil.launchNtp(getTabCreator(/* incognito= */ false));
@@ -3712,7 +3711,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                 // are dropped when an incognito tab is open.
                 RecordUserAction.record("MobileMenuNewIncognitoTab");
                 RecordUserAction.record("MobileNewTabOpened");
-                reportNewTabShortcutUsed(true);
+                LauncherShortcutActivity.reportNewTabShortcutUsed(this, true);
                 if (fromMenu) RecordUserAction.record("MobileMenuNewIncognitoTab.AppMenu");
                 TabCreatorUtil.launchNtp(getTabCreator(/* incognito= */ true));
                 Tracker tracker = TrackerFactory.getTrackerForProfile(profile);
@@ -4708,19 +4707,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         if (mVrBrowserControlsVisibilityDelegate != null) {
             mVrBrowserControlsVisibilityDelegate.set(BrowserControlsState.BOTH);
         }
-    }
-
-    /**
-     * Reports that a new tab launcher shortcut was selected or an action equivalent to a shortcut
-     * was performed.
-     *
-     * @param isIncognito Whether the shortcut or action created a new incognito tab.
-     */
-    private void reportNewTabShortcutUsed(boolean isIncognito) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return;
-        ShortcutManager shortcutManager = getSystemService(ShortcutManager.class);
-        shortcutManager.reportShortcutUsed(
-                isIncognito ? "new-incognito-tab-shortcut" : "new-tab-shortcut");
     }
 
     public MultiInstanceManager getMultiInstanceMangerForTesting() {

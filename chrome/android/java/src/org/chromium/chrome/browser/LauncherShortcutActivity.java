@@ -4,8 +4,6 @@
 
 package org.chromium.chrome.browser;
 
-import static org.chromium.build.NullUtil.assumeNonNull;
-
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -17,6 +15,7 @@ import android.os.Bundle;
 
 import androidx.annotation.VisibleForTesting;
 
+import org.chromium.base.Log;
 import org.chromium.base.ResettersForTesting;
 import org.chromium.base.shared_preferences.SharedPreferencesManager;
 import org.chromium.build.annotations.NullMarked;
@@ -34,6 +33,8 @@ import java.util.List;
 /** A helper activity for routing launcher shortcut intents. */
 @NullMarked
 public class LauncherShortcutActivity extends Activity {
+    private static final String TAG = "LauncherShortcut";
+
     public static final String ACTION_OPEN_NEW_TAB = "chromium.shortcut.action.OPEN_NEW_TAB";
     public static final String ACTION_OPEN_NEW_WINDOW = "chromium.shortcut.action.OPEN_NEW_WINDOW";
     public static final String ACTION_OPEN_NEW_INCOGNITO_TAB =
@@ -54,13 +55,13 @@ public class LauncherShortcutActivity extends Activity {
 
         Intent intent = getIntent();
         String intentAction = intent.getAction();
-        assumeNonNull(intentAction);
 
         // Exit early if the original intent action isn't for opening a new tab.
-        if (!intentAction.equals(ACTION_OPEN_NEW_TAB)
-                && !intentAction.equals(ACTION_OPEN_NEW_WINDOW)
-                && !intentAction.equals(ACTION_OPEN_NEW_INCOGNITO_TAB)
-                && !intentAction.equals(ACTION_OPEN_NEW_INCOGNITO_WINDOW)) {
+        if (intentAction == null
+                || (!intentAction.equals(ACTION_OPEN_NEW_TAB)
+                        && !intentAction.equals(ACTION_OPEN_NEW_WINDOW)
+                        && !intentAction.equals(ACTION_OPEN_NEW_INCOGNITO_TAB)
+                        && !intentAction.equals(ACTION_OPEN_NEW_INCOGNITO_WINDOW))) {
             finish();
             return;
         }
@@ -100,8 +101,8 @@ public class LauncherShortcutActivity extends Activity {
             if (success) {
                 preferences.writeBoolean(ChromePreferenceKeys.INCOGNITO_SHORTCUT_ADDED, true);
             }
-        } else if (incognitoShortcutAdded) {
-            LauncherShortcutActivity.removeLauncherShortcuts(context);
+        } else if (incognitoShortcutAdded && removeLauncherShortcuts(context)) {
+            // Keep the marker until removal succeeds so the next startup can retry.
             preferences.writeBoolean(ChromePreferenceKeys.INCOGNITO_SHORTCUT_ADDED, false);
         }
     }
@@ -167,8 +168,15 @@ public class LauncherShortcutActivity extends Activity {
                         .setIntent(intent)
                         .build();
 
-        ShortcutManager shortcutManager = context.getSystemService(ShortcutManager.class);
-        return shortcutManager.addDynamicShortcuts(Arrays.asList(shortcut));
+        try {
+            ShortcutManager shortcutManager = context.getSystemService(ShortcutManager.class);
+            return shortcutManager != null
+                    && shortcutManager.addDynamicShortcuts(Arrays.asList(shortcut));
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
+            // The user may still be locked or the launcher may have reached its shortcut limit.
+            Log.w(TAG, "Unable to publish launcher shortcut", e);
+            return false;
+        }
     }
 
     /**
@@ -176,14 +184,35 @@ public class LauncherShortcutActivity extends Activity {
      *
      * @param context The context used to retrieve the system {@link ShortcutManager}.
      */
-    private static void removeLauncherShortcuts(Context context) {
+    private static boolean removeLauncherShortcuts(Context context) {
         List<String> shortcutList = new ArrayList<>();
         shortcutList.add(DYNAMIC_OPEN_NEW_INCOGNITO_TAB_ID);
         shortcutList.add(DYNAMIC_OPEN_NEW_WINDOW_ID);
 
-        ShortcutManager shortcutManager = context.getSystemService(ShortcutManager.class);
-        shortcutManager.disableShortcuts(shortcutList);
-        shortcutManager.removeDynamicShortcuts(shortcutList);
+        try {
+            ShortcutManager shortcutManager = context.getSystemService(ShortcutManager.class);
+            if (shortcutManager == null) return false;
+            shortcutManager.disableShortcuts(shortcutList);
+            shortcutManager.removeDynamicShortcuts(shortcutList);
+            return true;
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
+            Log.w(TAG, "Unable to remove launcher shortcuts", e);
+            return false;
+        }
+    }
+
+    /** Best-effort reporting for both launcher actions and the corresponding menu items. */
+    static void reportNewTabShortcutUsed(Context context, boolean isIncognito) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) return;
+        try {
+            ShortcutManager shortcutManager = context.getSystemService(ShortcutManager.class);
+            if (shortcutManager == null) return;
+            shortcutManager.reportShortcutUsed(
+                    isIncognito ? "new-incognito-tab-shortcut" : "new-tab-shortcut");
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
+            // Failing to record shortcut usage must not prevent the requested tab from opening.
+            Log.w(TAG, "Unable to report launcher shortcut use", e);
+        }
     }
 
     /**
