@@ -220,6 +220,10 @@ components/browser_ui/theme/android/templates/res/values-v29/themes.xml
 components/browser_ui/theme/android/templates/res/values-v31/themes.xml
 components/browser_ui/theme/android/templates/res/values-v35/themes.xml
 components/browser_ui/theme/android/templates/res/values/themes.xml
+components/browser_ui/widget/android/BUILD.gn
+components/browser_ui/widget/android/java/src/org/chromium/components/browser_ui/widget/ViewResourceCoordinatorLayout.java
+components/browser_ui/widget/android/java/src/org/chromium/components/browser_ui/widget/ViewResourceFrameLayout.java
+components/browser_ui/widget/android/java/src/org/chromium/components/browser_ui/widget/ViewResourceLayoutUnitTest.java
 components/content_settings/core/common/features.cc
 components/download/internal/common/android/java/src/org/chromium/components/download/DownloadCollectionBridge.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/view/ContentView.java
