@@ -16,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.xobrowser.browser'
 ABI = 'armeabi-v7a'
+ANDROID_TESTKEY_SHA256 = 'a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc'
 NOUGAT_DEX = (b'dex\n035\0', b'dex\n037\0')
 # Base locale packs shipped by XoBrowser (pseudolocales disabled). Gender
 # variants are supplemental packs and can legitimately contain no entries.
@@ -304,7 +305,16 @@ def check_contents(apk, third):
         return len(libs), len(dex)
 
 
-def verify(work, apk):
+def check_testkey(output, api):
+    lines = output.splitlines()
+    require('Verified using v2 scheme (APK Signature Scheme v2): true' in lines,
+            f'The APK needs a verified v2 signature on API {api}')
+    require('Number of signers: 1' in lines and
+            f'Signer #1 certificate SHA-256 digest: {ANDROID_TESTKEY_SHA256}' in lines,
+            f'Expected only the public AOSP testkey on API {api}')
+
+
+def verify(work, apk, *, testkey=False):
     third = work / 'src/third_party'
     tools = third / 'android_sdk/public/build-tools/36.0.0'
     env = dict(os.environ, JAVA_HOME=str(third / 'jdk/current'))
@@ -317,6 +327,13 @@ def verify(work, apk):
     check_activity_themes(resources, manifest)
     subprocess.run([tools / 'apksigner', 'verify', '--verbose', '--print-certs',
                     '--min-sdk-version', '24', apk], env=env, check=True)
+    if testkey:
+        for api in ('24', '25'):
+            output = subprocess.check_output(
+                [tools / 'apksigner', 'verify', '--verbose', '--print-certs',
+                 '--min-sdk-version', api, '--max-sdk-version', api, apk], env=env, text=True)
+            check_testkey(output, api)
+            print(f'API {api} verified v2 with the public AOSP testkey (test devices only)')
     # Also verify 4 KiB page alignment of the uncompressed ARM libraries.
     subprocess.run([tools / 'zipalign', '-c', '-P', '4', '4', apk], check=True)
     libs, dex = check_contents(apk, third)
@@ -333,6 +350,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('work', type=Path, help='Build directory containing src/')
     parser.add_argument('--apk', type=Path, help='Alternate signed APK to verify')
+    parser.add_argument('--testkey', action='store_true',
+                        help='Require a v2 signature from the public AOSP testkey on API 24 and 25')
     options = parser.parse_args()
     work = options.work.expanduser().resolve()
-    verify(work, options.apk or work / 'src/out/XoBrowser/apks/ChromePublic.apk')
+    verify(work, options.apk or work / 'src/out/XoBrowser/apks/ChromePublic.apk',
+           testkey=options.testkey)

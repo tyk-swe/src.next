@@ -159,6 +159,27 @@ Keep a protected backup of the key. Android 7 requires the same signer for
 updates. If you installed a debug-signed test build, back up any data you want
 to keep before uninstalling it to switch signers.
 
+### Disposable test devices
+
+For a test device that needs the **public AOSP testkey**, set `TESTKEY_DIR`
+to the directory with the Android platform build's `testkey.pk8` and
+`testkey.x509.pem`. Anyone can sign an update with this key. Keep personal
+accounts and private browsing data off these test installs.
+
+```sh
+src="$(realpath ../kiwi-build/src)"
+export JAVA_HOME="$src/third_party/jdk/current"
+"$src/third_party/android_sdk/public/build-tools/36.0.0/apksigner" sign \
+  --key "$TESTKEY_DIR/testkey.pk8" --cert "$TESTKEY_DIR/testkey.x509.pem" \
+  --min-sdk-version 24 --v2-signing-enabled true --v3-signing-enabled true \
+  --v4-signing-enabled false --out ../XoBrowser-test.apk \
+  "$src/out/XoBrowser/apks/ChromePublic.apk"
+python3 kiwi/verify_apk.py ../kiwi-build --apk ../XoBrowser-test.apk --testkey
+```
+
+The last command checks the v2 signature and certificate separately for
+Android 7.0 and 7.1. The testkey is distinct from Chromium's default debug key.
+
 ## Device probes
 
 The API probe runs the same R8 and L8 steps on a small Java program and executes

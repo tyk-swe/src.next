@@ -22,6 +22,18 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
         with self.assertRaisesRegex(ValueError, 'OpenGL ES'):
             verify_apk.check_manifest(self.MANIFEST.replace('0x20000', '0x30000'))
 
+    def test_nougat_testkey(self):
+        signer = verify_apk.ANDROID_TESTKEY_SHA256
+        report = ('Verified using v2 scheme (APK Signature Scheme v2): true\n'
+                  'Number of signers: 1\n'
+                  f'Signer #1 certificate SHA-256 digest: {signer}\n')
+        for api in ('24', '25'):
+            verify_apk.check_testkey(report, api)
+            for bad in (report.replace('true', 'false'), report.replace('signers: 1', 'signers: 2'),
+                        report.replace('certificate', 'public key'), report.replace(signer, '0' * 64)):
+                with self.assertRaisesRegex(ValueError, 'API ' + api):
+                    verify_apk.check_testkey(bad, api)
+
     def test_locale_resources_and_aliases(self):
         def pack(second=3, alias=0):
             return (struct.pack('<IBxxxHH', 5, 1, 1, 1) + struct.pack('<HI', 1, 28)
