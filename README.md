@@ -28,10 +28,12 @@ There is no automatic update channel. Google account sync is unavailable.
 * **Night mode** switches the browser theme and website darkening together.
   Turning it off restores the previous theme. **Desktop site** and **Open
   Developer Tools** are available from the same menu.
-* **Ad & Tracker block** uses built-in EasyList and EasyPrivacy network
-  rules. You can make exceptions for individual sites in Site settings.
-  The filter cannot remove every ad.
-* Setup runs signed out. The new-tab page starts with Discover collapsed.
+* **Block ads & trackers** uses built-in EasyList and EasyPrivacy network
+  rules. Toggle it on the current site to make an exception. The filter
+  cannot remove every ad.
+* Setup runs signed out. The regular new-tab page has direct shortcuts
+  to Bookmarks, History and Downloads. XoBrowser skips the Discover feed
+  when its card renderer is unavailable.
 
 ## Build
 

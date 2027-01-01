@@ -67,11 +67,77 @@ found in the LICENSE file.
         android:layout_marginRight="@dimen/mvt_container_lateral_margin"
         android:layout="@layout/mv_tiles_layout" />
 
-    <ViewStub
-        android:id="@+id/signin_promo_view_container_stub"
+    <!-- Local actions stay available offline, even before there is any browsing history. -->
+    <LinearLayout
+        android:id="@+id/xobrowser_library"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout="@layout/signin_promo_view_new_tab_page" />
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/card_container_background"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/xobrowser_bookmarks"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="64dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackground"
+            android:drawableTop="@drawable/ic_star_filled_24dp"
+            android:drawableTint="@macro/default_icon_color_accent1"
+            android:drawablePadding="4dp"
+            android:padding="6dp"
+            android:text="@string/menu_bookmarks"
+            android:textAllCaps="false"
+            android:textColor="@macro/default_text_color"
+            android:textSize="12sp"
+            android:maxLines="2"
+            android:ellipsize="end" />
+
+        <Button
+            android:id="@+id/xobrowser_history"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="64dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackground"
+            android:drawableTop="@drawable/ic_history_24dp"
+            android:drawableTint="@macro/default_icon_color_accent1"
+            android:drawablePadding="4dp"
+            android:padding="6dp"
+            android:text="@string/menu_history"
+            android:textAllCaps="false"
+            android:textColor="@macro/default_text_color"
+            android:textSize="12sp"
+            android:maxLines="2"
+            android:ellipsize="end" />
+
+        <Button
+            android:id="@+id/xobrowser_downloads"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="64dp"
+            android:gravity="center"
+            android:background="?android:attr/selectableItemBackground"
+            android:drawableTop="@drawable/ic_file_download_24dp"
+            android:drawableTint="@macro/default_icon_color_accent1"
+            android:drawablePadding="4dp"
+            android:padding="6dp"
+            android:text="@string/menu_downloads"
+            android:textAllCaps="false"
+            android:textColor="@macro/default_text_color"
+            android:textSize="12sp"
+            android:maxLines="2"
+            android:ellipsize="end" />
+    </LinearLayout>
 
     <ViewStub
         android:id="@+id/home_modules_recycler_view_stub"
