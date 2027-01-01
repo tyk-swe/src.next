@@ -319,6 +319,7 @@ tools/grit/grit/node/message.py
 tools/grit/grit/node/message_unittest.py
 tools/grit/grit_args.gni
 ui/accessibility/android/java/src/org/chromium/ui/accessibility/AccessibilityState.java
+ui/android/BUILD.gn
 ui/android/event_forwarder.cc
 ui/android/event_forwarder.h
 ui/android/java/src/org/chromium/ui/base/ClipboardImpl.java
@@ -335,6 +336,8 @@ ui/android/java/src/org/chromium/ui/widget/OutlineOverlayHelper.java
 ui/android/java/src/org/chromium/ui/widget/RippleBackgroundHelper.java
 ui/android/junit/src/org/chromium/ui/base/EventForwarderTest.java
 ui/android/resources/capture_result.cc
+ui/android/texture_compressor/lib.rs
+ui/android/texture_compressor/lib_tests.rs
 ui/edge_to_edge/android/java/src/org/chromium/ui/edge_to_edge/WindowSystemBarColorHelper.java
 ui/gl/gl_context_egl.cc
 ui/gl/gl_surface_egl.cc
