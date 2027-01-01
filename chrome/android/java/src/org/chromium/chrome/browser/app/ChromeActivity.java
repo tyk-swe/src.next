@@ -2814,8 +2814,15 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
         }
 
         if (id == R.id.request_desktop_site_id || id == R.id.request_desktop_site_check_id) {
+            WebContents webContents = currentTab.getWebContents();
+            if (currentTab.isClosing()
+                    || currentTab.isDestroyed()
+                    || webContents == null
+                    || webContents.isDestroyed()) {
+                return false;
+            }
             boolean usingDesktopUserAgent =
-                    currentTab.getWebContents().getNavigationController().getUseDesktopUserAgent();
+                    webContents.getNavigationController().getUseDesktopUserAgent();
             usingDesktopUserAgent = !usingDesktopUserAgent;
             Profile profile = getCurrentTabModel().getProfile();
             DesktopSiteUtils.setRequestDesktopSiteContentSettingsForUrl(
@@ -2841,6 +2848,14 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
         }
 
         if (id == R.id.xobrowser_block_ads_id || id == R.id.xobrowser_block_ads_check_id) {
+            WebContents webContents = currentTab.getWebContents();
+            if (currentTab.isClosing()
+                    || currentTab.isDestroyed()
+                    || currentTab.isNativePage()
+                    || webContents == null
+                    || webContents.isDestroyed()) {
+                return false;
+            }
             Profile profile = currentTab.getProfile();
             GURL url = currentTab.getUrl();
             if (!UrlUtilities.isHttpOrHttps(url)

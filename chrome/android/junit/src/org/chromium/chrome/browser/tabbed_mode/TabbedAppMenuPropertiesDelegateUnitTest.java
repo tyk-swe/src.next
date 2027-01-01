@@ -125,6 +125,7 @@ import org.chromium.components.commerce.core.CommerceFeatureUtils;
 import org.chromium.components.commerce.core.CommerceFeatureUtilsJni;
 import org.chromium.components.commerce.core.ShoppingService;
 import org.chromium.components.content_settings.ContentSetting;
+import org.chromium.components.content_settings.ContentSettingsType;
 import org.chromium.components.dom_distiller.core.DomDistillerFeatures;
 import org.chromium.components.dom_distiller.core.DomDistillerUrlUtilsJni;
 import org.chromium.components.favicon.LargeIconBridge;
@@ -574,6 +575,8 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.new_incognito_tab_menu_id,
                                 R.id.add_to_group_menu_id,
                                 R.id.divider_line_id,
+                                R.id.xobrowser_night_mode_id,
+                                R.id.divider_line_id,
                                 R.id.open_history_menu_id,
                                 R.id.quick_delete_menu_id,
                                 R.id.quick_delete_divider_line_id,
@@ -614,6 +617,8 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.new_incognito_tab_menu_id,
                                 R.id.add_to_group_menu_id,
                                 R.id.divider_line_id,
+                                R.id.xobrowser_night_mode_id,
+                                R.id.divider_line_id,
                                 R.id.open_history_menu_id,
                                 R.id.quick_delete_menu_id,
                                 R.id.quick_delete_divider_line_id,
@@ -632,6 +637,20 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
             expectedItems.add(R.id.extensions_parent_menu_id);
         }
         assertMenuItemsAreEqual(modelList, expectedItems.toArray(new Integer[0]));
+    }
+
+    private static void appendExpectedPageControls(
+            List<Integer> expectedItems, List<Integer> expectedTitles) {
+        expectedItems.add(R.id.xobrowser_night_mode_id);
+        expectedTitles.add(R.string.xobrowser_night_mode);
+        expectedItems.add(R.id.xobrowser_block_ads_id);
+        expectedTitles.add(R.string.xobrowser_block_ads);
+        if (!DeviceInfo.isDesktop()) {
+            expectedItems.add(R.id.request_desktop_site_id);
+            expectedTitles.add(R.string.menu_request_desktop_site);
+        }
+        expectedItems.add(R.id.divider_line_id);
+        expectedTitles.add(0);
     }
 
     private void testPageMenuItems_RegularPage() {
@@ -661,6 +680,7 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         expectedTitles.add(R.string.menu_add_tab_to_new_group);
         expectedItems.add(R.id.divider_line_id);
         expectedTitles.add(0);
+        appendExpectedPageControls(expectedItems, expectedTitles);
         expectedItems.add(R.id.open_history_menu_id);
         expectedTitles.add(R.string.menu_history);
         expectedItems.add(R.id.quick_delete_menu_id);
@@ -687,12 +707,6 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         expectedTitles.add(R.string.menu_translate);
         expectedItems.add(R.id.universal_install);
         expectedTitles.add(R.string.menu_add_to_homescreen);
-        if (!DeviceInfo.isDesktop()) {
-            expectedItems.add(R.id.request_desktop_site_id);
-            expectedTitles.add(R.string.menu_request_desktop_site);
-        }
-        expectedItems.add(R.id.auto_dark_web_contents_id);
-        expectedTitles.add(R.string.menu_auto_dark_web_contents);
         expectedItems.add(R.id.divider_line_id);
         expectedTitles.add(0);
         expectedItems.add(R.id.preferences_id);
@@ -751,6 +765,7 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         expectedTitles.add(R.string.menu_add_tab_to_new_group);
         expectedItems.add(R.id.divider_line_id);
         expectedTitles.add(0);
+        appendExpectedPageControls(expectedItems, expectedTitles);
         if (!IncognitoUtils.shouldOpenIncognitoAsWindow()) {
             expectedItems.add(R.id.open_history_menu_id);
             expectedTitles.add(R.string.menu_history);
@@ -771,12 +786,6 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         expectedTitles.add(R.string.menu_find_in_page);
         expectedItems.add(R.id.translate_id);
         expectedTitles.add(R.string.menu_translate);
-        if (!DeviceInfo.isDesktop()) {
-            expectedItems.add(R.id.request_desktop_site_id);
-            expectedTitles.add(R.string.menu_request_desktop_site);
-        }
-        expectedItems.add(R.id.auto_dark_web_contents_id);
-        expectedTitles.add(R.string.menu_auto_dark_web_contents);
         expectedItems.add(R.id.divider_line_id);
         expectedTitles.add(0);
         expectedItems.add(R.id.preferences_id);
@@ -835,6 +844,7 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         expectedTitles.add(R.string.menu_add_tab_to_new_group);
         expectedItems.add(R.id.divider_line_id);
         expectedTitles.add(0);
+        appendExpectedPageControls(expectedItems, expectedTitles);
         expectedItems.add(R.id.open_history_menu_id);
         expectedTitles.add(R.string.menu_history);
         expectedItems.add(R.id.quick_delete_menu_id);
@@ -861,12 +871,6 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         expectedTitles.add(R.string.menu_translate);
         expectedItems.add(R.id.universal_install);
         expectedTitles.add(R.string.menu_add_to_homescreen);
-        if (!DeviceInfo.isDesktop()) {
-            expectedItems.add(R.id.request_desktop_site_id);
-            expectedTitles.add(R.string.menu_request_desktop_site);
-        }
-        expectedItems.add(R.id.auto_dark_web_contents_id);
-        expectedTitles.add(R.string.menu_auto_dark_web_contents);
         expectedItems.add(R.id.divider_line_id);
         expectedTitles.add(0);
         expectedItems.add(R.id.preferences_id);
@@ -909,6 +913,9 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.new_incognito_tab_menu_id,
                                 R.id.add_to_group_menu_id,
                                 R.id.divider_line_id,
+                                R.id.xobrowser_night_mode_id,
+                                R.id.xobrowser_block_ads_id,
+                                R.id.divider_line_id,
                                 R.id.open_history_menu_id,
                                 R.id.quick_delete_menu_id,
                                 R.id.quick_delete_divider_line_id,
@@ -920,8 +927,6 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.find_in_page_id,
                                 R.id.translate_id,
                                 R.id.universal_install,
-                                // Request desktop site is hidden.
-                                R.id.auto_dark_web_contents_id,
                                 R.id.divider_line_id,
                                 R.id.preferences_id,
                                 R.id.help_id));
@@ -978,7 +983,8 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.find_in_page_id,
                                 R.id.universal_install,
                                 R.id.reader_mode_prefs_id,
-                                R.id.auto_dark_web_contents_id,
+                                R.id.xobrowser_night_mode_id,
+                                R.id.xobrowser_block_ads_id,
                                 R.id.preferences_id,
                                 R.id.help_id));
         if (ExtensionsBuildflags.ENABLE_DESKTOP_ANDROID_EXTENSIONS) {
@@ -1230,6 +1236,9 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.new_incognito_tab_menu_id,
                                 R.id.add_to_group_menu_id,
                                 R.id.divider_line_id,
+                                R.id.xobrowser_night_mode_id,
+                                R.id.xobrowser_block_ads_id,
+                                R.id.divider_line_id,
                                 R.id.open_history_menu_id,
                                 R.id.quick_delete_menu_id,
                                 R.id.quick_delete_divider_line_id,
@@ -1241,7 +1250,6 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.get_image_descriptions_id,
                                 R.id.find_in_page_id,
                                 R.id.universal_install,
-                                R.id.auto_dark_web_contents_id,
                                 R.id.divider_line_id,
                                 R.id.preferences_id,
                                 R.id.help_id));
@@ -1307,6 +1315,9 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.new_incognito_tab_menu_id,
                                 R.id.add_to_group_menu_id,
                                 R.id.divider_line_id,
+                                R.id.xobrowser_night_mode_id,
+                                R.id.xobrowser_block_ads_id,
+                                R.id.divider_line_id,
                                 R.id.open_history_menu_id,
                                 R.id.quick_delete_menu_id,
                                 R.id.quick_delete_divider_line_id,
@@ -1317,7 +1328,6 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.share_menu_id,
                                 R.id.find_in_page_id,
                                 R.id.universal_install,
-                                R.id.auto_dark_web_contents_id,
                                 R.id.divider_line_id,
                                 R.id.preferences_id,
                                 R.id.help_id,
@@ -1359,6 +1369,9 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.new_incognito_tab_menu_id,
                                 R.id.add_to_group_menu_id,
                                 R.id.divider_line_id,
+                                R.id.xobrowser_night_mode_id,
+                                R.id.xobrowser_block_ads_id,
+                                R.id.divider_line_id,
                                 R.id.open_history_menu_id,
                                 R.id.quick_delete_menu_id,
                                 R.id.quick_delete_divider_line_id,
@@ -1369,7 +1382,6 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
                                 R.id.share_menu_id,
                                 R.id.find_in_page_id,
                                 R.id.universal_install,
-                                R.id.auto_dark_web_contents_id,
                                 R.id.divider_line_id,
                                 R.id.preferences_id,
                                 R.id.help_id,
@@ -2302,6 +2314,58 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         assertMobileOnlyMenu();
     }
 
+    @Test
+    @Config(sdk = {24, 25}, qualifiers = "sw320dp")
+    public void testXoBrowserManagedPageControls() {
+        setUpMocksForPageMenu();
+        setMenuOptions(new MenuOptions());
+        when(mWebsitePreferenceBridgeJniMock.isContentSettingUserModifiable(
+                        mProfile, ContentSettingsType.AUTO_DARK_WEB_CONTENT))
+                .thenReturn(false);
+        when(mWebsitePreferenceBridgeJniMock.isContentSettingUserModifiable(
+                        mProfile, ContentSettingsType.ADS))
+                .thenReturn(false);
+
+        MVCListAdapter.ModelList items = mTabbedAppMenuPropertiesDelegate.getMenuItems();
+        assertNull(findItemById(items, R.id.xobrowser_night_mode_id));
+        assertNull(findItemById(items, R.id.xobrowser_block_ads_id));
+        assertNotNull(findItemById(items, R.id.request_desktop_site_id));
+    }
+
+    @Test
+    @Config(sdk = {24, 25}, qualifiers = "sw320dp")
+    public void testXoBrowserSiteException() {
+        setUpMocksForPageMenu();
+        setMenuOptions(new MenuOptions());
+        when(mWebsitePreferenceBridgeJniMock.getContentSetting(
+                        mProfile, ContentSettingsType.ADS, JUnitTestGURLs.SEARCH_URL,
+                        JUnitTestGURLs.SEARCH_URL))
+                .thenReturn(ContentSetting.ALLOW);
+
+        assertPageToggle(
+                mTabbedAppMenuPropertiesDelegate.getMenuItems(),
+                R.id.xobrowser_block_ads_id,
+                R.id.xobrowser_block_ads_check_id,
+                false,
+                R.string.xobrowser_block_ads_here);
+    }
+
+    private void assertPageToggle(
+            MVCListAdapter.ModelList items, int id, int checkboxId, boolean checked, int actionId) {
+        MVCListAdapter.ListItem item = findItemById(items, id);
+        assertNotNull(item);
+        assertEquals(AppMenuHandler.AppMenuItemType.TITLE_BUTTON, item.type);
+        assertNotNull(item.model.get(AppMenuItemProperties.ICON));
+        String action = ContextUtils.getApplicationContext().getString(actionId);
+        assertEquals(action, item.model.get(AppMenuItemProperties.TITLE_CONDENSED));
+        MVCListAdapter.ModelList icons = item.model.get(AppMenuItemProperties.ADDITIONAL_ICONS);
+        assertEquals(1, icons.size());
+        PropertyModel checkbox = icons.get(0).model;
+        assertEquals(checkboxId, checkbox.get(AppMenuItemProperties.MENU_ITEM_ID));
+        assertEquals(checked, checkbox.get(AppMenuItemProperties.CHECKED));
+        assertEquals(action, checkbox.get(AppMenuItemProperties.TITLE));
+    }
+
     private void assertMobileOnlyMenu() {
         assertFalse(ExtensionsBuildflags.ENABLE_DESKTOP_ANDROID_EXTENSIONS);
         setUpMocksForPageMenu();
@@ -2313,6 +2377,18 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         assertNull(findItemById(items, R.id.extensions_menu_id));
         assertNull(findItemById(items, R.id.extensions_webstore_menu_id));
         assertNull(findItemById(items, R.id.auto_dark_web_contents_id));
+        assertPageToggle(
+                items,
+                R.id.xobrowser_night_mode_id,
+                R.id.xobrowser_night_mode_check_id,
+                false,
+                R.string.xobrowser_turn_on_night);
+        assertPageToggle(
+                items,
+                R.id.xobrowser_block_ads_id,
+                R.id.xobrowser_block_ads_check_id,
+                true,
+                R.string.xobrowser_allow_ads_here);
         assertNotNull(findItemById(items, R.id.new_tab_menu_id));
         assertNotNull(findItemById(items, R.id.downloads_menu_id));
         assertNotNull(findItemById(items, R.id.all_bookmarks_menu_id));
@@ -2544,12 +2620,15 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         doReturn(false)
                 .when(mTabbedAppMenuPropertiesDelegate)
                 .shouldShowContentFilterHelpCenterMenuItem(any(Tab.class));
-        doReturn(true)
-                .when(mTabbedAppMenuPropertiesDelegate)
-                .shouldShowAutoDarkItem(any(Tab.class), eq(false));
-        doReturn(false)
-                .when(mTabbedAppMenuPropertiesDelegate)
-                .shouldShowAutoDarkItem(any(Tab.class), eq(true));
+        when(mWebsitePreferenceBridgeJniMock.isContentSettingUserModifiable(
+                        mProfile, ContentSettingsType.AUTO_DARK_WEB_CONTENT))
+                .thenReturn(true);
+        when(mWebsitePreferenceBridgeJniMock.isContentSettingUserModifiable(
+                        mProfile, ContentSettingsType.ADS))
+                .thenReturn(true);
+        when(mWebsitePreferenceBridgeJniMock.getContentSetting(
+                        eq(mProfile), eq(ContentSettingsType.ADS), any(), any()))
+                .thenReturn(ContentSetting.BLOCK);
 
         setUpIncognitoMocks();
     }
@@ -2843,10 +2922,8 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
         doReturn(options.showPaintPreview())
                 .when(mTabbedAppMenuPropertiesDelegate)
                 .shouldShowPaintPreview(anyBoolean(), any(Tab.class));
-        when(mWebsitePreferenceBridgeJniMock.getContentSetting(any(), anyInt(), any(), any()))
-                .thenReturn(
-                        options.isAutoDarkEnabled()
-                                ? ContentSetting.DEFAULT
-                                : ContentSetting.BLOCK);
+        when(mWebsitePreferenceBridgeJniMock.isContentSettingEnabled(
+                        mProfile, ContentSettingsType.AUTO_DARK_WEB_CONTENT))
+                .thenReturn(options.isAutoDarkEnabled());
     }
 }

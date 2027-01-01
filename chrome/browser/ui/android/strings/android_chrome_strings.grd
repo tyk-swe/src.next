@@ -4340,8 +4340,23 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Chrome d
       <message name="IDS_XOBROWSER_NIGHT_MODE" desc="Toggle the browser's dark theme from the XoBrowser page menu.">
         Night mode
       </message>
+      <message name="IDS_XOBROWSER_TURN_ON_NIGHT" desc="Screen reader action for enabling XoBrowser Night mode.">
+        Turn on Night mode
+      </message>
+      <message name="IDS_XOBROWSER_TURN_OFF_NIGHT" desc="Screen reader action for disabling XoBrowser Night mode.">
+        Turn off Night mode
+      </message>
       <message name="IDS_XOBROWSER_BLOCK_ADS" desc="Per-site toggle for the local EasyList and EasyPrivacy ad and tracker blocker.">
-        Ad &amp; Tracker block
+        Block ads &amp; trackers
+      </message>
+      <message name="IDS_XOBROWSER_BLOCK_ADS_SHORT" desc="Shorter per-site toggle for users with large fonts. [CHAR_LIMIT=14]">
+        Block ads here
+      </message>
+      <message name="IDS_XOBROWSER_BLOCK_ADS_HERE" desc="Screen reader action for enabling ad blocking on the current site.">
+        Block ads and trackers on this site
+      </message>
+      <message name="IDS_XOBROWSER_ALLOW_ADS_HERE" desc="Screen reader action for disabling ad blocking on the current site.">
+        Allow ads and trackers on this site
       </message>
       <message name="IDS_MENU_AUTO_DARK_WEB_CONTENTS" desc="Menu item in Chrome's overflow/options menu. When Chrome's browser UI is set to dark theme and this option is checked, sites will have a dark theme automatically applied as well. [CHAR_LIMIT=24]">
         Dark theme

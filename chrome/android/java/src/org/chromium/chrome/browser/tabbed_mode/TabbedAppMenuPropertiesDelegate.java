@@ -8,7 +8,6 @@ import static org.chromium.build.NullUtil.assertNonNull;
 import static org.chromium.build.NullUtil.assumeNonNull;
 
 import android.content.Context;
-import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.util.SparseArray;
 import android.view.LayoutInflater;
@@ -276,6 +275,10 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
         // Divider
         maybeAddDividerLine(modelList, R.id.divider_line_id);
 
+        // Keep the page controls together near the top of a 320dp-wide phone menu.
+        addPageControls(modelList, currentTab, url, isNativePage);
+        maybeAddDividerLine(modelList, R.id.divider_line_id);
+
         // Open History
         if (!IncognitoUtils.shouldOpenIncognitoAsWindow() || !isIncognitoShowing()) {
             modelList.add(buildHistoryItem());
@@ -357,7 +360,7 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                             buildModelForStandardMenuItem(
                                     R.id.dev_tools,
                                     R.string.keyboard_shortcut_developer_tools,
-                                    Resources.ID_NULL)));
+                                    shouldShowIconBeforeItem() ? R.drawable.code_24px : 0)));
         }
 
         // Readaloud
@@ -378,50 +381,6 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
                 isNativePage, isFileScheme, isContentScheme, isIncognitoShowing(), url)) {
             assert currentTab != null;
             modelList.add(buildAddToHomescreenListItem(currentTab, shouldShowIconBeforeItem()));
-        }
-
-        // RDS
-        MVCListAdapter.ListItem rdsListItem =
-                maybeBuildRequestDesktopSiteListItem(
-                        currentTab, isNativePage, shouldShowIconBeforeItem());
-        if (rdsListItem != null) modelList.add(rdsListItem);
-
-        Profile nightProfile = getProfileFromTabModel();
-        if (WebsitePreferenceBridge.isContentSettingUserModifiable(
-                nightProfile, ContentSettingsType.AUTO_DARK_WEB_CONTENT)) {
-            boolean nightMode = WebContentsDarkModeController.isFeatureEnabled(mContext, nightProfile);
-            modelList.add(
-                    new MVCListAdapter.ListItem(
-                            AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
-                            buildModelForMenuItemWithCheckbox(
-                                    R.id.xobrowser_night_mode_id,
-                                    R.string.xobrowser_night_mode,
-                                    shouldShowIconBeforeItem()
-                                            ? R.drawable.ic_brightness_medium_24dp
-                                            : 0,
-                                    R.id.xobrowser_night_mode_check_id,
-                                    nightMode)));
-        }
-
-        if (currentTab != null
-                && UrlUtilities.isHttpOrHttps(currentTab.getUrl())
-                && WebsitePreferenceBridge.isContentSettingUserModifiable(
-                        currentTab.getProfile(), ContentSettingsType.ADS)) {
-            int ads =
-                    WebsitePreferenceBridge.getContentSetting(
-                            currentTab.getProfile(),
-                            ContentSettingsType.ADS,
-                            currentTab.getUrl(),
-                            currentTab.getUrl());
-            modelList.add(
-                    new MVCListAdapter.ListItem(
-                            AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
-                            buildModelForMenuItemWithCheckbox(
-                                    R.id.xobrowser_block_ads_id,
-                                    R.string.xobrowser_block_ads,
-                                    Resources.ID_NULL,
-                                    R.id.xobrowser_block_ads_check_id,
-                                    ads == ContentSetting.BLOCK)));
         }
 
         // Paint Preview
@@ -467,6 +426,73 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
             maybeAddDividerLine(modelList, R.id.menu_item_content_filter_divider_line_id);
             modelList.add(buildContentFilterHelpCenterMenuItem(currentTab));
         }
+    }
+
+    private void addPageControls(
+            MVCListAdapter.ModelList modelList,
+            @Nullable Tab currentTab,
+            GURL url,
+            boolean isNativePage) {
+        if (currentTab == null || currentTab.isClosing() || currentTab.isDestroyed()) return;
+
+        boolean showIcon = shouldShowIconBeforeItem();
+        Profile nightProfile = getProfileFromTabModel();
+        if (WebsitePreferenceBridge.isContentSettingUserModifiable(
+                nightProfile, ContentSettingsType.AUTO_DARK_WEB_CONTENT)) {
+            boolean enabled = WebContentsDarkModeController.isFeatureEnabled(mContext, nightProfile);
+            PropertyModel night =
+                    buildModelForMenuItemWithCheckbox(
+                            R.id.xobrowser_night_mode_id,
+                            R.string.xobrowser_night_mode,
+                            showIcon ? R.drawable.ic_brightness_medium_24dp : 0,
+                            R.id.xobrowser_night_mode_check_id,
+                            enabled);
+            setToggleDescription(
+                    night,
+                    enabled ? R.string.xobrowser_turn_off_night : R.string.xobrowser_turn_on_night);
+            modelList.add(new ListItem(AppMenuHandler.AppMenuItemType.TITLE_BUTTON, night));
+        }
+
+        var contents = currentTab.getWebContents();
+        if (isNativePage || contents == null || contents.isDestroyed()) return;
+        Profile profile = currentTab.getProfile();
+        if (UrlUtilities.isHttpOrHttps(url)
+                && WebsitePreferenceBridge.isContentSettingUserModifiable(
+                        profile, ContentSettingsType.ADS)) {
+            boolean blocked =
+                    WebsitePreferenceBridge.getContentSetting(
+                                    profile, ContentSettingsType.ADS, url, url)
+                            == ContentSetting.BLOCK;
+            // A checkbox row has about 154dp for the label at the normal phone menu width.
+            boolean largeText = mContext.getResources().getConfiguration().fontScale > 1.0f;
+            PropertyModel ads =
+                    buildModelForMenuItemWithCheckbox(
+                            R.id.xobrowser_block_ads_id,
+                            largeText
+                                    ? R.string.xobrowser_block_ads_short
+                                    : R.string.xobrowser_block_ads,
+                            showIcon ? R.drawable.ic_security_24dp : 0,
+                            R.id.xobrowser_block_ads_check_id,
+                            blocked);
+            setToggleDescription(
+                    ads,
+                    blocked ? R.string.xobrowser_allow_ads_here : R.string.xobrowser_block_ads_here);
+            modelList.add(new ListItem(AppMenuHandler.AppMenuItemType.TITLE_BUTTON, ads));
+        }
+
+        ListItem desktop =
+                maybeBuildRequestDesktopSiteListItem(currentTab, isNativePage, showIcon);
+        if (desktop != null) modelList.add(desktop);
+    }
+
+    /** One accessible action for the whole row, plus a useful long-press label on the checkbox. */
+    private void setToggleDescription(PropertyModel model, @StringRes int description) {
+        String action = mContext.getString(description);
+        model.set(AppMenuItemProperties.TITLE_CONDENSED, action);
+        model.get(AppMenuItemProperties.ADDITIONAL_ICONS)
+                .get(0)
+                .model
+                .set(AppMenuItemProperties.TITLE, action);
     }
 
     private Runnable buildUpdateStateChangedObserver() {
