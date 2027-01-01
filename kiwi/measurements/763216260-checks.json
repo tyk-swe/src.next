@@ -200,7 +200,32 @@
       "download": {
         "directory": "app-specific Download",
         "contentsMatched": true
-      }
+      },
+      "bottomBarChecks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Ordinary script": true,
+        "Tracker script": true,
+        "Tracker redirect": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "Filter network requests": true
+      },
+      "openedShortcuts": [
+        "Bookmarks",
+        "History",
+        "Downloads",
+        "Settings"
+      ],
+      "closedTabsBeforeOpeningNewTab": 7
     },
     "25": {
       "android": "7.1.1",
@@ -351,7 +376,9 @@
       ],
       "webApkNotification": true,
       "native480pDecode": true,
-      "externalHttpsNavigation": true
+      "externalHttpsNavigation": true,
+      "nightModeRoundTrip": true,
+      "privateTabScreenCaptureBlocked": true
     }
   },
   "zipEntries": 3939,
