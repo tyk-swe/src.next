@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- XoBrowser mark from kiwi/brand/xobrowser.svg. Render at the actual
+     welcome size instead of stretching the 48dp toolbar bitmap. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="@dimen/fullscreen_signin_logo_default_height"
+    android:height="@dimen/fullscreen_signin_logo_default_height"
+    android:viewportWidth="192"
+    android:viewportHeight="192">
+    <path android:pathData="M5,96 A91,91 0,1 1,187 96 A91,91 0,1 1,5 96 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="35.94" android:startY="19.56"
+                android:endX="146.96" android:endY="176.08">
+                <item android:offset="0" android:color="#3656f5"/>
+                <item android:offset="0.54" android:color="#2721af"/>
+                <item android:offset="1" android:color="#171058"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#568bff" android:fillAlpha="0.29"
+        android:pathData="M5,96 A91,91 0,0 1,163 34 C111,21 88,63 69,100 S37,144 18,143 A91,91 0,0 1,5 96 Z"/>
+    <path android:pathData="M38,65 L75.5,116 Q87,132 97,111 L108.03,85.84 A26,26 0,1 1,106.39 100.51"
+        android:strokeWidth="16" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="38" android:startY="65"
+                android:endX="134" android:endY="124">
+                <item android:offset="0" android:color="#ffffff"/>
+                <item android:offset="0.42" android:color="#71f8eb"/>
+                <item android:offset="1" android:color="#16dcff"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M37,126 L83,66" android:strokeWidth="16"
+        android:strokeColor="#ffffff" android:strokeLineCap="round"/>
+</vector>

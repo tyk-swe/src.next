@@ -83,20 +83,8 @@ class FullscreenSigninViewBinder {
             int logoId = model.get(FullscreenSigninProperties.LOGO_DRAWABLE_ID);
             LayoutParams params = view.getIcon().getLayoutParams();
 
-            // TODO(crbug.com/390418475): Remove the if block below and
-            // fullscreen_signin_logo_default_height when fre_product_logo will be a VectorDrawable
-            // with appropriate height.
-            if (logoId == 0) {
-                logoId = R.drawable.fre_product_logo;
-                params.height =
-                        view.getContext()
-                                .getResources()
-                                .getDimensionPixelSize(
-                                        R.dimen.fullscreen_signin_logo_default_height);
-            } else {
-                params.height = LayoutParams.WRAP_CONTENT;
-            }
-            view.getIcon().setImageResource(logoId);
+            params.height = LayoutParams.WRAP_CONTENT;
+            view.getIcon().setImageResource(logoId == 0 ? R.drawable.xobrowser_welcome : logoId);
             view.getIcon().setLayoutParams(params);
         } else if (propertyKey == FullscreenSigninProperties.PROFILE_PICTURE) {
             view.getIcon().setImageDrawable(model.get(FullscreenSigninProperties.PROFILE_PICTURE));

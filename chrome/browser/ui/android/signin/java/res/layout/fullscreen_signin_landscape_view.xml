@@ -27,7 +27,7 @@ found in the LICENSE file.
             android:layout_gravity="center"
             android:scaleType="fitCenter"
             android:adjustViewBounds="true"
-            android:src="@drawable/fre_product_logo"
+            android:src="@drawable/xobrowser_welcome"
             android:importantForAccessibility="no" />
 
         <com.airbnb.lottie.LottieAnimationView

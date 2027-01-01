@@ -198,6 +198,8 @@ chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/s
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/base/BaseSuggestionViewProcessor.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/basic/BasicSuggestionProcessor.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/basic/BasicSuggestionProcessorUnitTest.java
+chrome/browser/ui/android/signin/BUILD.gn
+chrome/browser/ui/android/signin/java/res/drawable/xobrowser_welcome.xml
 chrome/browser/ui/android/signin/java/res/layout/fullscreen_signin_landscape_view.xml
 chrome/browser/ui/android/signin/java/res/layout/fullscreen_signin_portrait_view.xml
 chrome/browser/ui/android/signin/java/src/org/chromium/chrome/browser/ui/signin/fullscreen_signin/FullscreenSigninMediator.java
