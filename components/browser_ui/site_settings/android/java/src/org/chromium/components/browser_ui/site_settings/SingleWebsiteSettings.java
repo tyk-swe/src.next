@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -28,6 +29,7 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 
 import org.chromium.base.Callback;
+import org.chromium.base.IntentUtils;
 import org.chromium.base.metrics.RecordHistogram;
 import org.chromium.base.supplier.ObservableSupplier;
 import org.chromium.base.supplier.ObservableSuppliers;
@@ -762,7 +764,8 @@ public class SingleWebsiteSettings extends BaseSiteSettingsFragment
     private Intent getSettingsIntent(
             @Nullable String packageName, @ContentSettingsType.EnumType int type) {
         Intent intent = new Intent();
-        if (type == ContentSettingsType.NOTIFICATIONS) {
+        if (type == ContentSettingsType.NOTIFICATIONS
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
             intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName);
         } else {
@@ -830,10 +833,9 @@ public class SingleWebsiteSettings extends BaseSiteSettingsFragment
         newPreference.setImageViewEnabled(false);
 
         newPreference.setOnPreferenceClickListener(
-                unused -> {
-                    startActivity(settingsIntent);
-                    return true;
-                });
+                unused ->
+                        isAdded()
+                                && IntentUtils.safeStartActivity(requireActivity(), settingsIntent));
         return true;
     }
 
@@ -883,6 +885,15 @@ public class SingleWebsiteSettings extends BaseSiteSettingsFragment
             // values that are non-null, but not ALLOW or BLOCK either. (In
             // setupContentSettingsPreference we treat non-ALLOW settings as BLOCK, but here we
             // are simply not adding it.)
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // Nougat stores the origin's permission in the profile. Keep the
+            // normal in-app switch and its policy/embargo handling. There is
+            // no per-origin Android channel to open on these releases.
+            setupContentSettingsPreference(
+                    preference, value, isEmbargoed, isOneTime(notificationType));
             return;
         }
 

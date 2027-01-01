@@ -78,6 +78,7 @@ chrome/android/java/src/org/chromium/chrome/browser/notifications/tips/TipsUtils
 chrome/android/java/src/org/chromium/chrome/browser/ntp/IncognitoNewTabPage.java
 chrome/android/java/src/org/chromium/chrome/browser/ntp/NewTabPageLayout.java
 chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/PrivacyPreferencesManagerImpl.java
+chrome/android/java/src/org/chromium/chrome/browser/settings/MainSettings.java
 chrome/android/java/src/org/chromium/chrome/browser/settings/SettingsActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/signin/SigninFirstRunFragment.java
 chrome/android/java/src/org/chromium/chrome/browser/signin/SigninManagerImpl.java
@@ -196,6 +197,7 @@ components/browser_ui/notifications/android/java/src/org/chromium/components/bro
 components/browser_ui/share/android/BUILD.gn
 components/browser_ui/share/android/java/src/org/chromium/components/browser_ui/share/ShareImageDecoder.java
 components/browser_ui/share/android/java/src/org/chromium/components/browser_ui/share/ShareImageFileUtils.java
+components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/SingleCategorySettings.java
 components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/SingleWebsiteSettings.java
 components/browser_ui/strings/android/site_settings.grdp
 components/browser_ui/styles/android/java/res_chromium/drawable-hdpi/fre_product_logo.png

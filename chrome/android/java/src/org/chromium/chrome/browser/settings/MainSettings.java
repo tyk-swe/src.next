@@ -6,12 +6,13 @@ package org.chromium.chrome.browser.settings;
 
 import static org.chromium.build.NullUtil.assumeNonNull;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
@@ -26,6 +27,7 @@ import androidx.preference.Preference;
 
 import org.chromium.base.ContextUtils;
 import org.chromium.base.DeviceInfo;
+import org.chromium.base.IntentUtils;
 import org.chromium.base.shared_preferences.SharedPreferencesManager;
 import org.chromium.base.supplier.ObservableSupplier;
 import org.chromium.base.supplier.ObservableSupplierImpl;
@@ -321,7 +323,7 @@ public class MainSettings extends ChromeBaseSettingsFragment
             notifications.setOnPreferenceClickListener(
                     preference -> {
                         onPreferenceSelected(preference);
-                        startActivity(intent);
+                        IntentUtils.safeStartActivity(requireActivity(), intent);
                         // We handle the click so the default action isn't triggered.
                         return true;
                     });
@@ -382,10 +384,19 @@ public class MainSettings extends ChromeBaseSettingsFragment
     }
 
     private static boolean shouldShowNotificationPref(Context context, Intent intent) {
+        String packageName = context.getPackageName();
         intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-        intent.putExtra(
-                Settings.EXTRA_APP_PACKAGE, ContextUtils.getApplicationContext().getPackageName());
-        PackageManager pm = ((Activity) context).getPackageManager();
+        intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // Android 7's NotificationSettingsBase looks up both values using legacy keys.
+            intent.putExtra("app_package", packageName);
+            intent.putExtra("app_uid", context.getApplicationInfo().uid);
+        }
+        // Search indexing can pass an application context.
+        PackageManager pm = context.getPackageManager();
+        if (intent.resolveActivity(pm) != null) return true;
+        intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        intent.setData(Uri.fromParts("package", packageName, null));
         return intent.resolveActivity(pm) != null;
     }
 
@@ -597,20 +608,26 @@ public class MainSettings extends ChromeBaseSettingsFragment
 
     private void updateAutofillPreferences() {
         addPreferenceIfAbsent(PREF_AUTOFILL_SECTION);
-        addPreferenceIfAbsent(PREF_AUTOFILL_OPTIONS);
-        Preference autofillOptionsPreference = findPreference(PREF_AUTOFILL_OPTIONS);
-        autofillOptionsPreference.setFragment(null);
-        autofillOptionsPreference.setOnPreferenceClickListener(
-                preference -> {
-                    onPreferenceSelected(preference);
-                    SettingsNavigationFactory.createSettingsNavigation()
-                            .startSettings(
-                                    getContext(),
-                                    AutofillOptionsFragment.class,
-                                    AutofillOptionsFragment.createRequiredArgs(
-                                            AutofillOptionsReferrer.SETTINGS));
-                    return true; // Means event is consumed.
-                });
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // Only the OS provider picker needs Oreo. Local addresses, payments and
+            // saved passwords are independent preferences.
+            removePreferenceIfPresent(PREF_AUTOFILL_OPTIONS);
+        } else {
+            addPreferenceIfAbsent(PREF_AUTOFILL_OPTIONS);
+            Preference autofillOptionsPreference = findPreference(PREF_AUTOFILL_OPTIONS);
+            autofillOptionsPreference.setFragment(null);
+            autofillOptionsPreference.setOnPreferenceClickListener(
+                    preference -> {
+                        onPreferenceSelected(preference);
+                        SettingsNavigationFactory.createSettingsNavigation()
+                                .startSettings(
+                                        getContext(),
+                                        AutofillOptionsFragment.class,
+                                        AutofillOptionsFragment.createRequiredArgs(
+                                                AutofillOptionsReferrer.SETTINGS));
+                        return true; // Means event is consumed.
+                    });
+        }
         findPreference(PREF_AUTOFILL_PAYMENTS)
                 .setOnPreferenceClickListener(
                         preference -> {
@@ -674,7 +691,9 @@ public class MainSettings extends ChromeBaseSettingsFragment
             return true;
         } else if (key.equals(PREF_NOTIFICATIONS)) {
             Intent intent = new Intent();
-            if (shouldShowNotificationPref(context, intent)) context.startActivity(intent);
+            if (shouldShowNotificationPref(context, intent)) {
+                IntentUtils.safeStartActivity(context, intent);
+            }
             return false;
         }
         // TODO(crbug.com/469676538): Handle the rest of preferences.
@@ -956,6 +975,9 @@ public class MainSettings extends ChromeBaseSettingsFragment
                     }
                     if (!shouldShowAddressBarPref(context)) {
                         indexData.removeEntry(getUniqueId(PREF_ADDRESS_BAR));
+                    }
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                        indexData.removeEntry(getUniqueId(PREF_AUTOFILL_OPTIONS));
                     }
                     if (!shouldShowNotificationPref(context, new Intent())) {
                         indexData.removeEntry(getUniqueId(PREF_NOTIFICATIONS));
