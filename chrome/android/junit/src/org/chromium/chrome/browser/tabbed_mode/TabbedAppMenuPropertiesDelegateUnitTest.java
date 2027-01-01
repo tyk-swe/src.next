@@ -1098,17 +1098,42 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
             R.id.new_tab_menu_id,
             R.id.new_tab_group_menu_id,
             R.id.new_incognito_tab_menu_id,
-            R.id.close_all_tabs_menu_id,
-            R.id.menu_select_tabs,
+            R.id.divider_line_id,
+            R.id.recent_tabs_menu_id,
+            R.id.open_history_menu_id,
+            R.id.all_bookmarks_menu_id,
+            R.id.downloads_menu_id,
+            R.id.divider_line_id,
             R.id.quick_delete_menu_id,
             R.id.preferences_id
         };
         assertMenuItemsAreEqual(modelList, expectedItems);
-        PropertyModel closeAllTabsModel = modelList.get(3).model;
-        assertEquals(
-                R.id.close_all_tabs_menu_id,
-                closeAllTabsModel.get(AppMenuItemProperties.MENU_ITEM_ID));
-        assertFalse(closeAllTabsModel.get(AppMenuItemProperties.ENABLED));
+        assertNull(findItemById(modelList, R.id.open_recently_closed_tab));
+        assertNull(findItemById(modelList, R.id.close_all_tabs_menu_id));
+        assertNull(findItemById(modelList, R.id.menu_select_tabs));
+
+        when(mTabModel.getMostRecentClosureTime()).thenReturn(123L);
+        modelList = mTabbedAppMenuPropertiesDelegate.getMenuItems();
+        MVCListAdapter.ListItem reopen = findItemById(modelList, R.id.open_recently_closed_tab);
+        assertNotNull(reopen);
+        assertTrue(reopen.model.get(AppMenuItemProperties.ENABLED));
+        assertNotNull(reopen.model.get(AppMenuItemProperties.ICON));
+    }
+
+    @Test
+    @Config(sdk = {24, 25}, qualifiers = "sw320dp")
+    public void emptySwitcherDoesNotExposeRegularHistoryInIncognito() {
+        setUpMocksForOverviewMenu();
+        when(mTabModelSelector.getTotalTabCount()).thenReturn(0);
+        when(mTabModelSelector.getCurrentModel()).thenReturn(mIncognitoTabModel);
+        MVCListAdapter.ModelList items = mTabbedAppMenuPropertiesDelegate.getMenuItems();
+        assertNull(findItemById(items, R.id.open_recently_closed_tab));
+        assertNull(findItemById(items, R.id.recent_tabs_menu_id));
+        assertNull(findItemById(items, R.id.open_history_menu_id));
+        assertNull(findItemById(items, R.id.all_bookmarks_menu_id));
+        assertNull(findItemById(items, R.id.downloads_menu_id));
+        verify(mTabModel, never()).getMostRecentClosureTime();
+        verify(mIncognitoTabModel, never()).getMostRecentClosureTime();
     }
 
     @Test

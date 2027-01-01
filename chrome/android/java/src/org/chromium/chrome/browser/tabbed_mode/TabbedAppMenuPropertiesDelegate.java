@@ -533,9 +533,34 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
             modelList.add(buildNewIncognitoWindowItem());
         }
         modelList.add(buildNewTabGroupItem());
-        modelList.add(buildCloseAllTabsItem());
-        if (shouldShowTinkerTank()) modelList.add(buildTinkerTankItem());
-        modelList.add(buildSelectTabsItem());
+        if (!mIsTablet
+                && !isIncognitoShowing()
+                && mTabModelSelector.isTabStateInitialized()
+                && mTabModelSelector.getTotalTabCount() == 0) {
+            // The phone stays in the switcher after the last tab closes. Offer ways back
+            // into browsing instead of disabled Close all and Select tabs actions.
+            maybeAddDividerLine(modelList, R.id.divider_line_id);
+            if (mTabModelSelector.getCurrentModel().getMostRecentClosureTime() > 0) {
+                modelList.add(
+                        new ListItem(
+                                AppMenuHandler.AppMenuItemType.STANDARD,
+                                buildModelForStandardMenuItem(
+                                        R.id.open_recently_closed_tab,
+                                        R.string.keyboard_shortcut_reopen_new_tab,
+                                        shouldShowIconBeforeItem()
+                                                ? R.drawable.ic_tab_icon_24dp
+                                                : 0)));
+            }
+            modelList.add(buildRecentTabsItem());
+            modelList.add(buildHistoryItem());
+            modelList.add(buildBookmarksItem());
+            modelList.add(buildDownloadsItem());
+            maybeAddDividerLine(modelList, R.id.divider_line_id);
+        } else {
+            modelList.add(buildCloseAllTabsItem());
+            if (shouldShowTinkerTank()) modelList.add(buildTinkerTankItem());
+            modelList.add(buildSelectTabsItem());
+        }
         if (shouldShowQuickDeleteItem()) modelList.add(buildQuickDeleteItem());
         modelList.add(buildSettingsItem());
     }

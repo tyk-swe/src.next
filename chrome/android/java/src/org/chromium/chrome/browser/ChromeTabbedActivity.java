@@ -837,8 +837,9 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                         }
 
                         private void onTabsClosed() {
-                            if (getTabModelSelector().getTotalTabCount() != 0
-                                    || isActivityFinishingOrDestroyed()) {
+                            if (isActivityFinishingOrDestroyed()
+                                    || !areTabModelsInitialized()
+                                    || getTabModelSelector().getTotalTabCount() != 0) {
                                 return;
                             }
                             if (mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD) {
@@ -3715,6 +3716,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
     @Override
     public boolean onMenuOrKeyboardAction(
             final int id, boolean fromMenu, @Nullable MotionEventInfo triggeringMotion) {
+        if (isActivityFinishingOrDestroyed()) return false;
         final Tab currentTab = getActivityTab();
         boolean currentTabIsNtp = isTabNtp(currentTab);
         if (id == R.id.new_tab_menu_id) {
@@ -3754,6 +3756,9 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         } else if (id == R.id.add_to_group_menu_id
                 || id == R.id.add_tab_to_group_menu_id
                 || id == R.id.add_tab_to_new_group_menu_id) {
+            if (currentTab == null || currentTab.isClosing() || currentTab.isDestroyed()) {
+                return false;
+            }
             if (!mTabModelSelector.isTabStateInitialized()) {
                 RecordUserAction.record("MobileMenuAddAnyGroup.BeforeTabRestore");
                 return false;
@@ -3783,6 +3788,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                     .get()
                     .hideKeyboard(
                             () -> {
+                                if (isActivityFinishingOrDestroyed()) return;
                                 mBookmarkManagerOpenerSupplier
                                         .get()
                                         .showBookmarkManager(
@@ -3808,19 +3814,21 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         } else if (id == R.id.recent_tabs_menu_id) {
             LoadUrlParams params =
                     new LoadUrlParams(UrlConstants.RECENT_TABS_URL, PageTransition.AUTO_BOOKMARK);
-            boolean isInOverviewMode = isInOverviewMode();
-            getTabCreator(getCurrentTabModel().isIncognito())
-                    .createNewTab(params, TabLaunchType.FROM_CHROME_UI, currentTab);
-
-            if (isInOverviewMode) {
-                mLayoutManager.showLayout(LayoutType.BROWSING, true);
-            }
+            if (getCurrentTabModel().isIncognito()) return false;
+            Tab recentTabs =
+                    getTabCreator(/* incognito= */ false)
+                            .createNewTab(params, TabLaunchType.FROM_CHROME_UI, currentTab);
+            if (recentTabs == null) return false;
+            if (isInOverviewMode()) hideOverview(/* animate= */ false);
 
             if (currentTabIsNtp) {
                 NewTabPageUma.recordAction(NewTabPageUma.ACTION_OPENED_RECENT_TABS_MANAGER);
             }
             RecordUserAction.record("MobileMenuRecentTabs");
         } else if (id == R.id.close_tab) {
+            if (currentTab == null || currentTab.isClosing() || currentTab.isDestroyed()) {
+                return false;
+            }
             // TODO(crbug.com/375468032): use triggeringMotion to decide
             // TabClosureParams.allowUndo.
             getCurrentTabModel()
@@ -3878,9 +3886,19 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
             RecordUserAction.record("MobileMenuDownloadManager");
         } else if (id == R.id.open_recently_closed_tab) {
             TabModel currentModel = mTabModelSelector.getCurrentModel();
-            if (!currentModel.isIncognito()) {
+            if (currentModel.isIncognito() || !mTabModelSelector.isTabStateInitialized()) {
+                return false;
+            }
+            if (fromMenu && currentModel.getCount() == 0) {
+                // The empty switcher offers this only for a tab closure. This also handles a
+                // pending close while its Undo snackbar is still visible.
+                currentModel.openMostRecentlyClosedEntry();
+                if (isInOverviewMode()) hideOverview(/* animate= */ false);
+            } else if (mRecentlyClosedEntriesManager != null) {
                 mRecentlyClosedEntriesManager.openMostRecentlyClosedEntry(
                         fromMenu ? NewWindowAppSource.MENU : NewWindowAppSource.KEYBOARD_SHORTCUT);
+            } else {
+                return false;
             }
             RecordUserAction.record("MobileTabClosedUndoShortCut");
         } else if (id == R.id.quick_delete_menu_id) {
@@ -3920,12 +3938,15 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                     NtpCustomizationCoordinator.EntryPointType.MAIN_MENU);
             RecordUserAction.record("MobileMenuNtpCustomization");
         } else if (id == R.id.menu_item_content_filter_help_center_id) {
+            if (currentTab == null || currentTab.isClosing() || currentTab.isDestroyed()) {
+                return false;
+            }
             currentTab.loadUrl(
                     new LoadUrlParams(
                             SupervisedUserConstants.DEVICE_FILTERS_HELP_CENTER_URL,
                             PageTransition.AUTO_TOPLEVEL));
         } else if (id == R.id.listen_to_feed_id) {
-            if (currentTab.getNativePage() instanceof NewTabPage newTabPage) {
+            if (currentTab != null && currentTab.getNativePage() instanceof NewTabPage newTabPage) {
                 newTabPage.listenToFeed(mRootUiCoordinator.getReadAloudControllerSupplier());
                 RecordUserAction.record("MobileMenuListenToFeed");
             }
@@ -4276,25 +4297,32 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
     }
 
     private void showOverview() {
-        if (mLayoutManager == null) return;
-
+        if (mLayoutManager == null || isActivityFinishingOrDestroyed()) return;
         if (isInOverviewMode()) {
             if (didFinishNativeInitialization()) {
                 getCompositorViewHolderSupplier().get().hideKeyboard(CallbackUtils.emptyRunnable());
             }
+            return;
         }
 
         Tab currentTab = getActivityTab();
-        @LayoutType int layoutTypeToShow = LayoutType.TAB_SWITCHER;
-
-        // If we don't have a current tab, show the overview mode.
-        if (currentTab == null) {
-            mLayoutManager.showLayout(layoutTypeToShow, false);
-        } else {
-            getCompositorViewHolderSupplier()
-                    .get()
-                    .hideKeyboard(() -> mLayoutManager.showLayout(layoutTypeToShow, true));
+        if (currentTab == null || currentTab.isClosing() || currentTab.isDestroyed()) {
+            mLayoutManager.showLayout(LayoutType.TAB_SWITCHER, false);
+            return;
         }
+
+        getCompositorViewHolderSupplier()
+                .get()
+                .hideKeyboard(
+                        () -> {
+                            // A close, tab switch or activity recreation may have won the race.
+                            if (isActivityFinishingOrDestroyed()
+                                    || isInOverviewMode()
+                                    || currentTab != getActivityTab()) {
+                                return;
+                            }
+                            mLayoutManager.showLayout(LayoutType.TAB_SWITCHER, true);
+                        });
     }
 
     private void hideOverview(boolean animate) {
@@ -4860,6 +4888,11 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
 
     @Override
     protected void applyThemeOverlays() {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N_MR1) {
+            // A recent task can retain the old APK's numeric theme ID after a Nougat update.
+            // Reapply the current manifest theme before AppCompat builds the decor.
+            setTheme(R.style.Theme_Chromium_TabbedMode);
+        }
         super.applyThemeOverlays();
 
         if (isIncognitoWindow()) {
