@@ -55,10 +55,9 @@ The APK is written to
 Android debugging. Chromium still signs local builds with its public debug
 key by default. Use that key only for disposable test installs.
 
-The profile uses size-optimized ARM code, Chromium's Android sample profile
-and the ARM startup order file. It keeps the ThinLTO cache and skips the
-additional whole-program optimization pass. The build checks the sample
-profile before using it.
+The profile uses size-optimized ARM code, Chromium's Android sample profile,
+the ARM startup order file and an optimized ThinLTO link for the browser
+library. The build checks the sample profile before using it.
 On a checkout that predates this change, run once online to fetch the
 sample profile before using `--offline`. Use `--out Tune` to build in
 `src/out/Tune` alongside an existing build in `src/out/XoBrowser`.

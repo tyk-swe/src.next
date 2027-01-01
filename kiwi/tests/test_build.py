@@ -86,7 +86,7 @@ class ProfileTest(unittest.TestCase):
 
     def test_optimized_apk(self):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
-        for key in ('use_thin_lto', 'clang_use_default_sample_profile',
+        for key in ('use_thin_lto', 'thin_lto_enable_optimizations', 'clang_use_default_sample_profile',
                     'enable_resource_allowlist_generation',
                     'optimize_chrome_public_apk_resources',
                     'use_sized_deallocation', 'use_relative_vtables_abi',
@@ -94,8 +94,7 @@ class ProfileTest(unittest.TestCase):
                     'exclude_unwind_tables', 'init_stack_vars', 'init_stack_vars_zero'):
             self.assertEqual(args[key], 'true', key)
         self.assertEqual(args['safe_browsing_mode'], '2')
-        for key in ('enable_java_asserts', 'use_v8_context_snapshot',
-                    'thin_lto_enable_optimizations', 'sample_profile_is_accurate',
+        for key in ('enable_java_asserts', 'use_v8_context_snapshot', 'sample_profile_is_accurate',
                     'enable_backup_ref_ptr_support', 'use_raw_ptr_backup_ref_impl'):
             self.assertEqual(args[key], 'false', key)
         self.assertEqual(args['chrome_orderfile_path'],

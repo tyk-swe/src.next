@@ -28,10 +28,10 @@ is_component_build = false
 symbol_level = 0
 
 # Use M145's default Android sample profile and ARM32 startup order file.
-# Keep size-optimized ARM bitcode and the ThinLTO cache. Skip the extra
-# link-time optimization pass so this release can be rebuilt locally.
+# Keep size-optimized ARM bitcode and enable the optimized ThinLTO link
+# for the browser library. Leave the incremental cache on for updates.
 use_thin_lto = true
-thin_lto_enable_optimizations = false
+thin_lto_enable_optimizations = true
 clang_use_default_sample_profile = true
 chrome_orderfile_path = "//chrome/android/orderfiles/arm/orderfile.arm.out"
 
