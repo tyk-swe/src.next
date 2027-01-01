@@ -32,6 +32,7 @@ EXTRA = {
     'org.chromium.chrome.browser.share.share_sheet.ShareSheetBottomSheetContent',
     'org.chromium.chrome.browser.tab_ui.TabContentManager',
     'org.chromium.chrome.browser.tabbed_mode.TabbedAppMenuPropertiesDelegate',
+    'org.chromium.chrome.browser.toolbar.top.ToolbarControlContainer$ToolbarViewResourceCoordinatorLayout',
     'org.chromium.chrome.browser.toolbar.top.ToolbarPhone',
     'org.chromium.chrome.browser.ui.signin.fullscreen_signin.FullscreenSigninMediator',
     'org.chromium.components.browser_ui.share.ShareImageDecoder',
@@ -63,7 +64,10 @@ def class_names(out):
         for line in mapping:
             if line.startswith('org.chromium.') and ' -> ' in line:
                 source, target = line.rstrip(':\n').split(' -> ')
-                if source in EXTRA:
+                # R8 can fold a superclass into its only concrete subclass. The
+                # mapping marker is not an ART class name. Keep all manifest
+                # entries mandatory and probe the concrete toolbar above.
+                if source in EXTRA and not re.fullmatch(r'R8\$\$REMOVED\$\$CLASS\$\$\d+', target):
                     names.add(target)
     return sorted(names)
 
