@@ -24,8 +24,11 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSystemClock;
 
+import org.chromium.base.SysUtils;
 import org.chromium.base.test.BaseRobolectricTestRunner;
 import org.chromium.base.test.util.Features.DisableFeatures;
 import org.chromium.base.test.util.Features.EnableFeatures;
@@ -36,7 +39,9 @@ import org.chromium.components.omnibox.suggestions.OmniboxSuggestionUiType;
 import org.chromium.ui.modelutil.MVCListAdapter.ModelList;
 import org.chromium.ui.modelutil.SimpleRecyclerViewAdapter;
 
+import java.time.Duration;
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 
 /** Unit tests for {@link PreWarmingRecycledViewPool}. */
 @RunWith(BaseRobolectricTestRunner.class)
@@ -50,6 +55,8 @@ public class PreWarmingRecycledViewPoolTest {
 
     @Before
     public void setUp() {
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(3 * 1024 * 1024);
+        OmniboxFeatures.setIsLowMemoryDeviceForTesting(false);
         mContext = ApplicationProvider.getApplicationContext();
         mAdapter =
                 Mockito.spy(
@@ -74,7 +81,6 @@ public class PreWarmingRecycledViewPoolTest {
         assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.HEADER));
         assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.CLIPBOARD_SUGGESTION));
         assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.DEFAULT));
-        assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.ENTITY_SUGGESTION));
         assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.ENTITY_SUGGESTION));
     }
 
@@ -101,6 +107,65 @@ public class PreWarmingRecycledViewPoolTest {
             assertNotNull(viewHolder);
             assertEquals(expectedView, viewHolder.itemView);
         }
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    @DisableFeatures(OmniboxFeatureList.OMNIBOX_ASYNC_VIEW_INFLATION)
+    public void compactWarmupDoesNotCatchUpInABurstOrStartTwice() {
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        mPool.startCreatingViews(4);
+        mPool.startCreatingViews(4);
+        ensureNoViewsCreated();
+
+        // Simulate a busy startup with no opportunity to process the first callback.
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1));
+        ShadowLooper.runUiThreadTasks();
+        assertEquals(1, mPool.getRecycledViewCount(OmniboxSuggestionUiType.DEFAULT));
+        assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.EDIT_URL_SUGGESTION));
+        // Run each newly scheduled step, including an extra interval to catch overscheduling.
+        for (int i = 0; i < 9; i++) ShadowLooper.idleMainLooper(50, TimeUnit.MILLISECONDS);
+        assertEquals(6, mPool.getRecycledViewCount(OmniboxSuggestionUiType.DEFAULT));
+        assertEquals(1, mPool.getRecycledViewCount(OmniboxSuggestionUiType.EDIT_URL_SUGGESTION));
+        assertEquals(1, mPool.getRecycledViewCount(OmniboxSuggestionUiType.TILE_NAVSUGGEST));
+        assertEquals(1, mPool.getRecycledViewCount(OmniboxSuggestionUiType.ENTITY_SUGGESTION));
+        assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.CLIPBOARD_SUGGESTION));
+        assertEquals(0, mPool.getRecycledViewCount(OmniboxSuggestionUiType.HEADER));
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    @DisableFeatures(OmniboxFeatureList.OMNIBOX_ASYNC_VIEW_INFLATION)
+    public void firstLookupConsumesWarmRowAndCancelsRemainingWork() {
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        mPool.startCreatingViews(1);
+        ShadowLooper.idleMainLooper(50, TimeUnit.MILLISECONDS);
+        assertNotNull(mPool.getRecycledView(OmniboxSuggestionUiType.DEFAULT));
+        mPool.startCreatingViews(4);
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+        ensureNoViewsCreated();
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    @DisableFeatures(OmniboxFeatureList.OMNIBOX_ASYNC_VIEW_INFLATION)
+    public void compactWarmupStopsWhenDestroyed() {
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        mPool.startCreatingViews(4);
+        mPool.destroy();
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+        ensureNoViewsCreated();
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    @DisableFeatures(OmniboxFeatureList.OMNIBOX_ASYNC_VIEW_INFLATION)
+    public void largerNougatDevicesKeepTheRegularPool() {
+        SysUtils.setAmountOfPhysicalMemoryKbForTesting(2 * 1024 * 1024);
+        mPool.startCreatingViews(5);
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+        mPool.stopCreatingViews();
+        ensureAllViewsCreated();
     }
 
     @DisableFeatures(OmniboxFeatureList.OMNIBOX_ASYNC_VIEW_INFLATION)

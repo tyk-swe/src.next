@@ -12,6 +12,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.recyclerview.widget.RecyclerView.RecycledViewPool;
 import androidx.recyclerview.widget.RecyclerView.ViewHolder;
 
+import org.chromium.base.SysUtils;
 import org.chromium.base.TraceEvent;
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.build.annotations.Nullable;
@@ -34,6 +35,20 @@ import java.util.List;
 public class PreWarmingRecycledViewPool extends RecycledViewPool {
     private static final long STEP_MILLIS = 50;
 
+    // Six common rows plus the leading edit, tile and entity rows cover a compact phone
+    // screen. The recycler can still create every type and count on demand.
+    private static final int[] COMPACT_WARMUP_ORDER = {
+        OmniboxSuggestionUiType.DEFAULT,
+        OmniboxSuggestionUiType.EDIT_URL_SUGGESTION,
+        OmniboxSuggestionUiType.DEFAULT,
+        OmniboxSuggestionUiType.TILE_NAVSUGGEST,
+        OmniboxSuggestionUiType.DEFAULT,
+        OmniboxSuggestionUiType.ENTITY_SUGGESTION,
+        OmniboxSuggestionUiType.DEFAULT,
+        OmniboxSuggestionUiType.DEFAULT,
+        OmniboxSuggestionUiType.DEFAULT
+    };
+
     private static class ViewTypeAndCount {
         public final int viewType;
         public final int count;
@@ -45,7 +60,7 @@ public class PreWarmingRecycledViewPool extends RecycledViewPool {
         }
     }
 
-    private final ViewTypeAndCount[] mViewsToCreate =
+    private static final ViewTypeAndCount[] VIEWS_TO_CREATE =
             new ViewTypeAndCount[] {
                 new ViewTypeAndCount(OmniboxSuggestionUiType.EDIT_URL_SUGGESTION, 1),
                 new ViewTypeAndCount(OmniboxSuggestionUiType.TILE_NAVSUGGEST, 1),
@@ -59,6 +74,7 @@ public class PreWarmingRecycledViewPool extends RecycledViewPool {
     private final @Nullable Handler mHandler;
     private final FrameLayout mPlaceholderParent;
     private boolean mStopCreatingViews;
+    private boolean mCompactWarmupStarted;
     private final List<ViewHolder> mPrewarmedViews = new ArrayList<>(22);
 
     PreWarmingRecycledViewPool(
@@ -100,13 +116,21 @@ public class PreWarmingRecycledViewPool extends RecycledViewPool {
         }
     }
 
-    /**
-     * Starts creating views. This will immediately post a separate delayed task for every view we
-     * intend to create with a delay equal to STEP_MILLIS * order_of_view_creation.
-     */
+    /** Starts speculative creation. Leave the async inflater's synchronous path unchanged. */
     public void startCreatingViews() {
-        if (mStopCreatingViews) return;
-        for (var viewTypeAndCount : mViewsToCreate) {
+        startCreatingViews(mHandler == null ? 0 : Runtime.getRuntime().availableProcessors());
+    }
+
+    @VisibleForTesting
+    void startCreatingViews(int processorCount) {
+        if (mStopCreatingViews || mCompactWarmupStarted || mAdapter == null) return;
+        if (mHandler != null && SysUtils.isLowResourceNougatDevice(processorCount)) {
+            mCompactWarmupStarted = true;
+            scheduleCompactWarmup(mHandler);
+            return;
+        }
+
+        for (var viewTypeAndCount : VIEWS_TO_CREATE) {
             for (int index = 0; index < viewTypeAndCount.count; ++index) {
                 Runnable createViewRunnable = () -> createViewHolder(viewTypeAndCount.viewType);
                 final long delay = STEP_MILLIS * (index + 1);
@@ -124,6 +148,25 @@ public class PreWarmingRecycledViewPool extends RecycledViewPool {
         }
     }
 
+    private void scheduleCompactWarmup(Handler handler) {
+        // Schedule the next inflation only after the current one finishes. If the UI thread
+        // is busy during startup, overdue tasks cannot all run in the same frame.
+        Runnable step =
+                new Runnable() {
+                    private int mNext;
+
+                    @Override
+                    public void run() {
+                        if (mStopCreatingViews) return;
+                        createViewHolder(COMPACT_WARMUP_ORDER[mNext++]);
+                        if (!mStopCreatingViews && mNext < COMPACT_WARMUP_ORDER.length) {
+                            handler.postDelayed(this, STEP_MILLIS);
+                        }
+                    }
+                };
+        handler.postDelayed(step, STEP_MILLIS);
+    }
+
     /**
      * Stops the task posted by {@link #startCreatingViews()} from creating any more views and
      * removes it from the handler. Places any pre-created views into the pool.
@@ -139,7 +182,14 @@ public class PreWarmingRecycledViewPool extends RecycledViewPool {
     private void createViewHolder(@OmniboxSuggestionUiType int viewType) {
         if (mAdapter == null || mStopCreatingViews) return;
         try (TraceEvent t = TraceEvent.scoped("PreWarmingRecycledViewPool.createNextViewHolder")) {
-            mPrewarmedViews.add(mAdapter.createViewHolder(mPlaceholderParent, viewType));
+            ViewHolder holder = mAdapter.createViewHolder(mPlaceholderParent, viewType);
+            if (mCompactWarmupStarted) {
+                // This path runs on the UI thread. Recycle each row now so the first tap
+                // does not have to transfer an entire batch of views into the pool.
+                putRecycledView(holder);
+            } else {
+                mPrewarmedViews.add(holder);
+            }
         }
     }
 

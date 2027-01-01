@@ -183,6 +183,8 @@ chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/O
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBar.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/UrlBarViewBinder.java
 chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/fusebox/FuseboxAttachmentDetailsFetcher.java
+chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/PreWarmingRecycledViewPool.java
+chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/PreWarmingRecycledViewPoolTest.java
 chrome/browser/ui/android/signin/java/res/layout/fullscreen_signin_landscape_view.xml
 chrome/browser/ui/android/signin/java/res/layout/fullscreen_signin_portrait_view.xml
 chrome/browser/ui/android/signin/java/src/org/chromium/chrome/browser/ui/signin/fullscreen_signin/FullscreenSigninMediator.java
