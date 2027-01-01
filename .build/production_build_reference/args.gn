@@ -28,9 +28,10 @@ is_component_build = false
 symbol_level = 0
 
 # Use M145's default Android sample profile and ARM32 startup order file.
-# Keep Chromium's size-oriented ThinLTO settings for this architecture.
+# Keep size-optimized ARM bitcode and the ThinLTO cache. Skip the extra
+# link-time optimization pass so this release can be rebuilt locally.
 use_thin_lto = true
-thin_lto_enable_optimizations = true
+thin_lto_enable_optimizations = false
 clang_use_default_sample_profile = true
 chrome_orderfile_path = "//chrome/android/orderfiles/arm/orderfile.arm.out"
 
@@ -45,8 +46,8 @@ use_sized_deallocation = true
 # Eliminate C++ vtable dynamic relocations and move vtables to shared .rodata.
 use_relative_vtables_abi = true
 
-# Package pre-baked Blink/DOM V8 context snapshot (v8_context_snapshot_32.bin).
-use_v8_context_snapshot = true
+# Use the standard Android ARM32 V8 startup blob without a second host Blink build.
+use_v8_context_snapshot = false
 v8_force_optimize_speed = true
 
 # Disable BackupRefPtr / MiraclePtr overhead on 32-bit in-order Cortex-A7.

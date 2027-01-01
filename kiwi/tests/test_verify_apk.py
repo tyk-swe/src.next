@@ -56,7 +56,7 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
                              'chrome_200_percent.pak', 'icudtl.dat', 'locales/en-US.pak'):
                     archive.writestr('assets/' + name, b'test')
                 if snapshot is not None:
-                    archive.writestr('assets/v8_context_snapshot_32.bin', snapshot, compression)
+                    archive.writestr('assets/snapshot_blob_32.bin', snapshot, compression)
                 verify_apk.check_assets(archive)
 
         verify(b'v8')

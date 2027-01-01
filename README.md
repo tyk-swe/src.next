@@ -55,8 +55,10 @@ The APK is written to
 Android debugging. Chromium still signs local builds with its public debug
 key by default. Use that key only for disposable test installs.
 
-The optimized profile uses ThinLTO, Chromium's Android sample profile and
-the ARM startup order file. The build checks the profile before using it.
+The profile uses size-optimized ARM code, Chromium's Android sample profile
+and the ARM startup order file. It keeps the ThinLTO cache and skips the
+additional whole-program optimization pass. The build checks the sample
+profile before using it.
 On a checkout that predates this change, run once online to fetch the
 sample profile before using `--offline`. Use `--out Tune` to build in
 `src/out/Tune` alongside an existing build in `src/out/XoBrowser`.
@@ -71,7 +73,7 @@ The production profile compiles native targets globally for Cortex-A7
 calling convention, and enables hardware `sdiv`/`udiv` in V8 embedded builtins.
 It packs dynamic relocations with Android's APS2 format (`ANDROID_REL`), uses
 relative C++ vtables, enables ModernLinker RELRO sharing across child processes
-via Nougat's ashmem shim, bundles a pre-baked `v8_context_snapshot_32.bin`,
+via Nougat's ashmem shim, bundles the standard `snapshot_blob_32.bin`,
 zero-initializes stack variables, disables Java runtime asserts and BackupRefPtr, and
 strips unwind tables, pseudolocales, Dawn/WebGPU, ANGLE/SwiftShader Vulkan,
 Glic and unused developer tracing features. Mobile Safe Browsing support

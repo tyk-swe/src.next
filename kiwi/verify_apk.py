@@ -183,7 +183,7 @@ def check_locales(archive):
 
 def check_assets(archive):
     # Chromium maps these assets directly out of the standalone APK.
-    mapped = ('v8_context_snapshot_32.bin', 'icudtl.dat', 'resources.pak',
+    mapped = ('snapshot_blob_32.bin', 'icudtl.dat', 'resources.pak',
               'chrome_100_percent.pak', 'chrome_200_percent.pak')
     names = set(archive.namelist())
     for asset in (*mapped, 'locales/en-US.pak'):
