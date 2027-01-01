@@ -17,10 +17,12 @@ CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 PLATFORM_CHECKS = {'Cookie', 'IndexedDB', 'Web Worker', 'WebAssembly'}
 FILTER_CHECKS = {'Ordinary script', 'Tracker script', 'Tracker redirect'}
 MEDIA_CHECKS = {'H.264 video', 'VP8 video', 'VP9 video', 'AAC audio'}
+SEEK_CHECKS = {'480p H.264 seeking', '480p VP9 seeking'}
 
 
 def handler(prefix, reports, done, media=False, navigation=False,
-            download=None, check_timeout=None, platform=False, blocker=None, webrtc=False):
+            download=None, check_timeout=None, platform=False, blocker=None, webrtc=False,
+            seek=False):
     expected = CHECKS
     page = Path(__file__).with_name('browser.html').read_bytes()
     if check_timeout is not None:
@@ -31,6 +33,9 @@ def handler(prefix, reports, done, media=False, navigation=False,
     if media:
         page = page.replace(b'<html ', b'<html data-verify-media ')
         expected = expected | MEDIA_CHECKS
+    if seek:
+        page = page.replace(b'<html ', b'<html data-verify-seek ')
+        expected = expected | SEEK_CHECKS
     if navigation:
         page = page.replace(b'<html ', b'<html data-verify-navigation ')
         expected = expected | {'Navigation', 'Web storage', 'History'}
@@ -95,6 +100,11 @@ def handler(prefix, reports, done, media=False, navigation=False,
         for video in ('green-vp8.webm', 'green-vp9.webm'):
             pages[prefix + video] = ('video/webm', (directory / video).read_bytes())
         pages[prefix + 'tone.m4a'] = ('audio/mp4', (directory / 'tone.m4a').read_bytes())
+    if seek:
+        directory = Path(__file__).with_name('media')
+        for ext in ('mp4', 'webm'):
+            name = 'seek-480p.' + ext
+            pages[prefix + name] = ('video/' + ext, (directory / name).read_bytes())
 
     class BrowserTest(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -203,6 +213,8 @@ def main():
                         help='Wait for a manual download and verify its contents over ADB')
     parser.add_argument('--media', action='store_true',
                         help='Decode H.264, VP8, VP9 and AAC and check pixel and audio samples')
+    parser.add_argument('--seek-480p', action='store_true',
+                        help='Verify forward and backward seeks in 854x480 H.264 and VP9 clips')
     parser.add_argument('--platform', action='store_true',
                         help='Check cookies, IndexedDB, Web Workers and WebAssembly')
     parser.add_argument('--blocker', choices=('on', 'off'),
@@ -221,7 +233,8 @@ def main():
     prefix = '/xobrowser-check/' + secrets.token_hex(12) + '/'
     download = f'xobrowser-{secrets.token_hex(10)}.txt' if args.download else None
     test = handler(prefix, reports, done, args.media, args.navigation,
-                   download, args.check_timeout, args.platform, args.blocker, args.webrtc)
+                   download, args.check_timeout, args.platform, args.blocker, args.webrtc,
+                   args.seek_480p)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'

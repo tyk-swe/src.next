@@ -34,6 +34,23 @@ class BrowserReportTest(unittest.TestCase):
             self.assertTrue(stream.startswith(bytes.fromhex('1a45dfa3')))
             self.assertIn(f'V_{codec.upper()}'.encode(), stream)
 
+    def test_480p_seek_fixtures_only_when_requested(self):
+        for enabled in (False, True):
+            server = run_browser.handler('/test/', [], None, seek=enabled)
+            page = Mock(path='/test/', wfile=BytesIO())
+            server.do_GET(page)
+            tag = page.wfile.getvalue().split(b'<html ', 1)[1].split(b'>', 1)[0]
+            self.assertEqual(b'data-verify-seek' in tag.split(), enabled)
+            for ext, marker in (('mp4', b'avc1'), ('webm', b'V_VP9')):
+                item = Mock(path='/test/seek-480p.' + ext, wfile=BytesIO())
+                server.do_GET(item)
+                if not enabled:
+                    item.send_error.assert_called_once_with(404)
+                    continue
+                item.send_response.assert_called_once_with(200)
+                item.send_header.assert_any_call('Content-Type', 'video/' + ext)
+                self.assertIn(marker, item.wfile.getvalue())
+
     def test_blocker_reports_must_match_actual_server_requests(self):
         def report(mode, paths):
             reports = []

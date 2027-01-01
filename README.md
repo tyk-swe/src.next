@@ -286,6 +286,11 @@ The [fixture generator](kiwi/tests/media/generate.sh) uses FFmpeg. The generated
 samples are included so running the browser check does not require a host
 FFmpeg installation.
 
+Pass `--seek-480p` to check forward and backward seeks in two moving
+854 × 480 clips, H.264 High Profile and VP9. A colored patch switches from
+green to blue halfway through each clip. The check samples the decoded
+pixels before and after both seeks to catch stale frames.
+
 Pass `--webrtc` to send frames from a generated canvas to a second local
 WebRTC peer and check the dimensions and color of the decoded VP8 frame.
 Both peers run in the same page. They use no camera, microphone or external
