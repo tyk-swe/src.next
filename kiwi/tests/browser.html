@@ -152,17 +152,34 @@
       video.muted = true;
       video.preload = 'auto';
       let url;
-      function waitFor(event, start) {
+      function waitFor(event, target, start) {
         return new Promise((resolve, reject) => {
           const timer = setTimeout(() => finish(false), timeoutMs || 60000);
+          let ready = false;
+          let presented = false;
+          // On Android 7, loadeddata can precede the first drawable frame.
+          // Require both the media event and a frame from the requested time.
+          const frame = (_, metadata) => {
+            if (Math.abs(metadata.mediaTime - target) > 1 / 24) {
+              callback = video.requestVideoFrameCallback(frame);
+              return;
+            }
+            presented = true;
+            if (ready) finish(true);
+          };
+          let callback = video.requestVideoFrameCallback(frame);
           function finish(ok) {
             clearTimeout(timer);
+            video.cancelVideoFrameCallback(callback);
             video.removeEventListener(event, success);
             video.removeEventListener('error', failure);
             if (ok) resolve();
             else reject(new Error(event));
           }
-          const success = () => finish(true);
+          const success = () => {
+            ready = true;
+            if (presented) finish(true);
+          };
           const failure = () => finish(false);
           video.addEventListener(event, success);
           video.addEventListener('error', failure);
@@ -173,7 +190,7 @@
         const response = await fetch('seek-480p.' + ext);
         if (!response.ok) throw new Error(ext);
         url = URL.createObjectURL(await response.blob());
-        await waitFor('loadeddata', () => { video.src = url; });
+        await waitFor('loadeddata', 0, () => { video.src = url; });
         const ctx = document.createElement('canvas').getContext('2d');
         function markerIsBlue() {
           ctx.drawImage(video, 16, 16, 1, 1, 0, 0, 1, 1);
@@ -183,9 +200,9 @@
           throw new Error('Unexpected marker color');
         }
         const start = markerIsBlue();
-        await waitFor('seeked', () => { video.currentTime = 0.75; });
+        await waitFor('seeked', 0.75, () => { video.currentTime = 0.75; });
         const forward = markerIsBlue();
-        await waitFor('seeked', () => { video.currentTime = 0.125; });
+        await waitFor('seeked', 0.125, () => { video.currentTime = 0.125; });
         check(label, video.videoWidth === 854 && video.videoHeight === 480 &&
               !start && forward && !markerIsBlue());
       } catch (e) { check(label, false); }
