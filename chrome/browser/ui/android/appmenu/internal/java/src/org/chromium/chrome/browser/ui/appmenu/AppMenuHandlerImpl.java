@@ -10,7 +10,6 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
-import android.graphics.Point;
 import android.graphics.Rect;
 import android.text.TextUtils;
 import android.util.SparseArray;
@@ -29,7 +28,6 @@ import androidx.core.content.ContextCompat;
 
 import org.chromium.base.Callback;
 import org.chromium.base.metrics.RecordUserAction;
-import org.chromium.build.annotations.MonotonicNonNull;
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.build.annotations.Nullable;
 import org.chromium.build.annotations.RequiresNonNull;
@@ -116,8 +114,54 @@ class AppMenuHandlerImpl
     private final SubmenuHeaderFactory mSubmenuHeaderFactory;
     private final ListObserver<Void> mListObserver;
     private @Nullable Callback<Integer> mTestOptionsItemSelectedListener;
-    private @MonotonicNonNull KeyboardVisibilityDelegate.KeyboardVisibilityListener
-            mKeyboardVisibilityListener;
+    private boolean mDestroyed;
+    private @Nullable PendingMenu mPendingMenu;
+
+    /** A keyboard hide may outlive the tap, its anchor, or the current configuration. */
+    private final class PendingMenu
+            implements KeyboardVisibilityDelegate.KeyboardVisibilityListener, Runnable {
+        // Some Nougat keyboards fail to report the final visibility change. Use the current
+        // visible window bounds in that case, so the menu button never gets stuck waiting.
+        private static final long KEYBOARD_HIDE_TIMEOUT_MS = 750;
+
+        private final KeyboardVisibilityDelegate mKeyboard;
+        private final @Nullable View mAnchor;
+        private final boolean mStartDragging;
+
+        PendingMenu(
+                KeyboardVisibilityDelegate keyboard, @Nullable View anchor, boolean startDragging) {
+            mKeyboard = keyboard;
+            mAnchor = anchor;
+            mStartDragging = startDragging;
+        }
+
+        void start(View anchor) {
+            mDecorView.postDelayed(this, KEYBOARD_HIDE_TIMEOUT_MS);
+            mKeyboard.addKeyboardVisibilityListener(this);
+            mKeyboard.hideKeyboard(anchor);
+        }
+
+        void cancel() {
+            mPendingMenu = null;
+            mDecorView.removeCallbacks(this);
+            mKeyboard.removeKeyboardVisibilityListener(this);
+        }
+
+        @Override
+        public void keyboardVisibilityChanged(boolean isShowing) {
+            if (!isShowing) run();
+        }
+
+        @Override
+        public void run() {
+            if (mPendingMenu != this) return;
+            cancel();
+            showAppMenuInternal(
+                    mAnchor,
+                    mStartDragging && mAnchor != null && mAnchor.isPressed(),
+                    /* waitForKeyboard= */ false);
+        }
+    }
 
     /**
      * The resource id of the menu item to highlight when the menu next opens. A value of {@code
@@ -209,12 +253,8 @@ class AppMenuHandlerImpl
 
     /** Called when the containing activity is being destroyed. */
     void destroy() {
-        // Prevent the menu window from leaking.
-        if (mKeyboardVisibilityListener != null) {
-            mWindowAndroid
-                    .getKeyboardDelegate()
-                    .removeKeyboardVisibilityListener(mKeyboardVisibilityListener);
-        }
+        if (mDestroyed) return;
+        mDestroyed = true;
         hideAppMenu();
 
         mActivityLifecycleDispatcher.unregister(this);
@@ -260,16 +300,19 @@ class AppMenuHandlerImpl
      *     not yet available to be shown, or the menu is already showing.
      */
     @Override
+    public boolean showAppMenu(@Nullable View anchorView, boolean startDragging) {
+        return showAppMenuInternal(anchorView, startDragging, /* waitForKeyboard= */ true);
+    }
+
     // TODO(crbug.com/40479664): Fix this properly.
     @SuppressLint("ResourceType")
-    public boolean showAppMenu(@Nullable View anchorView, boolean startDragging) {
-        if (!shouldShowAppMenu() || isAppMenuShowing()) return false;
+    private boolean showAppMenuInternal(
+            @Nullable View anchorView, boolean startDragging, boolean waitForKeyboard) {
+        if (mDestroyed || mPendingMenu != null || isAppMenuShowing() || !shouldShowAppMenu()) {
+            return false;
+        }
 
-        TextBubble.dismissBubbles();
         boolean isByPermanentButton = false;
-
-        Display display = DisplayAndroidManager.getDefaultDisplayForContext(mContext);
-        int rotation = display.getRotation();
         if (anchorView == null) {
             // This fixes the bug where the bottom of the menu starts at the top of
             // the keyboard, instead of overlapping the keyboard as it should.
@@ -294,6 +337,22 @@ class AppMenuHandlerImpl
 
         assert !(isByPermanentButton && startDragging);
 
+        if (waitForKeyboard) {
+            KeyboardVisibilityDelegate keyboard = mWindowAndroid.getKeyboardDelegate();
+            if (keyboard.isKeyboardShowing(anchorView)) {
+                mPendingMenu =
+                        new PendingMenu(
+                                keyboard, isByPermanentButton ? null : anchorView, startDragging);
+                mPendingMenu.start(anchorView);
+                return true;
+            }
+        }
+
+        // Build and observe the menu only once, after rechecking the anchor and blockers.
+        // Navigation may have changed which page actions are available while the IME closed.
+        TextBubble.dismissBubbles();
+        Display display = DisplayAndroidManager.getDefaultDisplayForContext(mContext);
+        int rotation = display.getRotation();
         mModelList = mDelegate.getMenuItems();
         mModelList.addObserver(mListObserver);
         ContextThemeWrapper wrapper =
@@ -356,44 +415,8 @@ class AppMenuHandlerImpl
 
         mAppMenu.updateMenu(initialSizingHelper, adapter);
 
-        Point pt = new Point();
-        display.getSize(pt);
-
-        KeyboardVisibilityDelegate keyboardVisibilityDelegate =
-                mWindowAndroid.getKeyboardDelegate();
-
-        // If keyboard is showing, wait until keyboard disappears to set appRect
-        if (keyboardVisibilityDelegate.isKeyboardShowing(anchorView)) {
-            View finalAnchorView = anchorView;
-            boolean finalIsByPermanentButton = isByPermanentButton;
-            mKeyboardVisibilityListener =
-                    isShowing -> {
-                        if (!isShowing) {
-                            assert mAppMenu != null;
-                            setDisplayAndShowAppMenu(
-                                    wrapper,
-                                    finalAnchorView,
-                                    finalIsByPermanentButton,
-                                    rotation,
-                                    mAppRect.get(),
-                                    startDragging);
-                            // https://github.com/uber/NullAway/issues/1190
-                            assumeNonNull(mKeyboardVisibilityListener);
-                            keyboardVisibilityDelegate.removeKeyboardVisibilityListener(
-                                    mKeyboardVisibilityListener);
-                        }
-                    };
-            keyboardVisibilityDelegate.addKeyboardVisibilityListener(mKeyboardVisibilityListener);
-            keyboardVisibilityDelegate.hideKeyboard(anchorView);
-        } else {
-            setDisplayAndShowAppMenu(
-                    wrapper,
-                    anchorView,
-                    isByPermanentButton,
-                    rotation,
-                    mAppRect.get(),
-                    startDragging);
-        }
+        setDisplayAndShowAppMenu(
+                wrapper, anchorView, isByPermanentButton, rotation, mAppRect.get(), startDragging);
         return true;
     }
 
@@ -425,6 +448,7 @@ class AppMenuHandlerImpl
 
     @Override
     public void hideAppMenu() {
+        if (mPendingMenu != null) mPendingMenu.cancel();
         if (mAppMenu != null && mAppMenu.isShowing()) {
             mAppMenu.dismiss();
         }

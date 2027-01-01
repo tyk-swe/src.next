@@ -129,7 +129,6 @@ import org.chromium.chrome.browser.feature_engagement.TrackerFactory;
 import org.chromium.chrome.browser.feed.FeedSurfaceTracker;
 import org.chromium.chrome.browser.feed.FeedUma;
 import org.chromium.chrome.browser.feedback.OmniboxFeedbackSource;
-import org.chromium.chrome.browser.firstrun.FirstRunSignInProcessor;
 import org.chromium.chrome.browser.flags.ActivityType;
 import org.chromium.chrome.browser.flags.ChromeFeatureList;
 import org.chromium.chrome.browser.flags.ChromeSwitches;
@@ -222,11 +221,9 @@ import org.chromium.chrome.browser.searchwidget.SearchActivityClientImpl;
 import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
 import org.chromium.chrome.browser.share.ShareDelegate;
 import org.chromium.chrome.browser.share.ShareHelper;
-import org.chromium.chrome.browser.share.send_tab_to_self.SendTabToSelfAndroidBridge;
 import org.chromium.chrome.browser.signin.SigninAndHistorySyncActivityLauncherImpl;
 import org.chromium.chrome.browser.single_tab.SingleTabModuleBuilder;
 import org.chromium.chrome.browser.survey.ChromeSurveyController;
-import org.chromium.chrome.browser.sync.ui.SyncErrorMessage;
 import org.chromium.chrome.browser.tab.EmptyTabObserver;
 import org.chromium.chrome.browser.tab.RedirectHandlerTabHelper;
 import org.chromium.chrome.browser.tab.Tab;
@@ -274,7 +271,6 @@ import org.chromium.chrome.browser.tabmodel.TabModelSelector;
 import org.chromium.chrome.browser.tabmodel.TabModelSelectorBase;
 import org.chromium.chrome.browser.tabmodel.TabModelSelectorObserver;
 import org.chromium.chrome.browser.tabmodel.TabModelSelectorTabModelObserver;
-import org.chromium.chrome.browser.tabmodel.TabModelSelectorTabObserver;
 import org.chromium.chrome.browser.tabmodel.TabModelUtils;
 import org.chromium.chrome.browser.tabstrip.StripVisibilityState;
 import org.chromium.chrome.browser.tabwindow.TabWindowManager;
@@ -306,7 +302,6 @@ import org.chromium.chrome.browser.ui.edge_to_edge.EdgeToEdgeUtils;
 import org.chromium.chrome.browser.ui.searchactivityutils.SearchActivityClient;
 import org.chromium.chrome.browser.ui.searchactivityutils.SearchActivityExtras.IntentOrigin;
 import org.chromium.chrome.browser.ui.signin.BottomSheetSigninAndHistorySyncConfig;
-import org.chromium.chrome.browser.ui.signin.SigninSurveyController;
 import org.chromium.chrome.browser.ui.signin.account_picker.AccountPickerBottomSheetStrings;
 import org.chromium.chrome.browser.ui.signin.history_sync.HistorySyncConfig;
 import org.chromium.chrome.browser.undo_tab_close_snackbar.TabUndoBarController;
@@ -342,7 +337,6 @@ import org.chromium.components.tab_group_sync.TabGroupSyncService;
 import org.chromium.components.user_prefs.UserPrefs;
 import org.chromium.components.webapps.ShortcutSource;
 import org.chromium.content_public.browser.LoadUrlParams;
-import org.chromium.content_public.browser.NavigationHandle;
 import org.chromium.content_public.browser.WebContents;
 import org.chromium.content_public.common.ContentSwitches;
 import org.chromium.ui.base.DeviceFormFactor;
@@ -557,7 +551,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
     private TabbedModeTabModelOrchestrator mTabModelOrchestrator;
     private TabModelSelectorBase mTabModelSelector;
     private TabModelSelectorObserver mTabModelSelectorObserver;
-    private TabModelSelectorTabObserver mTabModelSelectorTabObserver;
     private TabModelSelectorTabModelObserver mTabModelObserver;
     private HistoricalTabModelObserver mHistoricalTabModelObserver;
     private UndoRefocusHelper mUndoRefocusHelper;
@@ -919,12 +912,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         RecordUserAction.record("MobileTopToolbarNewTabButton");
 
         RecordUserAction.record("MobileNewTabOpened");
-    }
-
-    private void refreshSignIn() {
-        try (TraceEvent e = TraceEvent.scoped("ChromeTabbedActivity.refreshSignIn")) {
-            FirstRunSignInProcessor.openSyncSettingsIfScheduled(this);
-        }
     }
 
     private HubLayoutDependencyHolder createHubLayoutDependencyHolder() {
@@ -1384,8 +1371,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
 
             // All this initialization can be expensive so it's split into multiple tasks.
             PostTask.postTask(
-                    TaskTraits.UI_DEFAULT, mCallbackController.makeCancelable(this::refreshSignIn));
-            PostTask.postTask(
                     TaskTraits.UI_DEFAULT,
                     mCallbackController.makeCancelable(this::initializeToolbarManager));
             PostTask.postTask(
@@ -1529,6 +1514,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
 
     @Override
     public void onPauseWithNative() {
+        cancelPendingHistorySheet();
         mTabModelSelector.commitAllTabClosures();
 
         if (!ChromeFeatureList.isEnabled(ChromeFeatureList.UMA_SESSION_CORRECTNESS_FIXES)
@@ -3318,26 +3304,8 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                 };
         mTabModelSelector.addObserver(mTabModelSelectorObserver);
 
-        mTabModelSelectorTabObserver =
-                new TabModelSelectorTabObserver(mTabModelSelector) {
-                    @Override
-                    public void onDidFinishNavigationInPrimaryMainFrame(
-                            Tab tab, NavigationHandle navigation) {
-                        if (!navigation.hasCommitted()) return;
-
-                        // Show the sync error message even if the navigation happened on incognito.
-                        Profile profile = mTabModelProfileSupplier.get().getOriginalProfile();
-
-                        try (TraceEvent e =
-                                TraceEvent.scoped("CheckSyncErrorOnDidFinishNavigation")) {
-                            SyncErrorMessage.maybeShowMessageUi(getWindowAndroid(), profile);
-                        }
-                        try (TraceEvent te = TraceEvent.scoped("updateActiveWebContents")) {
-                            SendTabToSelfAndroidBridge.updateActiveWebContents(
-                                    tab.getWebContents());
-                        }
-                    }
-                };
+        // This signed-out build has no sync error or Send Tab to Self service to update
+        // on every navigation. Keep the model observer above for window restoration.
         if (startIncognito) mTabModelSelector.selectModel(true);
     }
 
@@ -3513,9 +3481,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
                 messageDispatcher,
                 getActivityTabProvider(),
                 profile);
-
-        SigninSurveyController.initialize(
-                profile, mTabModelSelector, getLifecycleDispatcher(), activity, messageDispatcher);
 
         if (ChromeFeatureList.isEnabled(ChromeFeatureList.HEADLESS_TAB_MODEL)) {
             Profile originalProfile = getProfileProviderSupplier().get().getOriginalProfile();
@@ -4140,7 +4105,11 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
     }
 
     private void closeTabUponMinimizationInternalSync(@NonNull Tab tabToClose) {
-        if (mTabModelSelector == null || tabToClose.isClosing() || tabToClose.isDestroyed()) {
+        if (isActivityFinishingOrDestroyed()
+                || !areTabModelsInitialized()
+                || mTabModelSelector == null
+                || tabToClose.isClosing()
+                || tabToClose.isDestroyed()) {
             return;
         }
 
@@ -4368,6 +4337,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
 
     @Override
     public void onDestroyInternal() {
+        cancelPendingHistorySheet();
         if (mReadingListBackPressHandler != null) {
             mReadingListBackPressHandler.destroy();
             mReadingListBackPressHandler = null;
@@ -4380,11 +4350,6 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         if (mCallbackController != null) {
             mCallbackController.destroy();
             mCallbackController = null;
-        }
-
-        if (mTabModelSelectorTabObserver != null) {
-            mTabModelSelectorTabObserver.destroy();
-            mTabModelSelectorTabObserver = null;
         }
 
         mTabModelNotificationDotManager.destroy();
@@ -4527,8 +4492,16 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         if (keyCode == KeyEvent.KEYCODE_BACK
                 && !isTablet()
                 && !getFullscreenManager().getPersistentFullscreenMode()) {
-            if (mShowHistoryRunnable == null) mShowHistoryRunnable = this::showFullHistorySheet;
-            mHandler.postDelayed(mShowHistoryRunnable, ViewConfiguration.getLongPressTimeout());
+            if (event.getRepeatCount() == 0) {
+                cancelPendingHistorySheet();
+                Tab tab = getActivityTab();
+                if (tab != null && !isInOverviewMode()) {
+                    // One callback per press, tied to the tab where the press started.
+                    mShowHistoryRunnable = () -> showFullHistorySheet(tab);
+                    mHandler.postDelayed(
+                            mShowHistoryRunnable, ViewConfiguration.getLongPressTimeout());
+                }
+            }
             return super.onKeyDown(keyCode, event);
         }
         boolean isCurrentTabVisible =
@@ -4547,16 +4520,30 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
         return keyboardShortcutHandled || super.onKeyDown(keyCode, event);
     }
 
-    private void showFullHistorySheet() {
+    private void cancelPendingHistorySheet() {
+        if (mShowHistoryRunnable == null) return;
+        mHandler.removeCallbacks(mShowHistoryRunnable);
+        mShowHistoryRunnable = null;
+    }
+
+    private void showFullHistorySheet(Tab tab) {
+        if (isActivityFinishingOrDestroyed()
+                || isInOverviewMode()
+                || tab != getActivityTab()
+                || tab.isClosing()
+                || tab.isDestroyed()) {
+            return;
+        }
         ((TabbedRootUiCoordinator) mRootUiCoordinator).showFullHistorySheet();
     }
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK && !isTablet()) {
-            mHandler.removeCallbacks(mShowHistoryRunnable);
-            mShowHistoryRunnable = null;
-            if (event.getEventTime() - event.getDownTime()
+            cancelPendingHistorySheet();
+            if (mUiWithNativeInitialized
+                    && !isActivityFinishingOrDestroyed()
+                    && event.getEventTime() - event.getDownTime()
                             >= ViewConfiguration.getLongPressTimeout()
                     && NavigationSheet.isInstanceShowing(
                             mRootUiCoordinator.getBottomSheetController())) {

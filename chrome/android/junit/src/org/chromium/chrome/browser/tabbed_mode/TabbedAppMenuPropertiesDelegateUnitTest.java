@@ -2276,6 +2276,32 @@ public class TabbedAppMenuPropertiesDelegateUnitTest {
     }
 
     @Test
+    public void testReadAloudReplacedMenuIgnoresOldCallbacks() {
+        when(mTab.getUrl()).thenReturn(JUnitTestGURLs.EXAMPLE_URL);
+        setUpMocksForPageMenu();
+        mTabbedAppMenuPropertiesDelegate.getMenuItems();
+        Runnable first = mTabbedAppMenuPropertiesDelegate.getReadAloudmenuResetter();
+        assertNotNull(first);
+        mTabbedAppMenuPropertiesDelegate.getMenuItems();
+        verify(mReadAloudController).removeReadabilityUpdateListener(first);
+        Runnable second = mTabbedAppMenuPropertiesDelegate.getReadAloudmenuResetter();
+        assertNotNull(second);
+        when(mReadAloudController.isReadable(mTab)).thenReturn(true);
+        first.run();
+        assertFalse(hasReadAloudInMenu());
+        second.run();
+        assertTrue(hasReadAloudInMenu());
+
+        // The supplier can be cleared before the menu closes.
+        mReadAloudControllerSupplier.set(null);
+        mTabbedAppMenuPropertiesDelegate.onMenuDismissed();
+        verify(mReadAloudController).removeReadabilityUpdateListener(second);
+        assertNull(mTabbedAppMenuPropertiesDelegate.getReadAloudmenuResetter());
+        second.run();
+        assertNull(mTabbedAppMenuPropertiesDelegate.getModelList());
+    }
+
+    @Test
     public void testReadaloudMenuItem_readableBecomesUnreadable() {
         testReadAloudMenuItemUpdates(/* initiallyReadable= */ true, /* laterReadable= */ false);
     }

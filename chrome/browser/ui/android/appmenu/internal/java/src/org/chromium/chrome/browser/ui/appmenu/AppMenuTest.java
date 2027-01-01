@@ -1254,6 +1254,43 @@ public class AppMenuTest {
     }
 
     @Test
+    @SmallTest
+    public void testKeyboardWaitCancelledOnRotationAndStop() {
+        doReturn(true).when(mKeyboardDelegate).isKeyboardShowing(any());
+        ThreadUtils.runOnUiThreadBlocking(
+                () -> {
+                    View button = sActivity.findViewById(R.id.top_button);
+                    Assert.assertTrue(mAppMenuHandler.showAppMenu(button, false));
+                    Assert.assertFalse(mAppMenuHandler.showAppMenu(button, false));
+                    verify(mKeyboardDelegate)
+                            .addKeyboardVisibilityListener(mKeyboardListenerCaptor.capture());
+                    var beforeRotation = mKeyboardListenerCaptor.getValue();
+                    mAppMenuHandler.onConfigurationChanged(null);
+                    verify(mKeyboardDelegate).removeKeyboardVisibilityListener(beforeRotation);
+
+                    Assert.assertTrue(mAppMenuHandler.showAppMenu(button, false));
+                    beforeRotation.keyboardVisibilityChanged(false);
+                    Assert.assertFalse(mAppMenuHandler.isAppMenuShowing());
+                    verify(mKeyboardDelegate, Mockito.times(2))
+                            .addKeyboardVisibilityListener(mKeyboardListenerCaptor.capture());
+                    var afterRotation = mKeyboardListenerCaptor.getValue();
+                    mAppMenuHandler.onStopWithNative();
+                    verify(mKeyboardDelegate).removeKeyboardVisibilityListener(afterRotation);
+                    afterRotation.keyboardVisibilityChanged(false);
+                    Assert.assertFalse(mAppMenuHandler.isAppMenuShowing());
+                });
+    }
+
+    @Test
+    @MediumTest
+    public void testMissingKeyboardCallbackStillOpensMenu() throws Exception {
+        doReturn(true).when(mKeyboardDelegate).isKeyboardShowing(any());
+        ThreadUtils.runOnUiThreadBlocking(() -> mAppMenuCoordinator.showAppMenuForKeyboardEvent());
+        waitForMenuToShow(0, mAppMenuHandler);
+        verify(mKeyboardDelegate).removeKeyboardVisibilityListener(any());
+    }
+
+    @Test
     @MediumTest
     public void testAppMenu_keyboardVisible() throws Exception {
         doReturn(true).when(mKeyboardDelegate).isKeyboardShowing(any());

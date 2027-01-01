@@ -54,7 +54,6 @@ import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.chrome.browser.readaloud.ReadAloudController;
 import org.chromium.chrome.browser.share.ShareHelper;
-import org.chromium.chrome.browser.sync.settings.SyncSettingsUtils;
 import org.chromium.chrome.browser.tab.Tab;
 import org.chromium.chrome.browser.tabmodel.TabGroupModelFilter;
 import org.chromium.chrome.browser.tabmodel.TabModelSelector;
@@ -77,7 +76,6 @@ import org.chromium.components.commerce.core.SubscriptionType;
 import org.chromium.components.dom_distiller.core.DomDistillerFeatures;
 import org.chromium.components.dom_distiller.core.DomDistillerUrlUtils;
 import org.chromium.components.embedder_support.util.UrlUtilities;
-import org.chromium.components.sync.UserActionableError;
 import org.chromium.components.webapk.lib.client.WebApkValidator;
 import org.chromium.components.webapps.AppBannerManager;
 import org.chromium.components.webapps.WebappsUtils;
@@ -116,6 +114,7 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
     private @Nullable ModelList mModelList;
     private int mReadAloudPos;
     protected @Nullable Runnable mReadAloudAppMenuResetter;
+    private @Nullable ReadAloudController mObservedReadAloudController;
     private boolean mHasReadAloudInserted;
 
     @VisibleForTesting
@@ -212,10 +211,8 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
             mCallbackController.destroy();
             mCallbackController = null;
         }
-        ReadAloudController readAloudController = mReadAloudControllerSupplier.get();
-        if (readAloudController != null) {
-            readAloudController.removeReadabilityUpdateListener(mReadAloudAppMenuResetter);
-        }
+        stopObservingReadability();
+        mModelList = null;
     }
 
     @VisibleForTesting(otherwise = VisibleForTesting.PACKAGE_PRIVATE)
@@ -275,6 +272,7 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
 
     @Override
     public final ModelList getMenuItems() {
+        stopObservingReadability();
         mReadAloudPos = -1;
         mHasReadAloudInserted = false;
         mModelList = buildMenuModelList();
@@ -829,43 +827,43 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
         return null;
     }
 
-    private void observeReadabilityUpdates(@Nullable Tab currentTab) {
-        ReadAloudController readAloudController = mReadAloudControllerSupplier.get();
-        if (readAloudController == null) return;
-
-        if (mReadAloudAppMenuResetter == null) {
-            mReadAloudAppMenuResetter =
-                    () -> {
-                        boolean isReadable = isTabReadable(currentTab);
-                        if (isReadable) {
-                            assumeNonNull(mModelList);
-                            maybeInsertReadAloudItem(mModelList);
-                        } else {
-                            maybeFindAndRemoveReadAloudItem();
-                        }
-                    };
+    private void stopObservingReadability() {
+        ReadAloudController controller = mObservedReadAloudController;
+        Runnable listener = mReadAloudAppMenuResetter;
+        mObservedReadAloudController = null;
+        mReadAloudAppMenuResetter = null;
+        if (controller != null && listener != null) {
+            controller.removeReadabilityUpdateListener(listener);
         }
-        readAloudController.addReadabilityUpdateListener(mReadAloudAppMenuResetter);
     }
 
-    private boolean isTabReadable(@Nullable Tab tab) {
-        ReadAloudController readAloudController = mReadAloudControllerSupplier.get();
-        return tab != null && readAloudController != null && readAloudController.isReadable(tab);
-    }
-
-    /**
-     * Observes the state of readability for the current tab and adds the read aloud item if
-     * appropriate.
-     *
-     * @param modelList The list where the read aloud option should be added if conditions allow.
-     * @param currentTab The currently selected tab.
-     */
+    /** Observe only while the menu for this tab is active. */
     protected void observeAndMaybeAddReadAloud(ModelList modelList, @Nullable Tab currentTab) {
+        if (currentTab == null || currentTab.isClosing() || currentTab.isDestroyed()) return;
+        ReadAloudController controller = mReadAloudControllerSupplier.get();
+        if (controller == null) return;
+
         mReadAloudPos = modelList.size();
-        observeReadabilityUpdates(currentTab);
-        if (isTabReadable(currentTab)) {
-            maybeInsertReadAloudItem(modelList);
-        }
+        mObservedReadAloudController = controller;
+        mReadAloudAppMenuResetter =
+                () -> {
+                    // Ignore queued callbacks from a dismissed menu, a replaced controller,
+                    // or a tab that closed before its readability check finished.
+                    if (modelList != mModelList
+                            || controller != mObservedReadAloudController
+                            || currentTab != mActivityTabProvider.get()
+                            || currentTab.isClosing()
+                            || currentTab.isDestroyed()) {
+                        return;
+                    }
+                    if (controller.isReadable(currentTab)) {
+                        maybeInsertReadAloudItem(modelList);
+                    } else {
+                        maybeFindAndRemoveReadAloudItem();
+                    }
+                };
+        controller.addReadabilityUpdateListener(mReadAloudAppMenuResetter);
+        if (controller.isReadable(currentTab)) maybeInsertReadAloudItem(modelList);
     }
 
     /**
@@ -924,35 +922,12 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
         return false;
     }
 
-    /** Returns true if a badge (i.e. a red-dot) should be shown on the menu item icon. */
+    /** XoBrowser has no account or sync errors to query when opening the menu. */
     protected boolean shouldShowBadgeOnMenuItemIcon(@IdRes int itemId) {
-        if (itemId == R.id.preferences_id) {
-            // Theoretically mTabModelSelector could return a stub model.
-            Profile profile = mTabModelSelector.getCurrentModel().getProfile();
-            if (profile == null) {
-                return false;
-            }
-            // Return true if there is any error.
-            return SyncSettingsUtils.getSyncError(profile) != UserActionableError.NONE;
-        }
         return false;
     }
 
-    /**
-     * Returns content description for the menu item, if different from the titleCondensed xml
-     * attribute.
-     */
     protected @Nullable String getContentDescription(@IdRes int itemId) {
-        if (itemId == R.id.preferences_id) {
-            // Theoretically mTabModelSelector could return a stub model.
-            Profile profile = mTabModelSelector.getCurrentModel().getProfile();
-            if (profile == null) {
-                return null;
-            }
-            if (SyncSettingsUtils.getSyncError(profile) != UserActionableError.NONE) {
-                return mContext.getString(R.string.menu_settings_account_error);
-            }
-        }
         return null;
     }
 
@@ -1006,7 +981,10 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
     }
 
     @Override
-    public void onMenuDismissed() {}
+    public void onMenuDismissed() {
+        stopObservingReadability();
+        mModelList = null;
+    }
 
     @Override
     public @Nullable View buildFooterView(AppMenuHandler appMenuHandler) {

@@ -51,6 +51,7 @@ chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/DeferredStartupHandler.java
 chrome/android/java/src/org/chromium/chrome/browser/LauncherShortcutActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
+chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java
 chrome/android/java/src/org/chromium/chrome/browser/app/tab_activity_glue/PopupCreator.java
 chrome/android/java/src/org/chromium/chrome/browser/base/ColdStartTracker.java
 chrome/android/java/src/org/chromium/chrome/browser/bookmarks/BookmarkManagerOpenerImpl.java
@@ -154,7 +155,9 @@ chrome/browser/tabwindow/internal/android/java/src/org/chromium/chrome/browser/t
 chrome/browser/thumbnail/cc/jpeg_thumbnail_helper.cc
 chrome/browser/thumbnail/cc/jpeg_thumbnail_helper_unittest.cc
 chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
+chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuHandlerImpl.java
 chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuItemViewBinder.java
+chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuTest.java
 chrome/browser/ui/android/default_browser_promo/java/src/org/chromium/chrome/browser/ui/default_browser_promo/DefaultBrowserPromoUtils.java
 chrome/browser/ui/android/logo/java/src/org/chromium/chrome/browser/logo/LogoMediator.java
 chrome/browser/ui/android/night_mode/BUILD.gn
