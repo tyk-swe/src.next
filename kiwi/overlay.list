@@ -104,6 +104,7 @@ chrome/android/java/src/org/chromium/chrome/browser/tracing/TracingNotificationM
 chrome/android/java/src/org/chromium/chrome/browser/ui/AppLaunchDrawBlocker.java
 chrome/android/java/src/org/chromium/chrome/browser/ui/RootUiCoordinator.java
 chrome/android/java/src/org/chromium/chrome/browser/webapps/WebApkIconNameUpdateCustomView.java
+chrome/android/javatests/src/org/chromium/chrome/browser/identity_disc/IdentityDiscControllerTest.java
 chrome/android/javatests/src/org/chromium/chrome/browser/settings/MainSettingsFragmentTest.java
 chrome/android/junit/BUILD.gn
 chrome/android/junit/src/org/chromium/chrome/browser/DeferredStartupHandlerTest.java
