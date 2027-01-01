@@ -37,6 +37,26 @@ class ProfileTest(unittest.TestCase):
         for item in labels.findall('string'):
             self.assertIn('XoBrowser', item.text)
 
+    def test_nougat_starting_window(self):
+        resources = build.ROOT / 'chrome/android/java/res'
+        styles = ET.parse(resources / 'values/styles.xml')
+        for name in ('Theme.Chromium.WithWindowAnimation',
+                     'Base.Theme.Chromium.Activity.Fullscreen', 'Base.Theme.Chromium.Settings'):
+            style = styles.find(f".//style[@name='{name}']")
+            self.assertEqual(style.find("item[@name='android:navigationBarColor']").text,
+                             '@android:color/black')
+        for item in ('android:windowLightNavigationBar', 'android:navigationBarDividerColor'):
+            self.assertIsNone(styles.find(f".//item[@name='{item}']"))
+        activity = styles.find(".//style[@name='Base.Theme.Chromium.TabbedMode']")
+        self.assertEqual(activity.find("item[@name='android:windowBackground']").text,
+                         '@drawable/xobrowser_launch_background')
+        android = '{http://schemas.android.com/apk/res/android}'
+        background = ET.parse(resources / 'drawable/xobrowser_launch_background.xml')
+        layers = background.findall('item')
+        self.assertEqual([layer.get(android + 'drawable') for layer in layers],
+                         ['@color/window_background_color', '@drawable/xobrowser_welcome'])
+        self.assertEqual(layers[1].get(android + 'gravity'), 'center')
+
     def test_version_pin(self):
         self.assertRegex(build.version(), r'^[a-f0-9]{40}$')
         version = (build.ROOT / 'chrome/VERSION').read_text()

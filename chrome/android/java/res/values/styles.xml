@@ -29,10 +29,9 @@ found in the LICENSE file.
     </style>
 
     <style name="Theme.Chromium" parent="Base.Theme.Chromium" />
+    <!-- Both Nougat releases draw white navigation icons, including before native startup. -->
     <style name="Theme.Chromium.WithWindowAnimation" parent="Base.Theme.Chromium.WithWindowAnimation">
-        <item name="android:navigationBarColor">@macro/bottom_system_nav_color</item>
-        <item name="android:navigationBarDividerColor">@macro/bottom_system_nav_divider_color</item>
-        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
     </style>
 
     <!-- Activity themes -->
@@ -40,9 +39,7 @@ found in the LICENSE file.
     <!-- This is distinct from Theme.Chromium.Activity.Fullscreen.Transparent, which makes the
          payment handler window overlap the bottom nav bar. -->
     <style name="Base.Theme.Chromium.Activity.Fullscreen" parent="Theme.BrowserUI.DayNight">
-        <item name="android:navigationBarColor">@macro/bottom_system_nav_color</item>
-        <item name="android:navigationBarDividerColor">@macro/bottom_system_nav_divider_color</item>
-        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:statusBarColor">@macro/default_bg_color</item>
         <item name="android:windowLightStatusBar">@bool/window_light_status_bar</item>
     </style>
@@ -64,6 +61,7 @@ found in the LICENSE file.
     </style>
 
     <style name="Base.Theme.Chromium.TabbedMode" parent="Theme.Chromium.WithWindowAnimation">
+        <item name="android:windowBackground">@drawable/xobrowser_launch_background</item>
         <item name="android:statusBarColor">@macro/default_bg_color</item>
         <item name="android:windowLightStatusBar">@bool/window_light_status_bar</item>
     </style>
@@ -87,9 +85,7 @@ found in the LICENSE file.
         <item name="preferenceTheme">@style/PreferenceTheme</item>
         <item name="alertDialogTheme">@style/ThemeOverlay.BrowserUI.AlertDialog</item>
         <item name="searchViewStyle">@style/Widget.AppCompat.SearchView.ActionBar</item>
-        <item name="android:navigationBarColor">@macro/bottom_system_nav_color</item>
-        <item name="android:navigationBarDividerColor">@macro/bottom_system_nav_divider_color</item>
-        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:statusBarColor">@macro/default_bg_color</item>
         <item name="android:windowLightStatusBar">@bool/window_light_status_bar</item>
 
@@ -103,7 +99,7 @@ found in the LICENSE file.
 
     <style
         name="ThemeOverlay.Chromium.Settings.Containment" parent="">
-        <item name="android:navigationBarColor">@macro/settings_bg_color</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:statusBarColor">@macro/settings_bg_color</item>
         <item name="android:colorAccent">@macro/preference_category_text_color_contained</item>
     </style>
@@ -136,13 +132,11 @@ found in the LICENSE file.
         parent="Theme.Chromium.Activity.Fullscreen">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
-        <item name="android:navigationBarColor">@macro/bottom_system_nav_color</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowAnimationStyle">@style/SigninAndHistorySyncActivityAnimation</item>
     </style>
     <style name="Theme.Chromium.SigninAndHistorySyncActivity"
-        parent="Base.Theme.Chromium.SigninAndHistorySyncActivity">
-        <item name="android:navigationBarDividerColor">@macro/bottom_system_nav_divider_color</item>
-    </style>
+        parent="Base.Theme.Chromium.SigninAndHistorySyncActivity" />
 
     <!-- TODO(crbug.com/345176436): This animation style is used to set the
          enter animation for the history sync dialog. This animation should be
@@ -174,9 +168,7 @@ found in the LICENSE file.
         <item name="colorControlHighlight">@color/control_highlight_color</item>
         <item name="spinnerStyle">@style/SpinnerStyle</item>
         <item name="textInputStyle">@style/Widget.BrowserUI.TextInputLayout</item>
-        <item name="android:navigationBarColor">@macro/bottom_system_nav_color</item>
-        <item name="android:navigationBarDividerColor">@macro/bottom_system_nav_divider_color</item>
-        <item name="android:windowLightNavigationBar">@bool/window_light_navigation_bar</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:statusBarColor">@macro/default_bg_color</item>
         <item name="android:windowLightStatusBar">@bool/window_light_status_bar</item>
 
@@ -188,9 +180,7 @@ found in the LICENSE file.
     <style name="DimmingDialog" parent="Base.Theme.Chromium.DialogWhenLarge">
         <item name="isDialogFullscreen">true</item>
         <item name="android:statusBarColor">@color/modal_dialog_scrim_color</item>
-        <item name="android:navigationBarColor">@macro/sheet_bg_color</item>
-        <item name="android:navigationBarDividerColor">@null</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
     </style>
 
     <!-- Theme variation for low-end devices.

@@ -422,6 +422,7 @@ chrome_java_resources = [
   "java/res/drawable/volume_off_24dp.xml",
   "java/res/drawable/volume_up_24dp.xml",
   "java/res/drawable/window_controls_overlay_toggle.xml",
+  "java/res/drawable/xobrowser_launch_background.xml",
   "java/res/drawable/xr_toolbar_rounded_rect.xml",
   "java/res/font/reader_mode_lexend.xml",
   "java/res/layout-sw600dp/find_toolbar.xml",

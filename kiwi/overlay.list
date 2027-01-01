@@ -35,14 +35,17 @@ build/config/xobrowser/BUILD.gn
 build/config/xobrowser/rendering.gni
 cc/cc.gni
 chrome/android/BUILD.gn
+chrome/android/chrome_java_resources.gni
 chrome/android/chrome_public_apk_tmpl.gni
 chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneBase.java
 chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneUnitTest.java
 chrome/android/feed/core/java/src/org/chromium/chrome/browser/feed/FeedSurfaceCoordinator.java
 chrome/android/java/AndroidManifest.xml
 chrome/android/java/res/drawable/chrome_logo_on_circular_background.xml
+chrome/android/java/res/drawable/xobrowser_launch_background.xml
 chrome/android/java/res/layout/new_tab_page_layout.xml
 chrome/android/java/res/values/ids.xml
+chrome/android/java/res/values/styles.xml
 chrome/android/java/res_base/drawable/ic_launcher.xml
 chrome/android/java/res_base/drawable/ic_launcher_round.xml
 chrome/android/java/res_chromium_base/mipmap-hdpi/app_icon.png
@@ -220,6 +223,7 @@ chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_co
 chrome/browser/util/android/java/src/org/chromium/chrome/browser/util/AndroidTaskUtils.java
 components/android_autofill/browser/java/src/org/chromium/components/autofill/AutofillManagerWrapper.java
 components/browser_ui/http_auth/android/java/src/org/chromium/components/browser_ui/http_auth/LoginPrompt.java
+components/browser_ui/modaldialog/android/java/res/values/styles.xml
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/NotificationWrapperStandardBuilder.java
 components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/channels/ChannelsInitializer.java
 components/browser_ui/share/android/BUILD.gn
@@ -228,6 +232,7 @@ components/browser_ui/share/android/java/src/org/chromium/components/browser_ui/
 components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/SingleCategorySettings.java
 components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/SingleWebsiteSettings.java
 components/browser_ui/strings/android/site_settings.grdp
+components/browser_ui/styles/android/java/res/values/themes.xml
 components/browser_ui/styles/android/java/res_chromium/drawable-hdpi/fre_product_logo.png
 components/browser_ui/styles/android/java/res_chromium/drawable-hdpi/product_logo_name.png
 components/browser_ui/styles/android/java/res_chromium/drawable-mdpi/fre_product_logo.png
