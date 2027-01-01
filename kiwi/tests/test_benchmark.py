@@ -11,6 +11,62 @@ from kiwi.tests import run_benchmark as bench
 
 
 class BenchmarkTest(unittest.TestCase):
+    def test_swipe_includes_mid_gesture_pauses_and_ignores_stationary_ends(self):
+        data = dict(complete=True, positions=[0, 0, 10, 30, 30, 70, 70, 70],
+                    times=[0, 20, 36, 52, 108, 180, 340])
+        result = bench.swipe_results(data)
+        self.assertEqual(result['intervalsMs'], [16, 16, 56])
+        self.assertEqual(result['p95Ms'], 56)
+        self.assertEqual(result['distanceCssPx'], 70)
+        for change in (dict(positions=[0] * 8), dict(complete=False),
+                       dict(positions=[0] * 7 + [70]), dict(times=[0] * 7),
+                       dict(times=[1, 2, 3, 4, 5, 6, float('nan')]),
+                       dict(positions=[0, 0, True, 30, 30, 70, 70, 70])):
+            with self.assertRaises(ValueError):
+                bench.swipe_results({**data, **change})
+
+    @patch('subprocess.run')
+    @patch('subprocess.check_output')
+    def test_swipe_requires_foreground_browser(self, output, run):
+        output.return_value = '  mCurrentFocus=Window{11 u0 unrelated.test/.Launcher}'
+        with self.assertRaises(RuntimeError):
+            bench.inject_swipe(['adb'], (480, 854), 10)
+        with self.assertRaises(ValueError):
+            bench.inject_swipe(['adb'], (854, 480), 10)
+        run.assert_not_called()
+        output.return_value = '  mCurrentFocus=Window{22 u0 com.xobrowser.browser/.Main}'
+        bench.inject_swipe(['adb'], (480, 854), 10)
+        self.assertEqual(run.call_args.args[0],
+                         ['adb', 'shell', 'input', 'swipe', '240', '614', '240', '256', '650'])
+
+    def test_swipe_waits_for_page_and_viewport(self):
+        for first in ('ready', 'viewport'):
+            done, ready = threading.Event(), threading.Event()
+            times = {}
+            handler = bench.handler('/test/', times, done, swipe_ready=ready)
+            page = Mock(path='/test/', wfile=BytesIO())
+            handler.do_GET(page)
+            self.assertIn(b"'touchstart'", page.wfile.getvalue())
+            self.assertNotIn(b'scrollTo(', page.wfile.getvalue())
+
+            def post(name, report):
+                payload = json.dumps(report).encode()
+                req = Mock(path='/test/' + name, rfile=BytesIO(payload),
+                           headers={'Content-Length': str(len(payload))})
+                handler.do_POST(req)
+                req.send_response.assert_called_once_with(204)
+
+            signals = {'ready': dict(count=80, navigationMs=200),
+                       'viewport': dict(width=480, height=854)}
+            post(first, signals.pop(first))
+            self.assertFalse(ready.is_set())
+            post(*signals.popitem())
+            self.assertTrue(ready.is_set())
+            self.assertFalse(done.is_set())
+            post('swipe', dict(positions=[0, 42, 93], times=[20, 42], complete=True))
+            self.assertTrue(done.is_set())
+            self.assertEqual(times['swipe']['distanceCssPx'], 93)
+
     def test_scroll_requires_every_step_and_a_return_to_the_top(self):
         positions = [min(i, 64 - i) * 8 for i in range(65)]
         gaps = [16] * 60 + [72] * 4

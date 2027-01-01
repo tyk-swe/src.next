@@ -302,6 +302,14 @@ repeat the run with `--scroll-delay-ms 2500`. The delay runs on the Android
 device after the first two animation frames. The separate `--settle` interval
 runs on the host before it reads memory usage.
 
+For a separate input test, use `--swipe` with the phone unlocked in portrait
+and XoBrowser full-screen. After the page is ready, the host checks window
+focus and sends one 650 ms upward swipe through Android. Leave the device
+untouched during the test. The report records scroll positions and animation
+callback gaps from the first movement to the last, including pauses. These
+gaps measure callback pacing during a gesture. They do not measure physical
+touch latency. Compare swipe runs separately from the scripted `--scroll` runs.
+
 Android can deliver the load event while a new tab still has zero height.
 The test waits for a visible, scrollable viewport and records any extra
 frames in `viewportWaitFrames`. The 64 measured steps begin after that wait.

@@ -90,7 +90,42 @@ def scroll_results(body):
                 medianMs=statistics.median(gaps), p95Ms=p95)
 
 
-def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0):
+def swipe_results(body):
+    """Trim stationary frames at either end, retaining pauses during motion."""
+    positions, times = body['positions'], body['times']
+    if (body.get('complete') is not True or not isinstance(times, list)
+            or not isinstance(positions, list) or not 2 <= len(times) < 480
+            or len(positions) != len(times) + 1
+            or any(type(x) not in (int, float) or not math.isfinite(x)
+                   for x in positions + times)
+            or any(b <= a for a, b in zip(times, times[1:]))):
+        raise ValueError('Incomplete swipe')
+    moved = [i for i, (a, b) in enumerate(zip(positions, positions[1:])) if a != b]
+    distance = positions[-1] - positions[0]
+    if len(moved) < 2 or distance < 48:
+        raise ValueError('Insufficient forward movement')
+    gaps = [times[i] - times[i - 1] for i in range(moved[0] + 1, moved[-1] + 1)]
+    return dict(distanceCssPx=distance, intervalsMs=gaps, medianMs=statistics.median(gaps),
+                p95Ms=sorted(gaps)[math.ceil(0.95 * len(gaps)) - 1],
+                positionsCssPx=positions, frameTimesMs=times)
+
+
+def inject_swipe(adb, screen, timeout):
+    """Check portrait dimensions and XoBrowser window focus before injecting input."""
+    width, height = screen
+    if not (240 <= width < height <= 4096):
+        raise ValueError('Use a portrait display')
+    window = subprocess.check_output([*adb, 'shell', 'dumpsys', 'window', 'windows'],
+                                     text=True, timeout=timeout)
+    if not re.search(r'mCurrentFocus=Window\{[^\n}]*\s' + re.escape(PACKAGE) + '/', window):
+        raise RuntimeError('XoBrowser is not the focused window')
+    x = str(width // 2)
+    subprocess.run([*adb, 'shell', 'input', 'swipe', x, str(height * 72 // 100),
+                    x, str(height * 30 // 100), '650'], check=True, timeout=timeout)
+
+
+def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0,
+            swipe_ready=None):
     page = PAGE
     if articles:
         style = Path(__file__).with_name('articles.css').read_bytes()
@@ -99,6 +134,8 @@ def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0):
         script = Path(__file__).with_name('scroll.js').read_bytes()
         start = f'<script data-delay-ms="{scroll_delay_ms:d}">'.encode()
         page += start + script + b'</script>'
+    if swipe_ready is not None:
+        page += b'<script>' + Path(__file__).with_name('swipe.js').read_bytes() + b'</script>'
 
     class Request(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -114,15 +151,27 @@ def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0):
 
         def do_POST(self):
             movement = scroll and self.path == path + 'scroll'
-            if 'get' not in times or (not movement and self.path != path + 'ready'):
+            viewport = swipe_ready is not None and self.path == path + 'viewport'
+            swipe = swipe_ready is not None and self.path == path + 'swipe'
+            if 'get' not in times or not (movement or viewport or swipe or self.path == path + 'ready'):
                 return self.send_error(404)
             try:
                 size = int(self.headers.get('Content-Length', '0'))
-                if not 0 < size <= (8192 if movement else 256):
+                if not 0 < size <= (32768 if swipe else 8192 if movement else 256):
                     raise ValueError
                 body = json.loads(self.rfile.read(size))
                 if movement:
                     times.setdefault('scroll', scroll_results(body))
+                elif viewport:
+                    screen = body['width'], body['height']
+                    if any(type(v) is not int or v <= 0 for v in screen):
+                        raise ValueError
+                    times.setdefault('screen', screen)
+                elif swipe:
+                    try:
+                        times.setdefault('swipe', swipe_results(body))
+                    except ValueError as error:
+                        times['swipeError'] = str(error)
                 else:
                     elapsed = body['navigationMs']
                     if (body['count'] != 80 or type(elapsed) not in (int, float)
@@ -134,7 +183,10 @@ def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0):
                 return self.send_error(400)
             self.send_response(204)
             self.end_headers()
-            if 'ready' in times and (not scroll or 'scroll' in times):
+            if swipe_ready is not None and 'screen' in times and 'ready' in times:
+                swipe_ready.set()
+            if ('ready' in times and (not scroll or 'scroll' in times)
+                    and (swipe_ready is None or 'swipe' in times or 'swipeError' in times)):
                 done.set()
 
         def log_message(self, *args):
@@ -143,11 +195,12 @@ def handler(path, times, done, scroll=False, articles=False, scroll_delay_ms=0):
     return Request
 
 
-def measure(adb, timeout, cold, scroll=False, articles=False, scroll_delay_ms=0):
+def measure(adb, timeout, cold, scroll=False, articles=False, scroll_delay_ms=0, swipe=False):
     done = threading.Event()
+    swipe_ready = threading.Event() if swipe else None
     times = {}
     path = '/xobrowser-benchmark/' + secrets.token_hex(12) + '/'
-    request = handler(path, times, done, scroll, articles, scroll_delay_ms)
+    request = handler(path, times, done, scroll, articles, scroll_delay_ms, swipe_ready)
     with ThreadingHTTPServer(('127.0.0.1', 0), request) as server:
         endpoint = f'tcp:{server.server_port}'
         url = f'http://127.0.0.1:{server.server_port}{path}'
@@ -161,7 +214,13 @@ def measure(adb, timeout, cold, scroll=False, articles=False, scroll_delay_ms=0)
             subprocess.run([*adb, 'shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
                             '-d', url, '-p', PACKAGE, '--es', 'com.android.browser.application_id',
                             'com.xobrowser.benchmark'], check=True, timeout=timeout)
+            if swipe_ready is not None:
+                if not swipe_ready.wait(max(0, timeout - (time.monotonic() - start))):
+                    raise TimeoutError('No visible, scrollable viewport for swipe')
+                inject_swipe(adb, times['screen'], timeout)
             if not done.wait(max(0, timeout - (time.monotonic() - start))):
+                if swipe:
+                    raise TimeoutError('Missing swipe results')
                 if scroll and 'ready' in times:
                     raise TimeoutError('The page loaded but did not complete the scroll test')
                 raise TimeoutError('XoBrowser did not render the local benchmark page')
@@ -171,6 +230,10 @@ def measure(adb, timeout, cold, scroll=False, articles=False, scroll_delay_ms=0)
                           navigationMs=round(times['navigationMs'], 1))
             if scroll:
                 sample['scroll'] = times['scroll']
+            if swipe:
+                if 'swipeError' in times:
+                    raise ValueError(times['swipeError'])
+                sample['swipe'] = times['swipe']
             return sample
         finally:
             server.shutdown()
@@ -188,8 +251,11 @@ def main():
     parser.add_argument('--settle', type=int, default=30, help='Seconds before sampling memory')
     parser.add_argument('--articles', action='store_true',
                         help='Use a long article feed with gradients, text and shadows')
-    parser.add_argument('--scroll', action='store_true',
+    motion = parser.add_mutually_exclusive_group()
+    motion.add_argument('--scroll', action='store_true',
                         help='Check 64 scroll steps and measure animation frame intervals')
+    motion.add_argument('--swipe', action='store_true',
+                        help='Inject a 650 ms swipe on the foreground portrait test page')
     parser.add_argument('--scroll-delay-ms', type=int, default=0,
                         help='Delay scrolling after the first two frames on the device')
     parser.add_argument('--report', type=Path, required=True)
@@ -213,7 +279,8 @@ def main():
         pid = None
         for link in range(args.warm_links + 1):
             sample = measure(adb, args.timeout, cold=link == 0, scroll=args.scroll,
-                             articles=args.articles, scroll_delay_ms=args.scroll_delay_ms)
+                             articles=args.articles, scroll_delay_ms=args.scroll_delay_ms,
+                             swipe=args.swipe)
             print(iteration + 1, sample, flush=True)
             time.sleep(args.settle)
             sample['memory'] = sample_memory(adb, args.timeout, pid)
