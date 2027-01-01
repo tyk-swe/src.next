@@ -77,6 +77,7 @@ chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.ja
 chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunFlowSequencer.java
 chrome/android/java/src/org/chromium/chrome/browser/hub/HubLayout.java
 chrome/android/java/src/org/chromium/chrome/browser/hub/HubLayoutUnitTest.java
+chrome/android/java/src/org/chromium/chrome/browser/identity_disc/IdentityDiscController.java
 chrome/android/java/src/org/chromium/chrome/browser/init/ProcessInitializationHandler.java
 chrome/android/java/src/org/chromium/chrome/browser/media/FullscreenVideoPictureInPictureController.java
 chrome/android/java/src/org/chromium/chrome/browser/media/MediaViewerUtils.java

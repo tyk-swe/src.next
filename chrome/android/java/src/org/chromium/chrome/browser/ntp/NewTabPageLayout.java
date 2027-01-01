@@ -442,8 +442,12 @@ public class NewTabPageLayout extends LinearLayout
 
     @Override
     public void onSearchBoxHintTextChanged() {
+        // Leave room for the search engine icon and microphone on narrow phones.
+        int widthDp = getResources().getConfiguration().smallestScreenWidthDp;
         mSearchBoxCoordinator.setSearchBoxHintText(
-                mSearchEngineUtils.getOmniboxHintText(AutocompleteRequestType.SEARCH));
+                !mIsTablet && widthDp > 0 && widthDp <= 360
+                        ? mContext.getString(R.string.omnibox_empty_hint)
+                        : mSearchEngineUtils.getOmniboxHintText(AutocompleteRequestType.SEARCH));
     }
 
     private void setDseIconViewVisibility(boolean isVisible) {
