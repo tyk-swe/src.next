@@ -48,10 +48,12 @@ import org.chromium.chrome.browser.flags.ChromeFeatureList;
 import org.chromium.chrome.browser.homepage.HomepageManager;
 import org.chromium.chrome.browser.night_mode.NightModeMetrics.ThemeSettingsEntry;
 import org.chromium.chrome.browser.night_mode.settings.ThemeSettingsFragment;
+import org.chromium.chrome.browser.password_manager.LoginDbDeprecationUtilBridge;
 import org.chromium.chrome.browser.password_manager.ManagePasswordsReferrer;
 import org.chromium.chrome.browser.password_manager.PasswordExportLauncher;
 import org.chromium.chrome.browser.password_manager.PasswordManagerHelper;
 import org.chromium.chrome.browser.password_manager.PasswordManagerLauncher;
+import org.chromium.chrome.browser.password_manager.PasswordManagerUtilBridge;
 import org.chromium.chrome.browser.password_manager.settings.PasswordsPreference;
 import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
 import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
@@ -606,6 +608,14 @@ public class MainSettings extends ChromeBaseSettingsFragment
         searchEnginePreference.setSummary(defaultSearchEngineName);
     }
 
+    private static boolean shouldShowPasswordSettings(Profile profile) {
+        // Updating Play services cannot add a backend that was never bundled.
+        // Retain the policy disclosure and recovery path for existing profiles.
+        return PasswordManagerUtilBridge.isInternalBackendPresent()
+                || UserPrefs.get(profile).isManagedPreference(Pref.CREDENTIALS_ENABLE_SERVICE)
+                || LoginDbDeprecationUtilBridge.hasPasswordsInCsv(profile);
+    }
+
     private void updateAutofillPreferences() {
         addPreferenceIfAbsent(PREF_AUTOFILL_SECTION);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
@@ -642,15 +652,20 @@ public class MainSettings extends ChromeBaseSettingsFragment
                             return SettingsNavigationHelper.showAutofillProfileSettings(
                                     getActivity());
                         });
-        PasswordsPreference passwordsPreference = findPreference(PREF_PASSWORDS);
-        passwordsPreference.setProfile(getProfile());
-        passwordsPreference.setOnPreferenceClickListener(
-                preference -> {
-                    onPreferenceSelected(preference);
-                    showPasswordSettings(
-                            getActivity(), getProfile(), mModalDialogManagerSupplier.asNonNull());
-                    return true;
-                });
+        if (shouldShowPasswordSettings(getProfile())) {
+            PasswordsPreference passwordsPreference =
+                    (PasswordsPreference) addPreferenceIfAbsent(PREF_PASSWORDS);
+            passwordsPreference.setProfile(getProfile());
+            passwordsPreference.setOnPreferenceClickListener(
+                    preference -> {
+                        onPreferenceSelected(preference);
+                        showPasswordSettings(
+                                getActivity(), getProfile(), mModalDialogManagerSupplier.asNonNull());
+                        return true;
+                    });
+        } else {
+            removePreferenceIfPresent(PREF_PASSWORDS);
+        }
 
         // This is temporary code needed for migrating people to UPM. With UPM there is no
         // longer passwords setting page in Chrome, so we need to ask users to export their
@@ -682,7 +697,7 @@ public class MainSettings extends ChromeBaseSettingsFragment
             String key,
             Bundle extras,
             ObservableSupplier<ModalDialogManager> modalDialogManagerSupplier) {
-        if (key.equals(PREF_PASSWORDS)) {
+        if (key.equals(PREF_PASSWORDS) && shouldShowPasswordSettings(profile)) {
             MainSettings.showPasswordSettings(context, profile, modalDialogManagerSupplier);
             // Open an external activity. Keep the state as is.
             return false;
@@ -975,6 +990,9 @@ public class MainSettings extends ChromeBaseSettingsFragment
                     }
                     if (!shouldShowAddressBarPref(context)) {
                         indexData.removeEntry(getUniqueId(PREF_ADDRESS_BAR));
+                    }
+                    if (!shouldShowPasswordSettings(profile)) {
+                        indexData.removeEntry(getUniqueId(PREF_PASSWORDS));
                     }
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                         indexData.removeEntry(getUniqueId(PREF_AUTOFILL_OPTIONS));
