@@ -26,11 +26,11 @@ public class TouchEventFilter {
      */
     public static boolean hasInvalidToolType(MotionEvent event) {
         boolean unrecognizedToolType = false;
-        for (int pointerIdx = 0; pointerIdx < event.getPointerCount(); pointerIdx++) {
-            RecordHistogram.recordSparseHistogram(
-                    "Input.ToolType.Android", event.getToolType(pointerIdx));
-            if (event.getToolType(pointerIdx) < TOOL_TYPE_UNKNOWN
-                    || event.getToolType(pointerIdx) > TOOL_TYPE_ERASER) {
+        final int pointerCount = event.getPointerCount();
+        for (int pointerIdx = 0; pointerIdx < pointerCount; pointerIdx++) {
+            final int toolType = event.getToolType(pointerIdx);
+            RecordHistogram.recordSparseHistogram("Input.ToolType.Android", toolType);
+            if (toolType < TOOL_TYPE_UNKNOWN || toolType > TOOL_TYPE_ERASER) {
                 unrecognizedToolType = true;
             }
         }

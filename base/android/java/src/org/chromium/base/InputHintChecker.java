@@ -21,6 +21,10 @@ public class InputHintChecker {
 
     private static boolean sAllowSetViewForTesting;
 
+    private static boolean canUseInputHints() {
+        return sAllowSetViewForTesting || Build.VERSION.SDK_INT >= VERSION_CODES.VANILLA_ICE_CREAM;
+    }
+
     /**
      * Sets the current View for the next input hint requests from native.
      *
@@ -32,7 +36,7 @@ public class InputHintChecker {
      * @param view The View to pull the input hint from next time.
      */
     public static void setView(@Nullable View view) {
-        if (sAllowSetViewForTesting || Build.VERSION.SDK_INT >= VERSION_CODES.VANILLA_ICE_CREAM) {
+        if (canUseInputHints()) {
             InputHintCheckerJni.get().setView(view);
         }
     }
@@ -45,7 +49,10 @@ public class InputHintChecker {
      * dispatch of input events.
      */
     public static void onCompositorViewHolderTouchEvent() {
-        InputHintCheckerJni.get().onCompositorViewHolderTouchEvent();
+        // Without a root view, native cannot have yielded to an input hint.
+        if (canUseInputHints()) {
+            InputHintCheckerJni.get().onCompositorViewHolderTouchEvent();
+        }
     }
 
     public static void setAllowSetViewForTesting(boolean allow) {

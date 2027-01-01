@@ -481,13 +481,18 @@ public class ContentView extends FrameLayout
     public boolean onTouchEvent(MotionEvent event) {
         if (TouchEventFilter.hasInvalidToolType(event)) return false;
         EventForwarder forwarder = getEventForwarder();
-        GestureListenerManager gestureManager =
-                webContentsAttached() ? GestureListenerManager.fromWebContents(mWebContents) : null;
-        if (maybeHandleTwoFingerSwipeEvent(event, forwarder, gestureManager)) {
-            return true;
+        // Older versions cannot generate the desktop trackpad sequence. Avoid a second
+        // pair of native attachment checks and a gesture-manager lookup on every move.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            GestureListenerManager gestureManager =
+                    webContentsAttached()
+                            ? GestureListenerManager.fromWebContents(mWebContents)
+                            : null;
+            if (maybeHandleTwoFingerSwipeEvent(event, forwarder, gestureManager)) {
+                return true;
+            }
         }
-        boolean ret = forwarder != null ? forwarder.onTouchEvent(event) : false;
-        return ret;
+        return forwarder != null && forwarder.onTouchEvent(event);
     }
 
     /**

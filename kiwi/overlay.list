@@ -5,6 +5,7 @@ base/BUILD.gn
 base/android/android_info.cc
 base/android/android_info.h
 base/android/java/src/org/chromium/base/BundleUtils.java
+base/android/java/src/org/chromium/base/InputHintChecker.java
 base/android/java/src/org/chromium/base/PackageUtils.java
 base/android/java/src/org/chromium/base/PathUtils.java
 base/android/java/src/org/chromium/base/PowerMonitor.java
@@ -237,8 +238,10 @@ components/browser_ui/widget/android/java/src/org/chromium/components/browser_ui
 components/browser_ui/widget/android/java/src/org/chromium/components/browser_ui/widget/ViewResourceLayoutUnitTest.java
 components/content_settings/core/common/features.cc
 components/download/internal/common/android/java/src/org/chromium/components/download/DownloadCollectionBridge.java
+components/embedder_support/android/java/src/org/chromium/components/embedder_support/util/TouchEventFilter.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/view/ContentView.java
 components/embedder_support/android/java/src/org/chromium/components/embedder_support/virtual_structure/PageContentProtoViewStructureBuilder.java
+components/embedder_support/android/junit/src/org/chromium/components/embedder_support/view/ContentViewTest.java
 components/feed/core/shared_prefs/pref_names.cc
 components/location/android/java/src/org/chromium/components/location/LocationUtils.java
 components/ntp_tiles/resources/default_popular_sites.json
