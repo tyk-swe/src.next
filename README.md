@@ -23,6 +23,22 @@ extensions are disabled at build time.
 
 There is no automatic update channel. Google account sync is unavailable.
 
+### Updating a profile on Android 7.1
+
+If you cleared an older build's app storage and then used the browser again,
+back up important data before installing an update. On the Android 7.1.1
+test image, clearing storage left the old code cache directory number in
+place. The new profile reused that number. Android's
+[package installer](https://android.googlesource.com/platform/frameworks/base/+/android-7.1.1_r1/services/core/java/com/android/server/pm/PackageManagerService.java#14456)
+clears the code cache during replacement and
+[locates it by directory number](https://android.googlesource.com/platform/frameworks/native/+/android-7.1.1_r1/cmds/installd/utils.cpp#839).
+In that case it cleared the browser profile.
+
+Build `763216250` checks both cache directory records at startup on
+Android 7.1. It corrects stale entries for the app's own cache directories
+when the device permits it. This can protect later updates after the fixed
+build has run. It cannot restore data cleared by the installer before launch.
+
 ## Browser controls
 
 * **Night mode** switches the browser theme and website darkening together.
@@ -201,6 +217,15 @@ that it appears, cancels it, and then uninstalls the test app. Android 7
 uses direct notifications. Android 8 and newer also support channels.
 The APK verifier checks that the runtime version matches the packaged DEX
 so cached WebAPKs can pick up the update.
+
+On a test emulator where you have access to process memory maps, save a copy
+of `/proc/<pid>/maps` for the running browser and each loaded child process.
+Use captures from the same session. The following check compares the shared
+read-only mappings without printing their addresses.
+
+```sh
+python3 kiwi/tests/check_relro.py browser.maps renderer.maps gpu.maps
+```
 
 Browser startup and navigation require separate tests of the complete APK.
 
