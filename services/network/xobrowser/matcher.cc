@@ -27,6 +27,9 @@ constexpr uint32_t kHeaderSize = 76u;
 constexpr uint32_t kRuleSize = 12u;
 constexpr uint32_t kTokenBitsWords = 2048u;
 constexpr size_t kLowerStackBufferSize = 512u;
+// Reverse FNV-1a, as in host_hash() in compile_rules.py.
+constexpr uint32_t kHashSeed = 2166136261u;
+constexpr uint32_t kHashPrime = 16777619u;
 
 constexpr uint8_t kFlagAllow = 1u << 0;
 constexpr uint8_t kFlagThird = 1u << 1;
@@ -82,10 +85,53 @@ bool HostMatchesDomain(std::string_view host, std::string_view domain) {
   return offset == 0 || host[offset - 1] == '.';
 }
 
-bool MatchesDomainList(std::string_view domains, std::string_view top_host) {
-  if (top_host.empty()) {
+bool MayMatchDomainSuffix(std::string_view top_host,
+                          const char* bits,
+                          uint32_t size) {
+  auto contains = [&](uint32_t v) {
+    const uint8_t byte = static_cast<uint8_t>(bits[(v >> 3) & (size - 1)]);
+    return (byte & (1u << (v & 7))) != 0;
+  };
+  uint32_t hash = kHashSeed;
+  for (size_t i = top_host.size(); i > 0;) {
+    --i;
+    hash = (hash ^ static_cast<uint8_t>(top_host[i])) * kHashPrime;
+    if (i && top_host[i - 1] != '.') {
+      continue;
+    }
+    const uint32_t h = hash ^ (hash >> 16);
+    if (contains(h) && contains(h >> 16)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool MatchesDomainList(const char* text,
+                       uint32_t text_size,
+                       uint32_t offset,
+                       std::string_view top_host) {
+  if (top_host.empty() || !offset || offset >= text_size) {
     return false;
   }
+  // See intern_domains in compile_rules.py. A Bloom hit still requires
+  // checking the full domain list, so collisions cannot change decisions.
+  const uint8_t header = static_cast<uint8_t>(text[offset - 1]);
+  constexpr uint8_t kHasExclusions = 1u << 6;
+  constexpr uint8_t kHasInclusions = 1u << 7;
+  if (header) {
+    const uint32_t shift = header & 63u;
+    if (shift > 13 || offset <= (1u << shift)) {
+      return false;
+    }
+    const uint32_t size = 1u << shift;
+    const char* bits = text + offset - 1 - size;
+    if (!MayMatchDomainSuffix(top_host, bits, size)) {
+      // Pure exclusion lists apply on a miss.
+      return !(header & kHasInclusions);
+    }
+  }
+  const std::string_view domains = ReadCString(text, text_size, offset);
   bool has_positive = false;
   bool matched_positive = false;
   size_t pos = 0;
@@ -101,6 +147,9 @@ bool MatchesDomainList(std::string_view domains, std::string_view top_host) {
       } else {
         has_positive = true;
         if (!matched_positive && HostMatchesDomain(top_host, entry)) {
+          if (header && !(header & kHasExclusions)) {
+            return true;
+          }
           matched_positive = true;
         }
       }
@@ -219,7 +268,8 @@ struct FilterMatcher::Rule {
   uint32_t domains_off;
   uint16_t type_mask;
   uint8_t flags;
-  // Literal token offset or the low byte of a whole-URL rule's cache ID.
+  // Initial path byte for host rules, otherwise the literal token offset
+  // or the low byte of a whole-URL rule's cache ID.
   uint8_t lookup;
 };
 
@@ -362,9 +412,7 @@ bool FilterMatcher::MatchesRule(const Rule& rule,
   // A token or host hit is usually a false positive. Defer both the optional
   // domain list and the registry lookup until we have a real pattern match.
   if (rule.domains_off != 0 &&
-      (rule.domains_off >= text_size_ ||
-       !MatchesDomainList(ReadCString(text_, text_size_, rule.domains_off),
-                          top_host))) {
+      !MatchesDomainList(text_, text_size_, rule.domains_off, top_host)) {
     return false;
   }
   if ((flags & kFlagThird) &&
@@ -422,11 +470,12 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
   // Build the reverse FNV-1a hash (host_hash in compile_rules.py) once,
   // looking up each complete suffix at a label boundary. The host index
   // contains only names with at least two labels.
-  uint32_t hash = 2166136261u;
+  uint32_t hash = kHashSeed;
   bool has_dot = false;
-  for (size_t start_label = host.size(); start_label-- > 0;) {
+  for (size_t start_label = host.size(); start_label > 0;) {
+    --start_label;
     const uint8_t c = static_cast<uint8_t>(host[start_label]);
-    hash = (hash ^ c) * 16777619u;
+    hash = (hash ^ c) * kHashPrime;
     has_dot |= c == '.';
     if (!has_dot || (start_label && host[start_label - 1] != '.')) {
       continue;
@@ -467,10 +516,15 @@ bool FilterMatcher::ShouldBlock(std::string_view url,
           const uint32_t start = ReadUnalignedU16(hosts_ + kind_pos + 1u);
           const uint32_t count = ReadUnalignedU16(hosts_ + kind_pos + 3u);
           if (start + count <= rules_count_) {
+            const uint8_t path_tag =
+                after_host.size() >= 2 && after_host[0] == '/'
+                    ? AsciiLower(static_cast<uint8_t>(after_host[1]))
+                    : 0;
             for (uint32_t r = start; r < start + count; ++r) {
               const Rule& rule = rules_[r];
               const bool is_allow = (rule.flags & kFlagAllow) != 0;
-              if (blocked && !is_allow) {
+              if ((blocked && !is_allow) ||
+                  (rule.lookup && rule.lookup != path_tag)) {
                 continue;
               }
               if (MatchesRule(rule, match_url, after_host, /*is_host_rule=*/true,

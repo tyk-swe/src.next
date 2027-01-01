@@ -4,11 +4,15 @@
 
 #include "services/network/xobrowser/matcher.h"
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fstream>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -60,13 +64,111 @@ bool Test(const FilterMatcher& m,
                        &third_party);
 }
 
+// The benchmark uses only static HTTP(S) URLs without credentials or IPv6.
+// Resolve host offsets before timing, just as GURL does for the browser.
+struct Sample {
+  Sample(std::string_view spec, RequestType kind = RequestType::kScript)
+      : url(spec), type(kind) {
+    const size_t begin = url.find("://") + 3;
+    after_host = url.find_first_of("/:", begin);
+    host = url.substr(begin, after_host - begin);
+  }
+
+  std::string_view url;
+  RequestType type;
+  std::string_view host;
+  size_t after_host;
+};
+
+void Benchmark(const FilterMatcher& m,
+               const char* name,
+               std::initializer_list<Sample> requests) {
+  constexpr int kRounds = 1024;
+  std::array<double, 9> times{};
+  int blocked = 0;
+  int calls = 0;
+  for (double& sample : times) {
+    blocked = calls = 0;
+    const auto start = std::clock();
+    for (int i = 0; i < kRounds; ++i) {
+      for (const auto& r : requests) {
+        blocked += m.ShouldBlock(r.url, r.host, r.after_host, "news.site",
+                                 r.type, &CountThirdParty, &calls);
+      }
+    }
+    sample = 1e9 * (std::clock() - start) /
+             (static_cast<double>(CLOCKS_PER_SEC) * kRounds * requests.size());
+  }
+  std::sort(times.begin(), times.end());
+  std::printf("%s: %.1f median CPU ns/request, %d/%zu blocked, "
+              "%d third-party checks per pass\n",
+              name, times[times.size() / 2], blocked / kRounds, requests.size(),
+              calls / kRounds);
+}
+
+void RunBenchmarks(const FilterMatcher& m) {
+  using T = RequestType;
+  Benchmark(m, "Ordinary assets", {
+      {"https://cdn.static.example.net/app.5f6488.css", T::kStylesheet},
+      {"https://cdn.jsdelivr.net/npm/@undecaf/"
+       "barcode-detector-polyfill/dist/index.min.js"},
+      {"https://www.google.com/generate_204?atyp=csi&bl=adv&x=1",
+       T::kXmlHttpRequest},
+      {"https://localhost:12345/bundle.min.js"},
+      {"https://www.youtube.com/youtubei/v1/player?key=1223",
+       T::kXmlHttpRequest},
+      {"https://example.com/images/logo.png", T::kImage},
+      {"https://assets.example.com/foobar/script.min.js"},
+      {"https://cdn.example.org/lib/jquery.min.js"},
+      {"https://fonts.gstatic.com/path/test.woff2", T::kFont},
+      {"https://cdn.shopify.com/s/files/1/0530/collections/"
+       "tank.jpg?v=1701282667&width=320", T::kImage},
+      {"https://storage.googleapis.com/static-content-bucket/index-latest.html",
+       T::kSubdocument},
+      {"https://images.example.com/_next/static/chunks/app/"
+       "pages.tsx-7e3b89a216ecd43b.js"},
+      {"https://www.facebook.com/help/101203921653912/assets/script.js"},
+      {"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/"
+       "Illustration_of_some_city.jpg/320px-Illustration_of_some_city.jpg",
+       T::kImage},
+      {"https://maps.google.com/maps/api/js?libraries=places&callback=initialize"},
+      {"http://127.0.0.1:41697/xobrowser-check/app.js"},
+      {"https://www.gstatic.com/recaptcha/releases/1672/api.js"},
+      {"https://www.wikipedia.org/portal/wikipedia.org/assets/"
+       "img/Wikipedia-logo-v2.png", T::kImage},
+      {"https://www.example.com/fetch?param=TestValue&title=Example"
+       "&data=abcdef123456", T::kXmlHttpRequest},
+      {"https://example.com:8443/asset.js"},
+  });
+  Benchmark(m, "Tracker assets", {
+      {"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"},
+      {"https://securepubads.g.doubleclick.net/tag/js/gpt.js"},
+      {"https://www.google-analytics.com/analytics.js"},
+      {"https://ads.example.com/banner/abf.js"},
+      {"https://www.googletagmanager.com/gtm.js?id=EXAMPLE"},
+      {"https://analytics.twitter.com/i/adsct?d=", T::kPing},
+      {"https://static.example.net/css/fingerprint.js?ab"},
+      {"https://cdn.site/min/track/go.php?foo=abc&referer_url=",
+       T::kXmlHttpRequest},
+  });
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
   if (argc != 3) {
-    std::fprintf(stderr, "usage: %s <custom.bin> <easylist_combo.bin>\n",
+    std::fprintf(stderr,
+                 "usage: %s <custom.bin|--benchmark> "
+                 "<easylist_combo.bin|--fixture-only>\n",
                  argv[0]);
     return 2;
+  }
+  if (std::string_view(argv[1]) == "--benchmark") {
+    auto bytes = ReadFile(argv[2]);
+    FilterMatcher matcher(bytes.data(), bytes.size());
+    Check(matcher.is_valid(), "benchmark table valid");
+    RunBenchmarks(matcher);
+    return 0;
   }
 
   // 1. Custom rule semantics test.
@@ -144,6 +246,32 @@ int main(int argc, char** argv) {
     Check(Test(m, "https://dom.example.io/b.js", "dom.example.io", 22,
                "sub.allow.com.", RequestType::kScript, true),
           "domain matches a fully qualified top host");
+    auto matches_list = [&](std::string_view path, std::string_view top_host) {
+      return Test(m, "https://lists.test/" + std::string(path), "lists.test",
+                  18, top_host, RequestType::kScript, true);
+    };
+    Check(matches_list("positive", "sub.d15.test"),
+          "last entry in a long list matches a subdomain");
+    Check(!matches_list("mixed", "skip.d0.test"),
+          "late exclusion wins over an earlier positive");
+    Check(matches_list("mixed", "sub.d0.test"),
+          "mixed list accepts a non-excluded subdomain");
+    Check(!matches_list("negative", "d1.test"),
+          "negative-only list excludes matching hosts");
+    Check(matches_list("POSITIVE?" + std::string(600, 'q'), "d1.test"),
+          "host path tag ignores case on the long URL path");
+    for (int i = 0; i < 256; ++i) {
+      const auto host = "other" + std::to_string(i) + ".test";
+      Check(!matches_list("positive", host) && !matches_list("mixed", host) &&
+                matches_list("negative", host),
+            "domain prefilter cannot change a nonmember decision");
+    }
+    Check(Test(m, "https://port.test:8181/collect", "port.test", 17,
+               "news.site", RequestType::kScript, true),
+          "explicit port patterns skip the path tag");
+    Check(Test(m, "https://star.test//ad", "star.test", 17, "news.site",
+               RequestType::kScript, true),
+          "separator wildcard skips the path tag");
 
     // Separator & right anchor
     Check(Test(m, "https://sep.test/ad", "sep.test", 16, "news.site",
@@ -244,6 +372,9 @@ int main(int argc, char** argv) {
     }
 
     std::printf("Custom semantics tests: PASSED\n");
+  }
+  if (std::string_view(argv[2]) == "--fixture-only") {
+    return 0;
   }
 
   // 2. Full EasyList + EasyPrivacy smoke & timing benchmark.

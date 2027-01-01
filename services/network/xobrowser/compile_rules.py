@@ -137,10 +137,32 @@ class Index:
             self.text.extend(text.encode() + b'\0')
         return self.offsets[text]
 
+    def intern_domains(self, domains):
+        if domains in self.offsets or domains.count('|') < 11:
+            return self.intern(domains)
+        names = domains.split('|')
+        # Add a Bloom filter before long lists. Plain strings are always
+        # preceded by NUL, so nonzero metadata is unambiguous. The offset
+        # still points to the original list, including for XBF2 readers
+        # without the prefilter.
+        # Use 8-16 bits per entry, capped at the 16-bit hash space.
+        # Header: log2(byte count) and two flags for allowed list forms.
+        shift = min(13, len(names).bit_length())
+        bits = bytearray(1 << shift)
+        header = shift
+        for name in names:
+            header |= 64 if name.startswith('~') else 128
+            h = host_hash(name.removeprefix('~'))
+            for v in (h, h >> 16):
+                bits[(v >> 3) & (len(bits) - 1)] |= 1 << (v & 7)
+        self.text.extend(bits)
+        self.text.append(header)
+        return self.intern(domains)
+
     def append(self, rule, lookup=0):
         pattern, domains, mask, flags = rule
-        self.rules.append((self.intern(pattern), self.intern(domains), mask,
-                           flags, lookup))
+        self.rules.append((self.intern(pattern), self.intern_domains(domains),
+                           mask, flags, lookup))
 
     def host_index(self, groups):
         # The high byte is a hash tag. Only a tag hit reads the hostname.
@@ -161,7 +183,12 @@ class Index:
                 self.hosts.append(2)
                 self.hosts.extend(struct.pack('<HH', len(self.rules), len(group)))
                 for rule in group:
-                    self.append(rule)
+                    # Reject unrelated paths before reading each pattern from
+                    # the text table, especially on large shared CDNs.
+                    path = rule[0]
+                    tag = (ord(path[1]) if len(path) >= 2 and path[0] == '/'
+                           and path[1] not in '^*' else 0)
+                    self.append(rule, tag)
         self.offsets_host = [0]
         self.entries = []
         for bucket in buckets:
