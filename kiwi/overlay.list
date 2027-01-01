@@ -67,6 +67,7 @@ chrome/android/java/src/org/chromium/chrome/browser/compositor/overlays/strip/St
 chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
 chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/ImmersiveModeController.java
 chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/minimizedcustomtab/MinimizedFeatureUtils.java
+chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/partialcustomtab/PartialCustomTabBottomSheetStrategy.java
 chrome/android/java/src/org/chromium/chrome/browser/dragdrop/DragAndDropLauncherActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/firstrun/FirstRunFlowSequencer.java
