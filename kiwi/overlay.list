@@ -47,6 +47,7 @@ chrome/android/java/res_chromium_base/mipmap-xhdpi/app_icon.png
 chrome/android/java/res_chromium_base/mipmap-xxhdpi/app_icon.png
 chrome/android/java/res_chromium_base/mipmap-xxxhdpi/app_icon.png
 chrome/android/java/res_chromium_base/values/channel_constants.xml
+chrome/android/java/res_template/xml/file_paths.xml
 chrome/android/java/src/org/chromium/chrome/browser/ChromeStrictMode.java
 chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 chrome/android/java/src/org/chromium/chrome/browser/DeferredStartupHandler.java

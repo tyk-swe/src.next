@@ -43,6 +43,20 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(version, (build.ROOT / 'KIWI_VERSION').read_text())
         self.assertIn('MAJOR=145\n', version)
 
+    def test_download_sharing_roots(self):
+        # Both destinations selected by PathUtils on API 24 must produce
+        # content URIs. Never expose the entire app files directory.
+        resource = 'chrome/android/java/res_template/xml/file_paths.xml'
+        self.assertIn(resource, (build.ROOT / 'kiwi/overlay.list').read_text().splitlines())
+        paths = ET.parse(build.ROOT / resource).getroot()
+        external = [(node.tag, node.get('name'), node.get('path'))
+                    for node in paths if node.tag.startswith('external')]
+        self.assertCountEqual(external, [
+            ('external-path', 'downloads', 'Download/'),
+            ('external-files-path', 'private_downloads', 'Download/'),
+        ])
+        self.assertIsNone(paths.find('root-path'))
+
     def test_armv7_nougat(self):
         args = dict(re.findall(r'^(\w+) = (.*)$', build.PROFILE.read_text(), re.M))
         expected = dict(target_os='"android"', target_cpu='"arm"', arm_version='7',
