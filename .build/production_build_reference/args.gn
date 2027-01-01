@@ -10,7 +10,7 @@ android_ndk_api_level = 24
 chrome_public_manifest_package = "com.xobrowser.browser"
 use_unofficial_version_number = false
 # Same upstream engine, XoBrowser for Android 7. Leave the ARM ABI digit at zero.
-android_override_version_code = "763216210"
+android_override_version_code = "763216220"
 
 # Use Chromium's phone build and leave the extension runtime out of the APK.
 is_desktop_android = false
@@ -34,8 +34,10 @@ thin_lto_enable_optimizations = true
 clang_use_default_sample_profile = true
 chrome_orderfile_path = "//chrome/android/orderfiles/arm/orderfile.arm.out"
 
-# Remove pattern stack auto-init, runtime Java asserts, and inaccurate profile shrinking.
-init_stack_vars = false
+# Use zero initialization in release code so stale stack data cannot leak
+# through uninitialized locals. Clang can fold and coalesce the stores.
+init_stack_vars = true
+init_stack_vars_zero = true
 enable_java_asserts = false
 sample_profile_is_accurate = false
 use_sized_deallocation = true
@@ -55,8 +57,9 @@ backup_ref_ptr_extra_oob_checks = false
 # Strip .ARM.exidx/.ARM.extab unwind tables (~3.5 MB).
 exclude_unwind_tables = true
 
-# Disable Safe Browsing & UnRAR scanner.
-safe_browsing_mode = 0
+# Use Chromium's Android mobile Safe Browsing integration where available.
+# The desktop archive scanner is not needed on Android.
+safe_browsing_mode = 2
 safe_browsing_use_unrar = false
 
 # Android 7 Cortex-A7 targets GLES 2/3; omit Dawn/WebGPU, ANGLE Vulkan, and SwiftShader Vulkan.

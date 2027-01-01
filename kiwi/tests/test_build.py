@@ -77,9 +77,10 @@ class ProfileTest(unittest.TestCase):
                     'optimize_chrome_public_apk_resources',
                     'use_sized_deallocation', 'use_relative_vtables_abi',
                     'use_v8_context_snapshot', 'v8_force_optimize_speed',
-                    'exclude_unwind_tables'):
+                    'exclude_unwind_tables', 'init_stack_vars', 'init_stack_vars_zero'):
             self.assertEqual(args[key], 'true', key)
-        for key in ('init_stack_vars', 'enable_java_asserts',
+        self.assertEqual(args['safe_browsing_mode'], '2')
+        for key in ('enable_java_asserts',
                     'sample_profile_is_accurate',
                     'enable_backup_ref_ptr_support', 'use_raw_ptr_backup_ref_impl'):
             self.assertEqual(args[key], 'false', key)

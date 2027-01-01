@@ -3,16 +3,17 @@
 <img src="kiwi/brand/xobrowser.svg" width="80" height="80" alt="XoBrowser">
 
 XoBrowser is a standalone Chromium **145.0.7632.161** build for
-one **32-bit ARMv7-A phone with four Cortex-A7 cores** (up to 1.267 GHz),
-2 GiB RAM and a 480p screen. The minimum is Android 7.0 (API 24)
-and the target is Android 8.0 (API 26).
+**32-bit ARMv7-A phones running Android 7.0 or 7.1** (API 24–25).
+It is tuned for four Cortex-A7 cores, 2 GiB RAM and a 480p screen.
+The manifest target SDK is 26. The optimizer assumes API 24–25 throughout
+the Java and native code, so use it only on those Android releases.
 The renderer requires NEON, VFPv4 and hardware integer division. An older
 ARMv7 chip can accept the APK and still fail to execute it. The browser
 requires OpenGL ES 2.0 and prefers ES 3 when available.
 
 ## Installing XoBrowser
 
-Build `763216210` uses the application ID `com.xobrowser.browser` and the
+Build `763216220` uses the application ID `com.xobrowser.browser` and the
 launcher `com.xobrowser.browser.Main`. Install it as a separate app. Earlier
 Kiwi and XoBrowser installs keep their own profiles. There is no automatic
 import of tabs, sign-ins, site data or preferences.
@@ -27,8 +28,9 @@ There is no automatic update channel. Google account sync is unavailable.
 * **Night mode** switches the browser theme and website darkening together.
   Turning it off restores the previous theme. **Desktop site** and **Open
   Developer Tools** are available from the same menu.
-* **Block intrusive ads** controls Chromium's site-level intrusive-ad filter.
-  It does not block every ad.
+* **Ad & Tracker block** uses built-in EasyList and EasyPrivacy network
+  rules. You can make exceptions for individual sites in Site settings.
+  The filter cannot remove every ad.
 * Setup runs signed out. The new-tab page starts with Discover collapsed.
 
 ## Build
@@ -68,9 +70,10 @@ calling convention, and enables hardware `sdiv`/`udiv` in V8 embedded builtins.
 It packs dynamic relocations with Android's APS2 format (`ANDROID_REL`), uses
 relative C++ vtables, enables ModernLinker RELRO sharing across child processes
 via Nougat's ashmem shim, bundles a pre-baked `v8_context_snapshot_32.bin`,
-disables stack pattern auto-init, Java runtime asserts, and BackupRefPtr, and
+zero-initializes stack variables, disables Java runtime asserts and BackupRefPtr, and
 strips unwind tables, pseudolocales, Dawn/WebGPU, ANGLE/SwiftShader Vulkan,
-Glic, Safe Browsing, and unused developer tracing features. It uses an `XBF2`
+Glic and unused developer tracing features. Mobile Safe Browsing support
+depends on the device having a compatible external service. It uses an `XBF2`
 EasyList/EasyPrivacy matcher compiled at `-O3` with an allow-token early-exit
 bitset and aligned typed table pointers. The browser leaves CPU frequency and
 scheduling to Android.
@@ -109,14 +112,14 @@ python3 kiwi/tests/run_webapk_probe.py ../kiwi-build --serial emulator-5554 \
 
 ## What the checks cover
 
-The build checks nine ThinLTO objects for the Cortex-A7 target, Thumb-2,
+The build checks twelve ThinLTO objects for the Cortex-A7 target, Thumb-2,
 NEON, VFPv4 and integer division in both ARM and Thumb mode. Samples cover
 compositing, painting, bitmap decoding, scheduling, page loading and text shaping.
 
 The build runs `kiwi/verify_apk.py` after signing. It checks the package and
 version, launcher, SDK and OpenGL ES requirements, signature, ZIP alignment,
 V8 snapshot, ICU data, resource packs, DEX headers, Java backport, and 32-bit
-ARM shared objects. It validates the indexes of all 83 base locale packs and
+ARM shared objects. It validates the indexes of all 81 base locale packs and
 compares their translation IDs, including aliases, with the US English pack.
 It checks native dependencies against the Android 7 system libraries.
 It checks that activity themes resolve in the packaged resources and that
