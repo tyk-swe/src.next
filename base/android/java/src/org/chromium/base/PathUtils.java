@@ -142,6 +142,19 @@ public abstract class PathUtils {
         File thumbnailDir = null;
         Context appContext = ContextUtils.getApplicationContext();
         if (sDataDirectoryBasePath == null) {
+            // On 7.1, Clear storage can leave stale cache inode markers. Have Android
+            // recreate the actual cache directories before allocating profile folders.
+            // Native GetDataDirectory checks the markers once these paths are ready.
+            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.N_MR1
+                    && sCacheDirectoryBasePath == null
+                    && "chrome".equals(sDataDirectorySuffix)) {
+                try {
+                    appContext.getCodeCacheDir();
+                    appContext.getCacheDir();
+                } catch (IllegalStateException | SecurityException e) {
+                    Log.w(TAG, "Could not initialize the Nougat cache directories", e);
+                }
+            }
             dataDir = appContext.getDir(sDataDirectorySuffix, Context.MODE_PRIVATE);
             thumbnailDir = appContext.getDir(THUMBNAIL_DIRECTORY_NAME, Context.MODE_PRIVATE);
         } else {

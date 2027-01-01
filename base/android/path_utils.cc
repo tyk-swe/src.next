@@ -4,11 +4,16 @@
 
 #include "base/android/path_utils.h"
 
+#include <fcntl.h>
+
+#include "base/android/android_info.h"
 #include "base/android/jni_android.h"
 #include "base/android/jni_array.h"
 #include "base/android/jni_string.h"
+#include "base/android/nougat_cache_dirs.h"
 #include "base/android/scoped_java_ref.h"
 #include "base/files/file_path.h"
+#include "base/files/scoped_file.h"
 
 // Must come after all headers that specialize FromJniType() / ToJniType().
 #include "base/path_utils_jni/PathUtils_jni.h"
@@ -20,6 +25,17 @@ bool GetDataDirectory(FilePath* result) {
   JNIEnv* env = AttachCurrentThread();
   std::string path = Java_PathUtils_getDataDirectory(env);
   FilePath data_path(path);
+  if (android_info::sdk_int() == android_info::SDK_VERSION_NOUGAT_MR1 &&
+      data_path.BaseName().value() == "app_chrome") {
+    const FilePath root = data_path.DirName();
+    if (root.BaseName().value() == "com.xobrowser.browser") {
+      ScopedFD dir(open(root.value().c_str(),
+                        O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC));
+      if (dir.is_valid()) {
+        internal::RepairNougatCacheInodes(dir.get());
+      }
+    }
+  }
   *result = data_path;
   return true;
 }

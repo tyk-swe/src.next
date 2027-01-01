@@ -13,7 +13,7 @@ requires OpenGL ES 2.0 and prefers ES 3 when available.
 
 ## Installing XoBrowser
 
-Build `763216240` uses the application ID `com.xobrowser.browser` and the
+Build `763216250` uses the application ID `com.xobrowser.browser` and the
 launcher `com.xobrowser.browser.Main`. Install it as a separate app. Earlier
 Kiwi and XoBrowser installs keep their own profiles. There is no automatic
 import of tabs, sign-ins, site data or preferences.
