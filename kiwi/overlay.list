@@ -166,7 +166,6 @@ chrome/browser/notifications/notification_platform_bridge_android.cc
 chrome/browser/notifications/persistent_notification_handler.cc
 chrome/browser/password_manager/android/all_passwords_bottom_sheet_controller.cc
 chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
-chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/LegacyChromePreferenceKeys.java
 chrome/browser/push_messaging/push_messaging_service_factory.cc
 chrome/browser/quick_delete/android/java/src/org/chromium/chrome/browser/quick_delete/QuickDeleteController.java
 chrome/browser/safe_browsing/BUILD.gn

@@ -1,6 +1,7 @@
 chrome/browser/chrome_browser_field_trials.cc
 chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
 chrome/browser/extensions/api/developer_private/developer_private_functions.cc
+chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/LegacyChromePreferenceKeys.java
 chrome/browser/resources/extensions/BUILD.gn
 chrome/browser/resources/extensions/extensions.html
 chrome/browser/resources/extensions/item.css

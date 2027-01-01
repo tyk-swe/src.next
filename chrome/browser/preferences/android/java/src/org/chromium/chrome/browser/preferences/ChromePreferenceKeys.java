@@ -1101,13 +1101,13 @@ public final class ChromePreferenceKeys {
     public static final String WINDOW_CONTROLS_OVERLAY_ENABLED_PACKAGES =
             "Chrome.WindowControlsOverlay.EnabledPackages";
 
-    /** Theme to restore when leaving Night mode. Retain the key used by older XoBrowser builds. */
+    /** Theme to restore when the user switches Night mode off. */
     public static final String XOBROWSER_NIGHT_MODE_PREVIOUS_THEME =
-            "XoBrowser.NightMode.PreviousTheme";
+            "Chrome.XoBrowserNightMode.ReturnTheme";
 
     /** Whether to restore automatic web darkening when leaving Night mode. */
     public static final String XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT =
-            "Chrome.XoBrowserNightMode.PreviousWebContent";
+            "Chrome.XoBrowserNightMode.ReturnWebContent";
 
     /** Cached Suggestions and Suggestion Headers. */
     public static final String KEY_ZERO_SUGGEST_LIST_SIZE = "zero_suggest_list_size";
@@ -1354,6 +1354,7 @@ public final class ChromePreferenceKeys {
                 WEB_FEED_INTRO_WEB_FEED_ID_SHOWN_COUNT_PREFIX.pattern(),
                 WEB_SIGNIN_ACCOUNT_PICKER_ACTIVE_DISMISSAL_COUNT,
                 WINDOW_CONTROLS_OVERLAY_ENABLED_PACKAGES,
+                XOBROWSER_NIGHT_MODE_PREVIOUS_THEME,
                 XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT);
     }
 

@@ -13,31 +13,18 @@ requires OpenGL ES 2.0 and prefers ES 3 when available.
 
 ## Installing XoBrowser
 
-Build `763216250` uses the application ID `com.xobrowser.browser` and the
-launcher `com.xobrowser.browser.Main`. Install it as a separate app. Earlier
-Kiwi and XoBrowser installs keep their own profiles. There is no automatic
-import of tabs, sign-ins, site data or preferences.
+Build `763216260` is for a fresh installation. The application ID is
+`com.xobrowser.browser` and the launcher is `com.xobrowser.browser.Main`.
+XoBrowser does not import profiles or settings from previous versions.
 
 The browser uses its built-in new tab, bookmarks and history pages. Browser
 extensions are disabled at build time.
 
 There is no automatic update channel. Google account sync is unavailable.
 
-### Updating a profile on Android 7.1
-
-If you cleared an older build's app storage and then used the browser again,
-back up important data before installing an update. On the Android 7.1.1
-test image, clearing storage left the old code cache directory number in
-place. The new profile reused that number. Android's
-[package installer](https://android.googlesource.com/platform/frameworks/base/+/android-7.1.1_r1/services/core/java/com/android/server/pm/PackageManagerService.java#14456)
-clears the code cache during replacement and
-[locates it by directory number](https://android.googlesource.com/platform/frameworks/native/+/android-7.1.1_r1/cmds/installd/utils.cpp#839).
-In that case it cleared the browser profile.
-
-Build `763216250` checks both cache directory records at startup on
-Android 7.1. It corrects stale entries for the app's own cache directories
-when the device permits it. This can protect later updates after the fixed
-build has run. It cannot restore data cleared by the installer before launch.
+On Android 7.1, XoBrowser checks the system's cache directory records at startup.
+This keeps the browser's profile separate from the cache if the system reuses a
+directory number after **Clear storage**. The check does not migrate any data.
 
 ## Browser controls
 
