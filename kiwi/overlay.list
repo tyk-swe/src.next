@@ -113,6 +113,7 @@ chrome/app/theme/default_200_percent/chromium/product_logo_name_22.png
 chrome/app/theme/default_200_percent/chromium/product_logo_name_22_white.png
 chrome/browser/BUILD.gn
 chrome/browser/about_flags.cc
+chrome/browser/android/compositor/tab_content_manager.cc
 chrome/browser/android/metrics/java/src/org/chromium/chrome/browser/metrics/PackageMetrics.java
 chrome/browser/autofill/android/java/src/org/chromium/chrome/browser/autofill/AutofillClientProviderUtils.java
 chrome/browser/bookmarks/android/java/src/org/chromium/chrome/browser/bookmarks/ImprovedBookmarkRow.java
@@ -147,7 +148,10 @@ chrome/browser/share/share_ranking.cc
 chrome/browser/share/share_ranking_unittest.cc
 chrome/browser/sharing/click_to_call/click_to_call_message_handler_android.cc
 chrome/browser/signin/account_consistency_mode_manager.cc
+chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/TabContentManager.java
 chrome/browser/tabwindow/internal/android/java/src/org/chromium/chrome/browser/tabwindow/TabWindowManagerImpl.java
+chrome/browser/thumbnail/cc/jpeg_thumbnail_helper.cc
+chrome/browser/thumbnail/cc/jpeg_thumbnail_helper_unittest.cc
 chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
 chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuItemViewBinder.java
 chrome/browser/ui/android/default_browser_promo/java/src/org/chromium/chrome/browser/ui/default_browser_promo/DefaultBrowserPromoUtils.java
