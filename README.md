@@ -118,9 +118,10 @@ python3 kiwi/tests/run_webapk_probe.py ../kiwi-build --serial emulator-5554 \
 
 ## What the checks cover
 
-The [build 763216220 component results](kiwi/measurements/763216220-components.md)
-cover touch events, toolbar redraws, filtering, previews, download sharing and
-480p video decoding on Android 7.
+The [build 763216260 results](kiwi/measurements/763216260.md) cover fresh
+installs on Android 7.0 and 7.1.1, browser behavior, 480p playback and shared
+memory. The [component measurements](kiwi/measurements/763216220-components.md)
+cover the earlier touch, preview and filter comparisons.
 
 The build checks 20 ThinLTO objects for the Cortex-A7 target, Thumb-2,
 NEON, VFPv4 and integer division in both ARM and Thumb mode. Samples cover

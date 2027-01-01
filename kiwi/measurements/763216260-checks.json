@@ -1,0 +1,145 @@
+{
+  "chromium": "145.0.7632.161",
+  "androidPackage": "com.xobrowser.browser",
+  "versionCode": 763216260,
+  "sourceCommit": "8eb61254b32bd6199951d4cf4eb3e41d6b5d8af7",
+  "sizeBytes": 175807952,
+  "sha256": "4d718e9366edd24f403b7db7090846ccc962ba3b5b4b0a9cfd475cbcad08c7ef",
+  "publicTestCertificateSha256": "a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc",
+  "abi": "armeabi-v7a",
+  "minimumApi": 24,
+  "targetApi": 26,
+  "baseLocalePacks": 81,
+  "emulation": {
+    "cpu": "Cortex-A7",
+    "onlineCores": 4,
+    "ramMiB": 2048,
+    "displayPixels": [
+      480,
+      854
+    ],
+    "dpi": 240,
+    "renderer": "SwiftShader",
+    "clock": "Instruction counted, shift 2"
+  },
+  "devices": {
+    "24": {
+      "android": "7.0",
+      "freshInstall": true,
+      "installedApkMatches": true,
+      "signedV2": true,
+      "classesResolved": 147,
+      "smokeChecks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Ordinary script": true,
+        "Tracker script": true,
+        "Tracker redirect": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "VP8 video": true,
+        "VP9 video": true,
+        "AAC audio": true,
+        "480p H.264 seeking": true,
+        "480p VP9 seeking": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "WebRTC VP8 loopback": true,
+        "Filter network requests": true
+      },
+      "blockerNetworkRequests": [
+        "app.js?trial=1",
+        "hop"
+      ],
+      "sharedRelro": {
+        "bytes": 1765376,
+        "sampledChildren": 4
+      },
+      "memoryWarning": {
+        "trim": "COMPLETE",
+        "sameBrowserProcess": true,
+        "sameDocument": true,
+        "draft": true,
+        "session": true,
+        "scrollY": [
+          1560,
+          1560
+        ],
+        "pssKiB": {
+          "before": 144808,
+          "background": 138102,
+          "resumed": 139506
+        }
+      }
+    },
+    "25": {
+      "android": "7.1.1",
+      "freshInstall": true,
+      "installedApkMatches": true,
+      "signedV2": true,
+      "classesResolved": 147,
+      "smokeChecks": {
+        "Chromium 145": true,
+        "JavaScript": true,
+        "CSS layout": true,
+        "Canvas": true,
+        "Local network": true,
+        "Ordinary script": true,
+        "Tracker script": true,
+        "Tracker redirect": true,
+        "Navigation": true,
+        "Web storage": true,
+        "History": true,
+        "H.264 video": true,
+        "VP8 video": true,
+        "VP9 video": true,
+        "AAC audio": true,
+        "480p H.264 seeking": true,
+        "480p VP9 seeking": true,
+        "Cookie": true,
+        "IndexedDB": true,
+        "Web Worker": true,
+        "WebAssembly": true,
+        "WebRTC VP8 loopback": true,
+        "Filter network requests": true
+      },
+      "blockerNetworkRequests": [
+        "app.js?trial=1",
+        "hop"
+      ],
+      "sharedRelro": {
+        "bytes": 1765376,
+        "sampledChildren": 3
+      },
+      "memoryWarning": {
+        "trim": "COMPLETE",
+        "sameBrowserProcess": true,
+        "sameDocument": true,
+        "draft": true,
+        "session": true,
+        "scrollY": [
+          1560,
+          1560
+        ],
+        "pssKiB": {
+          "before": 144541,
+          "background": 145516,
+          "resumed": 137077
+        }
+      }
+    }
+  },
+  "zipEntries": 3939,
+  "nativeLibraries": {
+    "lib/armeabi-v7a/libchrome.so": 102665360,
+    "lib/armeabi-v7a/libchrome_crashpad_handler.so": 813824,
+    "lib/armeabi-v7a/libchromium_android_linker.so": 12156
+  }
+}
