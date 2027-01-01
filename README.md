@@ -237,6 +237,12 @@ Pass `--platform` to test a cookie round trip, IndexedDB across two
 transactions, a Web Worker message, and an addition function compiled
 from WebAssembly. The page removes its test cookie and database.
 
+Pass `--blocker on` to check that an ordinary script loads and a test URL
+matching a bundled tracker rule is blocked both directly and after a redirect.
+The local server also checks which requests reached it. To check a per-site
+exception, allow ads for 127.0.0.1 and rerun with `--blocker off`. Restore the
+site default after testing. Both scripts are harmless local fixtures.
+
 Pass `--download` to check a real download. Tap **Download a test file** on
 the page and confirm the default filename and location if prompted. The script
 checks both `/sdcard/Download` and XoBrowser's app-specific Downloads folder over

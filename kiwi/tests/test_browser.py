@@ -1,4 +1,5 @@
 from io import BytesIO
+import json
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -7,6 +8,45 @@ from kiwi.tests import run_browser
 
 
 class BrowserReportTest(unittest.TestCase):
+    def test_blocker_reports_must_match_actual_server_requests(self):
+        def report(mode, paths):
+            reports = []
+            server = run_browser.handler('/test/', reports, Mock(), blocker=mode)
+            for path in paths:
+                request = Mock(path='/test/' + path, wfile=BytesIO())
+                server.do_GET(request)
+                if path == 'hop':
+                    request.send_response.assert_called_once_with(302)
+                    request.send_header.assert_any_call('Location', '/test/fingerprint.js?trial=2')
+                else:
+                    request.send_response.assert_called_once_with(200)
+                    self.assertIn(b'xoProbe', request.wfile.getvalue())
+            checks = dict.fromkeys(run_browser.CHECKS | run_browser.FILTER_CHECKS, True)
+            data = json.dumps({'checks': checks, 'userAgent': 'test'}).encode()
+            post = Mock(path='/test/report', headers={'Content-Length': len(data)},
+                        rfile=BytesIO(data))
+            server.do_POST(post)
+            post.send_response.assert_called_once_with(204)
+            return reports[0]['checks']['Filter network requests']
+
+        blocked = ['app.js?trial=1', 'hop']
+        allowed = blocked + ['fingerprint.js?trial=1', 'fingerprint.js?trial=2']
+        self.assertTrue(report('on', blocked))
+        self.assertTrue(report('off', allowed))
+        self.assertFalse(report('off', blocked))
+        self.assertFalse(report('on', allowed))
+        self.assertFalse(report('on', ['app.js?trial=1']))
+        self.assertFalse(report('on', []))
+        self.assertFalse(report('off', allowed[:-1]))
+
+    def test_filter_probe_is_opt_in(self):
+        default = run_browser.handler('/test/', [], None)
+        request = Mock(path='/test/hop')
+        default.do_GET(request)
+        request.send_error.assert_called_once_with(404)
+        with self.assertRaisesRegex(ValueError, 'blocker'):
+            run_browser.handler('/test/', [], None, blocker='invalid')
+
     def test_platform_module_is_opt_in(self):
         for enabled in (True, False):
             with self.subTest(enabled=enabled):

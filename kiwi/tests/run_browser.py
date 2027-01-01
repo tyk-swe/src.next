@@ -15,10 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = 'com.xobrowser.browser'
 CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 PLATFORM_CHECKS = {'Cookie', 'IndexedDB', 'Web Worker', 'WebAssembly'}
+FILTER_CHECKS = {'Ordinary script', 'Tracker script', 'Tracker redirect'}
 
 
 def handler(prefix, reports, done, media=False, navigation=False,
-            download=None, check_timeout=None, platform=False):
+            download=None, check_timeout=None, platform=False, blocker=None):
     expected = CHECKS
     page = Path(__file__).with_name('browser.html').read_bytes()
     if check_timeout is not None:
@@ -35,6 +36,11 @@ def handler(prefix, reports, done, media=False, navigation=False,
     if platform:
         page = page.replace(b'<html ', b'<html data-verify-platform ')
         expected = expected | PLATFORM_CHECKS
+    if blocker is not None:
+        if blocker not in ('on', 'off'):
+            raise ValueError('Expected blocker on or off')
+        page = page.replace(b'<html ', f'<html data-verify-blocker="{blocker}" '.encode())
+        expected = expected | FILTER_CHECKS
     if download:
         link = f'id="download" href="{download}" download="{download}"'
         page = page.replace(b'id="download" hidden', link.encode())
@@ -46,6 +52,18 @@ def handler(prefix, reports, done, media=False, navigation=False,
 
     if download:
         pages[prefix + download] = ('application/octet-stream', download.encode() + b'\n')
+    if blocker:
+        # The shipped list matches /fingerprint.js^ on loopback. All three
+        # endpoints serve the same harmless script. Also verify on the server
+        # that a blocked request never reached the wire.
+        control = prefix + 'app.js?trial=1'
+        direct = prefix + 'fingerprint.js?trial=1'
+        redirect = prefix + 'hop'
+        target = prefix + 'fingerprint.js?trial=2'
+        seen = set()
+        mutex = threading.Lock()
+        for path in (control, direct, target):
+            pages[path] = ('text/javascript', b'window.xoProbe = true;')
     if platform:
         pages[prefix + 'platform.js'] = (
             'text/javascript; charset=utf-8', Path(__file__).with_name('platform.js').read_bytes())
@@ -71,6 +89,16 @@ def handler(prefix, reports, done, media=False, navigation=False,
 
     class BrowserTest(BaseHTTPRequestHandler):
         def do_GET(self):
+            if blocker and self.path in (control, direct, redirect, target):
+                with mutex:
+                    seen.add(self.path)
+                if self.path == redirect:
+                    self.send_response(302)
+                    self.send_header('Location', target)
+                    self.send_header('Cache-Control', 'no-store')
+                    self.send_header('Content-Length', '0')
+                    self.end_headers()
+                    return
             if self.path not in pages:
                 self.send_error(404)
                 return
@@ -99,7 +127,17 @@ def handler(prefix, reports, done, media=False, navigation=False,
             except (ValueError, TypeError, KeyError):
                 self.send_error(400)
                 return
-            reports.append({'checks': data['checks'], 'userAgent': data['userAgent']})
+            report = {'checks': data['checks'], 'userAgent': data['userAgent']}
+            if blocker:
+                with mutex:
+                    observed = seen.copy()
+                required = {control, redirect}
+                if blocker == 'off':
+                    required.update((direct, target))
+                report['checks']['Filter network requests'] = observed == required
+                report['blocker'] = blocker
+                report['filterRequests'] = sorted(path[len(prefix):] for path in observed)
+            reports.append(report)
             self.send_response(204)
             self.end_headers()
             done.set()
@@ -158,6 +196,8 @@ def main():
                         help='Decode H.264 and AAC, then check the pixel and audio samples')
     parser.add_argument('--platform', action='store_true',
                         help='Check cookies, IndexedDB, Web Workers and WebAssembly')
+    parser.add_argument('--blocker', choices=('on', 'off'),
+                        help='Check the expected ad blocker state for 127.0.0.1')
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
@@ -170,7 +210,7 @@ def main():
     prefix = '/xobrowser-check/' + secrets.token_hex(12) + '/'
     download = f'xobrowser-{secrets.token_hex(10)}.txt' if args.download else None
     test = handler(prefix, reports, done, args.media, args.navigation,
-                   download, args.check_timeout, args.platform)
+                   download, args.check_timeout, args.platform, args.blocker)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'

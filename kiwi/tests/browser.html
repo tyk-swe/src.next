@@ -53,6 +53,29 @@
   } catch (e) { check('Local network', false); }
   const root = document.documentElement;
   const timeoutMs = Number(root.dataset.checkTimeoutMs);
+  if (root.dataset.verifyBlocker) {
+    const shouldLoad = root.dataset.verifyBlocker === 'off';
+    function loadScript(path) {
+      return new Promise(resolve => {
+        const script = document.createElement('script');
+        window.xoProbe = false;
+        const timer = setTimeout(() => finish(null), timeoutMs || 30000);
+        function finish(result) {
+          clearTimeout(timer);
+          script.onload = script.onerror = null;
+          script.remove();
+          resolve(result);
+        }
+        script.onload = () => finish(window.xoProbe ? true : null);
+        script.onerror = () => finish(false);
+        script.src = path;
+        document.head.append(script);
+      });
+    }
+    check('Ordinary script', await loadScript('app.js?trial=1') === true);
+    check('Tracker script', await loadScript('fingerprint.js?trial=1') === shouldLoad);
+    check('Tracker redirect', await loadScript('hop') === shouldLoad);
+  }
   if (root.hasAttribute('data-verify-navigation')) {
     const url = location.href;
     const path = location.pathname + location.hash;
