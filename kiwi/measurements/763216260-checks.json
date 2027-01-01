@@ -77,6 +77,129 @@
           "background": 138102,
           "resumed": 139506
         }
+      },
+      "scroll": [
+        {
+          "launch": "cold",
+          "hostRequestMs": 26217,
+          "hostReadyMs": 42245,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 3554.1,
+          "guestMedianIntervalMs": 27.8,
+          "guestP95IntervalMs": 83.3,
+          "pssKiB": 102637
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 8018,
+          "hostReadyMs": 20075,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 1600.0,
+          "guestMedianIntervalMs": 16.7,
+          "guestP95IntervalMs": 50,
+          "pssKiB": 104181
+        },
+        {
+          "launch": "cold",
+          "hostRequestMs": 25160,
+          "hostReadyMs": 40200,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 2043.0,
+          "guestMedianIntervalMs": 27.8,
+          "guestP95IntervalMs": 55.6,
+          "pssKiB": 103326
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 8716,
+          "hostReadyMs": 20618,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 1616.7,
+          "guestMedianIntervalMs": 16.7,
+          "guestP95IntervalMs": 50,
+          "pssKiB": 104015
+        },
+        {
+          "launch": "cold",
+          "hostRequestMs": 24816,
+          "hostReadyMs": 40801,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 2212.5,
+          "guestMedianIntervalMs": 27.8,
+          "guestP95IntervalMs": 55.6,
+          "pssKiB": 101555
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 8060,
+          "hostReadyMs": 20450,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 1955.5,
+          "guestMedianIntervalMs": 22.3,
+          "guestP95IntervalMs": 66.6,
+          "pssKiB": 104345
+        }
+      ],
+      "swipe": [
+        {
+          "launch": "cold",
+          "hostRequestMs": 24766,
+          "hostReadyMs": 42227,
+          "distanceCssPx": 200.67,
+          "sampleCount": 18,
+          "guestDurationMs": 683.4,
+          "guestMedianIntervalMs": 27.8,
+          "guestP95IntervalMs": 88.8,
+          "pssKiB": 101861
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 7528,
+          "hostReadyMs": 20725,
+          "distanceCssPx": 202.67,
+          "sampleCount": 18,
+          "guestDurationMs": 666.7,
+          "guestMedianIntervalMs": 33.3,
+          "guestP95IntervalMs": 66.6,
+          "pssKiB": 104556
+        }
+      ],
+      "webApkNotification": true,
+      "native480pDecode": true,
+      "siteControl": [
+        {
+          "blocker": "on",
+          "serverRequests": [
+            "app.js?trial=1",
+            "hop"
+          ]
+        },
+        {
+          "blocker": "off",
+          "serverRequests": [
+            "app.js?trial=1",
+            "fingerprint.js?trial=1",
+            "fingerprint.js?trial=2",
+            "hop"
+          ]
+        },
+        {
+          "blocker": "on",
+          "serverRequests": [
+            "app.js?trial=1",
+            "hop"
+          ]
+        }
+      ],
+      "download": {
+        "directory": "app-specific Download",
+        "contentsMatched": true
       }
     },
     "25": {
@@ -133,7 +256,102 @@
           "background": 145516,
           "resumed": 137077
         }
-      }
+      },
+      "scroll": [
+        {
+          "launch": "cold",
+          "hostRequestMs": 30652,
+          "hostReadyMs": 39123,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 3950.0,
+          "guestMedianIntervalMs": 38.9,
+          "guestP95IntervalMs": 166.7,
+          "pssKiB": 102537
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 10246,
+          "hostReadyMs": 21341,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 2699.9,
+          "guestMedianIntervalMs": 33.3,
+          "guestP95IntervalMs": 133.4,
+          "pssKiB": 105371
+        },
+        {
+          "launch": "cold",
+          "hostRequestMs": 24480,
+          "hostReadyMs": 42809,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 4166.6,
+          "guestMedianIntervalMs": 33.4,
+          "guestP95IntervalMs": 166.7,
+          "pssKiB": 102350
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 9321,
+          "hostReadyMs": 19864,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 2666.6,
+          "guestMedianIntervalMs": 33.3,
+          "guestP95IntervalMs": 116.6,
+          "pssKiB": 105297
+        },
+        {
+          "launch": "cold",
+          "hostRequestMs": 28277,
+          "hostReadyMs": 43116,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 2783.4,
+          "guestMedianIntervalMs": 16.7,
+          "guestP95IntervalMs": 133.3,
+          "pssKiB": 101225
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 9107,
+          "hostReadyMs": 19578,
+          "distanceCssPx": 1764,
+          "sampleCount": 64,
+          "guestDurationMs": 1816.6,
+          "guestMedianIntervalMs": 16.7,
+          "guestP95IntervalMs": 66.7,
+          "pssKiB": 106043
+        }
+      ],
+      "swipe": [
+        {
+          "launch": "cold",
+          "hostRequestMs": 23467,
+          "hostReadyMs": 39494,
+          "distanceCssPx": 206.67,
+          "sampleCount": 9,
+          "guestDurationMs": 566.6,
+          "guestMedianIntervalMs": 66.7,
+          "guestP95IntervalMs": 100.1,
+          "pssKiB": 106049
+        },
+        {
+          "launch": "warm",
+          "hostRequestMs": 9784,
+          "hostReadyMs": 21888,
+          "distanceCssPx": 204.67,
+          "sampleCount": 13,
+          "guestDurationMs": 694.4,
+          "guestMedianIntervalMs": 27.8,
+          "guestP95IntervalMs": 111.1,
+          "pssKiB": 105905
+        }
+      ],
+      "webApkNotification": true,
+      "native480pDecode": true,
+      "externalHttpsNavigation": true
     }
   },
   "zipEntries": 3939,
