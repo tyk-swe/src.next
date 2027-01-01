@@ -250,6 +250,9 @@ def check_extension_flags(flags):
 
 def check_mobile_dex(data):
     require(b'com.kiwibrowser.browser' not in data, 'Legacy Android package in DEX')
+    for key in (b'XoBrowser.NightMode.PreviousTheme',
+                b'Chrome.XoBrowserNightMode.PreviousWebContent'):
+        require(key not in data, 'Retired XoBrowser preference key in DEX')
     # These JNI names are preserved by R8 in extension-capable Android builds.
     for name in ('ExtensionActionsBridge', 'ExtensionDeveloperPrivateBridge',
                  'ExtensionInstallDialogBridge', 'ExtensionUtilBridge',

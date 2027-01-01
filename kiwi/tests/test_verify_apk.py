@@ -22,6 +22,14 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
         with self.assertRaisesRegex(ValueError, 'OpenGL ES'):
             verify_apk.check_manifest(self.MANIFEST.replace('0x20000', '0x30000'))
 
+    def test_fresh_night_mode_preferences(self):
+        verify_apk.check_mobile_dex(b'Chrome.XoBrowserNightMode.ReturnTheme')
+        verify_apk.check_mobile_dex(b'Chrome.XoBrowserNightMode.ReturnWebContent')
+        for key in (b'XoBrowser.NightMode.PreviousTheme',
+                    b'Chrome.XoBrowserNightMode.PreviousWebContent'):
+            with self.assertRaisesRegex(ValueError, 'Retired XoBrowser preference'):
+                verify_apk.check_mobile_dex(key)
+
     def test_nougat_testkey(self):
         signer = verify_apk.ANDROID_TESTKEY_SHA256
         report = ('Verified using v2 scheme (APK Signature Scheme v2): true\n'
