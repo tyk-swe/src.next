@@ -254,6 +254,8 @@ services/network/xobrowser/matcher.h
 skia/BUILD.gn
 third_party/blink/renderer/platform/BUILD.gn
 third_party/blink/renderer/platform/platform.gni
+third_party/blink/renderer/platform/widget/compositing/layer_tree_settings.cc
+third_party/blink/renderer/platform/widget/compositing/layer_tree_settings_unittest.cc
 third_party/crashpad/crashpad/snapshot/linux/system_snapshot_linux.cc
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config.h
 third_party/ffmpeg/chromium/config/Chrome/android/arm-neon/config_components.h
