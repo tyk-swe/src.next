@@ -103,25 +103,37 @@
     } catch (e) { check('History', false); }
   }
   if (root.hasAttribute('data-verify-media')) {
-    const video = document.createElement('video');
-    video.muted = true;
-    video.playsInline = true;
-    try {
-      const blob = await (await fetch('green.mp4')).blob();
-      const ready = new Promise((resolve, reject) => {
-        video.onloadeddata = resolve;
-        video.onerror = reject;
-        setTimeout(reject, timeoutMs || 60000);
-      });
-      video.src = URL.createObjectURL(blob);
-      await Promise.all([video.play(), ready]);
-      const ctx = document.createElement('canvas').getContext('2d');
-      ctx.drawImage(video, 0, 0);
-      const [red, green, blue] = ctx.getImageData(16, 16, 1, 1).data;
-      check('H.264 video', video.videoWidth === 64 && video.videoHeight === 48 &&
-            red < 16 && Math.abs(green - 128) < 16 && blue < 16);
-    } catch (e) { check('H.264 video', false); }
-    finally { video.pause(); URL.revokeObjectURL(video.src); }
+    for (const [label, path] of [['H.264 video', 'green.mp4'], ['VP8 video', 'green-vp8.webm'],
+                                 ['VP9 video', 'green-vp9.webm']]) {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      let timer;
+      let url;
+      try {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(path);
+        url = URL.createObjectURL(await response.blob());
+        await new Promise((resolve, reject) => {
+          timer = setTimeout(reject, timeoutMs || 60000);
+          video.onerror = reject;
+          video.src = url;
+          video.play().then(resolve, reject);
+        });
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.drawImage(video, 0, 0);
+        const [red, green, blue] = ctx.getImageData(16, 16, 1, 1).data;
+        check(label, video.videoWidth === 64 && video.videoHeight === 48 &&
+              red < 16 && Math.abs(green - 128) < 16 && blue < 16);
+      } catch (e) { check(label, false); }
+      finally {
+        clearTimeout(timer);
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        if (url) URL.revokeObjectURL(url);
+      }
+    }
     try {
       const bytes = await (await fetch('tone.m4a')).arrayBuffer();
       const sound = await new OfflineAudioContext(1, 44100, 44100).decodeAudioData(bytes);

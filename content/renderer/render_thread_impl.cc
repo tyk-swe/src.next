@@ -169,6 +169,7 @@
 
 #if BUILDFLAG(IS_ANDROID)
 #include <cpu-features.h>
+#include "base/android/android_info.h"
 #include "media/base/android/media_codec_util.h"
 #endif
 
@@ -927,12 +928,22 @@ media::GpuVideoAcceleratorFactories* RenderThreadImpl::GetGpuFactories() {
   const bool enable_video_decode_accelerator =
 #if BUILDFLAG(IS_LINUX)
       base::FeatureList::IsEnabled(media::kAcceleratedVideoDecodeLinux) &&
-#endif  // BUILDFLAG(IS_LINUX)
+#elif BUILDFLAG(IS_ANDROID)
+      // MediaCodecVideoDecoder cannot supply AHardwareBuffer frames on
+      // Nougat. Skip its empty support query and use the software decoders.
+      base::android::android_info::sdk_int() >=
+          base::android::android_info::SDK_VERSION_OREO &&
+#endif
       !cmd_line->HasSwitch(switches::kDisableAcceleratedVideoDecode) &&
       (gpu_channel_host->gpu_feature_info()
            .status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_VIDEO_DECODE] ==
        gpu::kGpuFeatureStatusEnabled);
 
+#if BUILDFLAG(IS_ANDROID) && __ANDROID_API__ < 29
+  // GpuVideoEncodeAcceleratorFactory omits the Android encoder below API 29.
+  // Keep the GL context available for compositing software video frames.
+  constexpr bool enable_video_encode_accelerator = false;
+#else
   const bool enable_video_encode_accelerator =
 #if BUILDFLAG(IS_LINUX)
       base::FeatureList::IsEnabled(media::kAcceleratedVideoEncodeLinux) &&
@@ -942,6 +953,7 @@ media::GpuVideoAcceleratorFactories* RenderThreadImpl::GetGpuFactories() {
       (gpu_channel_host->gpu_feature_info()
            .status_values[gpu::GPU_FEATURE_TYPE_ACCELERATED_VIDEO_ENCODE] ==
        gpu::kGpuFeatureStatusEnabled);
+#endif
 
   const bool enable_gpu_memory_buffers =
       !is_gpu_compositing_disabled_ &&

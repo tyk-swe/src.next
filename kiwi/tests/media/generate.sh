@@ -9,3 +9,11 @@ ffmpeg -hide_banner -loglevel error -filter_threads 1 \
     -profile:v baseline -preset ultrafast -c:a aac -b:a 24k -ac 1 \
     -movflags +faststart -y green.mp4
 ffmpeg -hide_banner -loglevel error -i green.mp4 -vn -c:a copy -y tone.m4a
+
+for codec in vp8 vp9; do
+    encoder=libvpx
+    if [ "$codec" = vp9 ]; then encoder=libvpx-vp9; fi
+    ffmpeg -hide_banner -loglevel error -i green.mp4 -an -c:v "$encoder" \
+        -threads 1 -pix_fmt yuv420p -fflags +bitexact -flags:v +bitexact \
+        -y "green-$codec.webm"
+done

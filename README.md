@@ -251,7 +251,7 @@ checks both `/sdcard/Download` and XoBrowser's app-specific Downloads folder ove
 ADB. It records the matching directory and removes the randomly named test
 file only after its full contents match.
 
-Pass `--media` to also play a one-second H.264 clip and decode an AAC tone.
+Pass `--media` to play one-second H.264, VP8 and VP9 clips and decode an AAC tone.
 The checks read the video dimensions, a decoded pixel, and the audio samples.
 The [fixture generator](kiwi/tests/media/generate.sh) uses FFmpeg. The generated
 samples are included so running the browser check does not require a host

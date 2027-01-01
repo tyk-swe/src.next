@@ -16,6 +16,7 @@ PACKAGE = 'com.xobrowser.browser'
 CHECKS = {'Chromium 145', 'JavaScript', 'CSS layout', 'Canvas', 'Local network'}
 PLATFORM_CHECKS = {'Cookie', 'IndexedDB', 'Web Worker', 'WebAssembly'}
 FILTER_CHECKS = {'Ordinary script', 'Tracker script', 'Tracker redirect'}
+MEDIA_CHECKS = {'H.264 video', 'VP8 video', 'VP9 video', 'AAC audio'}
 
 
 def handler(prefix, reports, done, media=False, navigation=False,
@@ -29,7 +30,7 @@ def handler(prefix, reports, done, media=False, navigation=False,
         page = page.replace(b'<html ', b'<html ' + attribute + b' ', 1)
     if media:
         page = page.replace(b'<html ', b'<html data-verify-media ')
-        expected = expected | {'H.264 video', 'AAC audio'}
+        expected = expected | MEDIA_CHECKS
     if navigation:
         page = page.replace(b'<html ', b'<html data-verify-navigation ')
         expected = expected | {'Navigation', 'Web storage', 'History'}
@@ -85,6 +86,8 @@ def handler(prefix, reports, done, media=False, navigation=False,
     if media:
         directory = Path(__file__).with_name('media')
         pages[prefix + 'green.mp4'] = ('video/mp4', (directory / 'green.mp4').read_bytes())
+        for video in ('green-vp8.webm', 'green-vp9.webm'):
+            pages[prefix + video] = ('video/webm', (directory / video).read_bytes())
         pages[prefix + 'tone.m4a'] = ('audio/mp4', (directory / 'tone.m4a').read_bytes())
 
     class BrowserTest(BaseHTTPRequestHandler):
@@ -193,7 +196,7 @@ def main():
     parser.add_argument('--download', action='store_true',
                         help='Wait for a manual download and verify its contents over ADB')
     parser.add_argument('--media', action='store_true',
-                        help='Decode H.264 and AAC, then check the pixel and audio samples')
+                        help='Decode H.264, VP8, VP9 and AAC and check pixel and audio samples')
     parser.add_argument('--platform', action='store_true',
                         help='Check cookies, IndexedDB, Web Workers and WebAssembly')
     parser.add_argument('--blocker', choices=('on', 'off'),

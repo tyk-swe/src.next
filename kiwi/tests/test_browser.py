@@ -8,6 +8,17 @@ from kiwi.tests import run_browser
 
 
 class BrowserReportTest(unittest.TestCase):
+    def test_video_fixtures(self):
+        server = run_browser.handler('/test/', [], None, media=True)
+        for codec in ('vp8', 'vp9'):
+            request = Mock(path=f'/test/green-{codec}.webm', wfile=BytesIO())
+            server.do_GET(request)
+            request.send_response.assert_called_once_with(200)
+            request.send_header.assert_any_call('Content-Type', 'video/webm')
+            stream = request.wfile.getvalue()
+            self.assertTrue(stream.startswith(bytes.fromhex('1a45dfa3')))
+            self.assertIn(f'V_{codec.upper()}'.encode(), stream)
+
     def test_blocker_reports_must_match_actual_server_requests(self):
         def report(mode, paths):
             reports = []
