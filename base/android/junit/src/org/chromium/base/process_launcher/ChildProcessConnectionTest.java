@@ -10,8 +10,11 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.AdditionalMatchers.or;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -31,6 +34,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.Parcel;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 
 import org.junit.Assert;
@@ -38,6 +43,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Answers;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.invocation.InvocationOnMock;
@@ -231,6 +237,155 @@ public class ChildProcessConnectionTest {
     private IChildProcessArgs createTestArgs() {
         IChildProcessArgs args = new IChildProcessArgs();
         return args;
+    }
+
+    private IChildProcessArgs createArgsWithRelro() {
+        IChildProcessArgs args = createTestArgs();
+        args.relroInfo = new IRelroLibInfo();
+        args.relroInfo.fd = mock(ParcelFileDescriptor.class);
+        return args;
+    }
+
+    // No local interface: exercise the generated AIDL proxy and its actual serialization order.
+    private IBinder createRemoteBinder() throws RemoteException {
+        IBinder binder = mock(IBinder.class);
+        when(binder.transact(
+                        eq(IChildProcessService.Stub.TRANSACTION_getAppInfoStrings),
+                        any(),
+                        any(),
+                        eq(0)))
+                .thenAnswer(
+                        invocation -> {
+                            Parcel reply = invocation.getArgument(2);
+                            reply.writeNoException();
+                            reply.writeStringArray(mIChildProcessService.getAppInfoStrings());
+                            reply.setDataPosition(0);
+                            return true;
+                        });
+        return binder;
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testRemoteRelroClosedOnlyAfterTransaction() throws Exception {
+        ChildProcessConnection connection = createDefaultTestConnection();
+        connection.start(ChildBindingState.VISIBLE, mServiceCallback);
+        IChildProcessArgs args = createArgsWithRelro();
+        ParcelFileDescriptor fd = args.relroInfo.fd;
+        IBinder binder = createRemoteBinder();
+        connection.setupConnection(args, null, mConnectionCallback, mZygoteInfoCallback);
+        verify(fd, never()).close();
+
+        mFirstServiceConnection.notifyServiceConnected(binder);
+        InOrder order = inOrder(fd, binder);
+        order.verify(fd).writeToParcel(any(), eq(0));
+        order.verify(binder)
+                .transact(
+                        eq(IChildProcessService.Stub.TRANSACTION_setupConnection),
+                        any(),
+                        isNull(),
+                        eq(IBinder.FLAG_ONEWAY));
+        order.verify(fd).close();
+        connection.stop();
+        verify(fd).close();
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testConnectedServiceThrowingDuringSetupClosesRelro() throws Exception {
+        ChildProcessConnection connection = createDefaultTestConnection();
+        connection.start(ChildBindingState.VISIBLE, mServiceCallback);
+        IBinder binder = createRemoteBinder();
+        doThrow(new RemoteException())
+                .when(binder)
+                .transact(
+                        eq(IChildProcessService.Stub.TRANSACTION_setupConnection),
+                        any(),
+                        isNull(),
+                        eq(IBinder.FLAG_ONEWAY));
+        mFirstServiceConnection.notifyServiceConnected(binder);
+        IChildProcessArgs args = createArgsWithRelro();
+        connection.setupConnection(args, null, mConnectionCallback, mZygoteInfoCallback);
+        verify(args.relroInfo.fd).close();
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testLocalBinderRetainsRelroForDeferredUse() throws Exception {
+        ChildProcessConnection connection = createDefaultTestConnection();
+        connection.start(ChildBindingState.VISIBLE, mServiceCallback);
+        when(mIChildProcessService.asBinder()).thenReturn(mChildProcessServiceBinder);
+        doAnswer(
+                        invocation -> {
+                            mChildProcessArgs = invocation.getArgument(0);
+                            connection.stop();
+                            return null;
+                        })
+                .when(mIChildProcessService)
+                .setupConnection(any(), any(), isNull());
+        mFirstServiceConnection.notifyServiceConnected(mChildProcessServiceBinder);
+        IChildProcessArgs args = createArgsWithRelro();
+        connection.setupConnection(args, null, mConnectionCallback, mZygoteInfoCallback);
+        Assert.assertSame(args, mChildProcessArgs);
+        verify(args.relroInfo.fd, never()).close();
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testUnsentRelroClosedOnUnbind() throws Exception {
+        ChildProcessConnection connection = createDefaultTestConnection();
+        connection.start(ChildBindingState.VISIBLE, mServiceCallback);
+        IChildProcessArgs args = createArgsWithRelro();
+        connection.setupConnection(args, null, mConnectionCallback, mZygoteInfoCallback);
+        connection.stop();
+        connection.stop();
+        verify(args.relroInfo.fd).close();
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testLateSetupAfterDisconnectClosesRelro() throws Exception {
+        ChildProcessConnection connection = createDefaultTestConnection();
+        connection.start(ChildBindingState.VISIBLE, mServiceCallback);
+        mFirstServiceConnection.notifyServiceDisconnected();
+        IChildProcessArgs args = createArgsWithRelro();
+        connection.setupConnection(args, null, mConnectionCallback, mZygoteInfoCallback);
+        verify(args.relroInfo.fd).close();
+        verify(mConnectionCallback).onConnected(null);
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testLateSetupAfterFailedBindClosesRelro() throws Exception {
+        ChildProcessConnection connection = createDefaultTestConnection();
+        doReturn(false).when(mFirstServiceConnection).bindServiceConnection();
+        connection.start(ChildBindingState.VISIBLE, mServiceCallback);
+        IChildProcessArgs args = createArgsWithRelro();
+        connection.setupConnection(args, null, mConnectionCallback, mZygoteInfoCallback);
+        verify(args.relroInfo.fd).close();
+        verify(mConnectionCallback).onConnected(null);
+    }
+
+    @Test
+    @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1})
+    public void testBindToCallerFailurePreservesMappingsForRetry() throws Exception {
+        ChildProcessConnection connection =
+                createTestConnection(
+                        /* bindToCaller= */ true,
+                        /* bindAsExternalService= */ false,
+                        /* serviceBundle= */ null,
+                        /* useFallback= */ false);
+        connection.start(ChildBindingState.VISIBLE, mServiceCallback);
+        IChildProcessArgs args = createArgsWithRelro();
+        IFileDescriptorInfo mapping = new IFileDescriptorInfo();
+        mapping.fd = mock(ParcelFileDescriptor.class);
+        args.fileDescriptorInfos = new IFileDescriptorInfo[] {mapping};
+        connection.setupConnection(args, null, mConnectionCallback, mZygoteInfoCallback);
+        when(mIChildProcessService.bindToCaller(any())).thenReturn(false);
+        mFirstServiceConnection.notifyServiceConnected(mChildProcessServiceBinder);
+        verify(mServiceCallback).onChildStartFailed(connection);
+        verify(args.relroInfo.fd).close();
+        verify(mapping.fd, never()).close();
     }
 
     @Test
@@ -850,7 +1005,7 @@ public class ChildProcessConnectionTest {
 
     @Test
     @Config(sdk = {Build.VERSION_CODES.N, Build.VERSION_CODES.N_MR1, Build.VERSION_CODES.Q})
-    public void testFallback() throws RemoteException {
+    public void testFallback() throws Exception {
         Bundle serviceBundle = new Bundle();
         final String intKey = "org.chromium.myInt";
         final int intValue = 34;
@@ -881,14 +1036,16 @@ public class ChildProcessConnectionTest {
             Assert.assertEquals("TestService", bindIntent.getComponent().getClassName());
         }
 
+        IChildProcessArgs args = createArgsWithRelro();
         connection.setupConnection(
-                createTestArgs(),
+                args,
                 /* clientInterfaces= */ null,
                 mConnectionCallback,
                 /* zygoteInfoCallback= */ null);
 
         // Do not call onServiceConnected. Simulate timeout with ShadowLooper.
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+        verify(args.relroInfo.fd, never()).close();
         verify(mServiceCallback, never()).onChildStarted();
         verify(mServiceCallback, never()).onChildStartFailed(any());
         verify(mServiceCallback, never()).onChildProcessDied(any());
@@ -912,8 +1069,14 @@ public class ChildProcessConnectionTest {
         }
         Assert.assertNotNull(boundServiceConnection);
 
-        // Complete connection.
-        boundServiceConnection.notifyServiceConnected(mChildProcessServiceBinder);
+        // Only the final connection consumes the queued RELRO descriptor.
+        boundServiceConnection.notifyServiceConnected(createRemoteBinder());
+        verify(args.relroInfo.fd).writeToParcel(any(), eq(0));
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            verify(args.relroInfo.fd).close();
+        } else {
+            verify(args.relroInfo.fd, never()).close();
+        }
         verify(mServiceCallback, times(1)).onChildStarted();
         verify(mServiceCallback, never()).onChildStartFailed(any());
         verify(mServiceCallback, never()).onChildProcessDied(any());

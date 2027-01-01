@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,6 +29,7 @@ import org.chromium.base.Log;
 import org.chromium.base.MemoryPressureLevel;
 import org.chromium.base.MemoryPressureListener;
 import org.chromium.base.PackageUtils;
+import org.chromium.base.StreamUtil;
 import org.chromium.base.ThreadUtils;
 import org.chromium.base.TraceEvent;
 import org.chromium.base.library_loader.IRelroLibInfo;
@@ -585,8 +587,11 @@ public class ChildProcessConnection {
             ZygoteInfoCallback zygoteInfoCallback) {
         assert isRunningOnLauncherThread();
         assert mConnectionParams == null;
-        if (mServiceDisconnected) {
+        if (mServiceDisconnected
+                || (Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                        && bindingStateCurrent() == ChildBindingState.UNBOUND)) {
             Log.w(TAG, "Tried to setup a connection that already disconnected.");
+            closeSetupRelro(childProcessArgs);
             connectionCallback.onConnected(null);
             return;
         }
@@ -601,6 +606,13 @@ public class ChildProcessConnection {
                 doConnectionSetup();
             }
         }
+    }
+
+    private static void closeSetupRelro(IChildProcessArgs args) {
+        // On Nougat the browser produces a fresh fromFd() duplicate for each setup. The
+        // linker retains its original FD. Newer devices can reuse a cached app-zygote parcel.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O || args.relroInfo == null) return;
+        StreamUtil.closeQuietly(args.relroInfo.fd);
     }
 
     /**
@@ -883,15 +895,23 @@ public class ChildProcessConnection {
                             };
                         }
                     };
+            // Take the pending arguments before calling Binder so a reentrant unbind cannot
+            // release a descriptor that is still in use.
+            ConnectionParams params = mConnectionParams;
+            mConnectionParams = null;
+            IBinder binder = mService.asBinder();
             try {
                 mService.setupConnection(
-                        mConnectionParams.mChildProcessArgs,
-                        parentProcess,
-                        mConnectionParams.mClientInterfaces);
+                        params.mChildProcessArgs, parentProcess, params.mClientInterfaces);
             } catch (RemoteException re) {
                 Log.e(TAG, "Failed to setup connection.", re);
+            } finally {
+                // Remote Binder has copied the FD by the time the oneway call returns.
+                // A local service instead owns the very same arguments and may use them later.
+                if (binder != null && !(binder instanceof Binder)) {
+                    closeSetupRelro(params.mChildProcessArgs);
+                }
             }
-            mConnectionParams = null;
         } finally {
             TraceEvent.end("ChildProcessConnection.doConnectionSetup");
         }
@@ -1022,7 +1042,10 @@ public class ChildProcessConnection {
     protected void unbind() {
         assert isRunningOnLauncherThread();
         mService = null;
-        mConnectionParams = null;
+        if (mConnectionParams != null) {
+            closeSetupRelro(mConnectionParams.mChildProcessArgs);
+            mConnectionParams = null;
+        }
         mConnectionController.unbind();
 
         if (mMemoryPressureCallback != null) {
