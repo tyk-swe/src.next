@@ -23,11 +23,53 @@ The compiled EventForwarder Java code has no array allocations in
 `sendTouchEvent`. The two-pointer and batched-motion tests in
 `EventForwarderTest` passed on both Nougat SDKs with Robolectric.
 
+A separate dispatch comparison ran 120 single-finger moves with mocked
+boundaries on each SDK. Both versions forwarded all 120 moves. The counts
+below measure calls, and are independent of the timing loop above.
+
+| Operation | Before | After |
+| --- | ---: | ---: |
+| Check whether the page is destroyed | 240 | 120 |
+| Read the top-level window | 240 | 120 |
+| Look up the gesture manager | 120 | 0 |
+| Report input-hint metrics | 120 | 0 |
+| Get pointer count in the filter | 240 | 120 |
+| Get pointer type in the filter | 360 | 120 |
+
 The JPEG test used the file-reading methods from `TabContentManager` with a
 temporary file location. Sampling a 480 × 640 JPEG for a 60 × 80 preview
 used 19,200 bytes, compared with 1,228,800 bytes for the full bitmap. Both
 guests returned the expected colors and sizes, handled missing and malformed
 files, and completed 24 repeated reads with no retained file descriptors.
+
+### ETC1 preview encoding
+
+The encoder compares 32 × 4 pixel regions against their neighbors and
+reuses the previous result only for an exact match. The comparison used
+the original size-optimized encoder and the speed-optimized version with
+reuse. Both ran in one ARMv7 process with ThinLTO at O2. They alternated
+order, discarding two warm-up pairs before taking the median thread CPU
+time of seven pairs. Every 480 × 854 sample produced identical bytes.
+
+| Sample | Android 7.0 before / after | Android 7.1.1 before / after |
+| --- | ---: | ---: |
+| Shortcut controls | 270.3 / 37.2 ms | 271.6 / 36.9 ms |
+| Settings page | 269.1 / 40.6 ms | 271.9 / 40.8 ms |
+| Wallpaper | 269.5 / 165.7 ms | 271.5 / 165.9 ms |
+| Pseudorandom pixels | 269.4 / 166.5 ms | 269.6 / 166.6 ms |
+
+This measures compression alone. Capture, disk I/O, rendering and the
+switcher animation are outside the timed region. A separate host comparison
+checked 3,434 cases including partial blocks and different row strides.
+
+### Address bar
+
+In the simulated Nougat message queue, warmup created nine suggestion rows
+in the first second, down from 22. After a simulated one-second UI stall,
+one row ran immediately instead of all 22. A default row was available on
+the first lookup. Address suggestions queried the bookmark state once per
+row, down from twice. Search suggestions made no bookmark query. The
+package manager was first queried for a dialer when a call action appeared.
 
 ## Local request filtering
 
@@ -80,7 +122,9 @@ python3 services/network/xobrowser/run_tests.py --benchmark
 The following tests passed with Chromium's Robolectric runner in a separate
 host harness using the pinned Android dependencies. The Night mode tests
 used mock preferences at the native boundary and placeholder resource IDs
-for three unused labels. Values are cases per SDK.
+for three unused labels. Suggestion tests used serialized URL fixtures and
+placeholder drawable IDs. The launcher tests used stand-ins for generated
+resource IDs and unrelated intent factories. Values are cases per SDK.
 
 | Test class | API 24 | API 25 |
 | --- | ---: | ---: |
@@ -89,6 +133,11 @@ for three unused labels. Values are cases per SDK.
 | WebContentsDarkModeControllerUnitTest | 4 | 4 |
 | ViewResourceLayoutUnitTest | 2 | 2 |
 | EventForwarderTest | 2 | 2 |
+| ContentViewTest, touch cases | 4 | 4 |
+| PreWarmingRecycledViewPoolTest | 12 | 12 |
+| BasicSuggestionProcessorUnitTest | 17 | 17 |
+| OmniboxActionFactoryImplUnitTest | 7 | 7 |
+| LauncherShortcutActivityTest | 2 | 4 |
 
 These component tests are separate from installing and exercising the
 complete APK. Use the [browser smoke test](../../README.md#browser-smoke-test)
