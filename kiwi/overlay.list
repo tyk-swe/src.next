@@ -162,6 +162,7 @@ chrome/browser/sharing/click_to_call/click_to_call_message_handler_android.cc
 chrome/browser/signin/account_consistency_mode_manager.cc
 chrome/browser/tab_ui/android/java/src/org/chromium/chrome/browser/tab_ui/TabContentManager.java
 chrome/browser/tabwindow/internal/android/java/src/org/chromium/chrome/browser/tabwindow/TabWindowManagerImpl.java
+chrome/browser/thumbnail/cc/etc1_thumbnail_helper_unittest.cc
 chrome/browser/thumbnail/cc/jpeg_thumbnail_helper.cc
 chrome/browser/thumbnail/cc/jpeg_thumbnail_helper_unittest.cc
 chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
@@ -344,6 +345,7 @@ ui/android/java/src/org/chromium/ui/widget/OutlineOverlayHelper.java
 ui/android/java/src/org/chromium/ui/widget/RippleBackgroundHelper.java
 ui/android/junit/src/org/chromium/ui/base/EventForwarderTest.java
 ui/android/resources/capture_result.cc
+ui/android/resources/etc1_utils.cc
 ui/android/texture_compressor/lib.rs
 ui/android/texture_compressor/lib_tests.rs
 ui/edge_to_edge/android/java/src/org/chromium/ui/edge_to_edge/WindowSystemBarColorHelper.java
