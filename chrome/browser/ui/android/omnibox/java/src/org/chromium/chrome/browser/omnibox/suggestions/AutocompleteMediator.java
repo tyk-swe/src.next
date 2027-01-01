@@ -8,7 +8,6 @@ import static org.chromium.build.NullUtil.assumeNonNull;
 import static org.chromium.chrome.browser.url_constants.UrlConstantResolver.getOriginalNonNativeNtpGurl;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.Resources;
 import android.os.Handler;
 import android.os.SystemClock;
@@ -231,10 +230,9 @@ class AutocompleteMediator
         mDeferredIMEWindowInsetApplicationCallback = deferredIMEWindowInsetApplicationCallback;
         mForcePhoneStyleOmnibox = forcePhoneStyleOmnibox;
 
-        var pm = context.getPackageManager();
-        var dialIntent = new Intent(Intent.ACTION_DIAL);
-        OmniboxActionFactoryImpl.get()
-                .setDialerAvailable(!pm.queryIntentActivities(dialIntent, 0).isEmpty());
+        // A new toolbar may see a different set of installed apps. Refresh on the first
+        // call suggestion so activity startup never waits for a package manager query.
+        OmniboxActionFactoryImpl.get().resetDialerAvailability();
 
         mAnimationDriver = initializeAnimationDriver();
 
