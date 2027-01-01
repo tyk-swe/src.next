@@ -44,6 +44,13 @@ def check_app_identity(manifest):
     root = parse_manifest(manifest)
     require(root.get('package') == PACKAGE, 'Wrong application ID')
     require('sharedUserId' not in root.attrib, 'XoBrowser must have its own Android UID')
+    require(not root.get('split') and root.find('uses-split') is None,
+            'Expected a standalone APK with no split dependencies')
+    app = root.find('application')
+    require(app is not None and app.get('testOnly', 'false') == 'false',
+            'A test-only APK cannot be installed from the phone file manager')
+    require(app.get('isSplitRequired', 'false') == 'false',
+            'This APK requires additional splits')
     for node in root.iter():
         for value in node.attrib.values():
             require('com.kiwibrowser.' not in value, 'Legacy package reference in manifest')
@@ -51,6 +58,9 @@ def check_app_identity(manifest):
             for authority in node.get('authorities', '').split(';'):
                 require(authority == PACKAGE or authority.startswith(PACKAGE + '.'),
                         f'Provider outside XoBrowser namespace: {authority}')
+            if node.get('authorities') == PACKAGE + '.FileProvider':
+                require(node.get('exported') == 'false' and node.get('grantUriPermissions') == 'true',
+                        'The file provider must grant access by URI only')
         if node.tag == 'permission':
             require(node.get('name', '').startswith(PACKAGE + '.'),
                     'Permission outside XoBrowser namespace')
@@ -261,6 +271,8 @@ def check_contents(apk, third):
         libs = [n for n in files if n.startswith('lib/') and n.endswith('.so')]
         require(f'lib/{ABI}/libchrome.so' in libs, 'Missing 32-bit browser library')
         require(all(n.startswith(f'lib/{ABI}/') for n in libs), 'Unexpected ABI in APK')
+        require(z.getinfo(f'lib/{ABI}/libchrome.so').compress_type == zipfile.ZIP_STORED,
+                'The browser library must remain memory-mappable')
         check_assets(z)
         check_locales(z)
         check_webapk(z)
@@ -305,7 +317,8 @@ def verify(work, apk):
     check_activity_themes(resources, manifest)
     subprocess.run([tools / 'apksigner', 'verify', '--verbose', '--print-certs',
                     '--min-sdk-version', '24', apk], env=env, check=True)
-    subprocess.run([tools / 'zipalign', '-c', '4', apk], check=True)
+    # Also verify 4 KiB page alignment of the uncompressed ARM libraries.
+    subprocess.run([tools / 'zipalign', '-c', '-P', '4', '4', apk], check=True)
     libs, dex = check_contents(apk, third)
     checksum = hashlib.sha256()
     with apk.open('rb') as file:

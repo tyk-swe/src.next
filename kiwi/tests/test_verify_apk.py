@@ -115,6 +115,26 @@ launchable-activity: name='org.chromium.chrome.browser.ChromeTabbedActivity'
         with self.assertRaisesRegex(ValueError, 'Invalid Android 7'):
             check(header=b'dex\n038\0')
 
+    def test_standalone_install_and_grant_only_file_provider(self):
+        xml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+            package="com.xobrowser.browser">
+            <application>
+                <provider android:authorities="com.xobrowser.browser.FileProvider"
+                    android:exported="false" android:grantUriPermissions="true"/>
+            </application>
+        </manifest>"""
+        verify_apk.check_app_identity(xml)
+        for invalid in (
+            xml.replace('<manifest ', '<manifest split="feature" '),
+            xml.replace('<application>', '<uses-split android:name="main"/><application>'),
+            xml.replace('<application>', '<application android:testOnly="true">'),
+            xml.replace('<application>', '<application android:isSplitRequired="true">'),
+            xml.replace('exported="false"', 'exported="true"'),
+            xml.replace('grantUriPermissions="true"', 'grantUriPermissions="false"'),
+        ):
+            with self.assertRaises(ValueError):
+                verify_apk.check_app_identity(invalid)
+
     def test_wrong_manifest(self):
         for value in ("'24'", "'26'", 'com.xobrowser.browser', 'XoBrowser', '763216220', 'launchable-activity',
                       '145.0.7632.161'):
