@@ -11,11 +11,14 @@ base/android/java/src/org/chromium/base/PathUtils.java
 base/android/java/src/org/chromium/base/PowerMonitor.java
 base/android/java/src/org/chromium/base/RadioUtils.java
 base/android/java/src/org/chromium/base/SysUtils.java
+base/android/java/src/org/chromium/base/library_loader/Linker.java
 base/android/java/src/org/chromium/base/process_launcher/BindService.java
 base/android/java/src/org/chromium/base/process_launcher/ChildConnectionAllocator.java
 base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnection.java
+base/android/junit/src/org/chromium/base/library_loader/LinkerTest.java
 base/android/junit/src/org/chromium/base/process_launcher/ChildProcessConnectionTest.java
 base/android/linker/ashmem.cc
+base/android/linker/linker_jni.cc
 base/android/pre_freeze_background_memory_trimmer_unittest.cc
 base/android/scoped_hardware_buffer_handle.cc
 base/android/self_compaction_manager.cc
