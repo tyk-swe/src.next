@@ -24,6 +24,7 @@ import org.chromium.base.TimeUtils;
 import org.chromium.base.supplier.OneshotSupplier;
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.build.annotations.Nullable;
+import org.chromium.chrome.R;
 import org.chromium.chrome.browser.IntentHandler;
 import org.chromium.chrome.browser.LaunchIntentDispatcher;
 import org.chromium.chrome.browser.customtabs.AuthTabIntentDataProvider;
@@ -37,6 +38,7 @@ import org.chromium.chrome.browser.signin.services.SigninPreferencesManager;
 import org.chromium.components.crash.CrashKeyIndex;
 import org.chromium.components.crash.CrashKeys;
 import org.chromium.components.embedder_support.util.UrlConstants;
+import org.chromium.ui.widget.Toast;
 
 /**
  * A helper to determine what should be the sequence of First Run Experience screens, and whether it
@@ -229,6 +231,24 @@ public abstract class FirstRunFlowSequencer {
         return launch(caller, fromIntent, preferLightweightFre, /* inSameTask= */ false);
     }
 
+    /** Keep a document readable while setup runs, or open the browser without the expired grant. */
+    @VisibleForTesting
+    static Intent prepareLaunchIntent(Context caller, Intent original, @Nullable Uri uri) {
+        if (uri == null || !UrlConstants.CONTENT_SCHEME.equals(uri.getScheme())) return original;
+        try {
+            caller.grantUriPermission(
+                    caller.getPackageName(), uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            return original;
+        } catch (SecurityException e) {
+            // The sender may have revoked access. Retrying the original intent after setup can
+            // throw again, including for grants in ClipData. Keep the replacement package-local.
+            return new Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage(caller.getPackageName())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+    }
+
     /**
      * Tries to launch the First Run Experience. If the Activity was launched with the wrong Intent
      * flags, we first relaunch it to make sure it runs in its own task, then trigger First Run.
@@ -249,9 +269,12 @@ public abstract class FirstRunFlowSequencer {
 
         String intentUrl = IntentHandler.getUrlFromIntent(fromIntent);
         Uri uri = intentUrl != null ? Uri.parse(intentUrl) : null;
-        if (uri != null && UrlConstants.CONTENT_SCHEME.equals(uri.getScheme())) {
-            caller.grantUriPermission(
-                    caller.getPackageName(), uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent launchIntent = prepareLaunchIntent(caller, fromIntent, uri);
+        if (launchIntent != fromIntent) {
+            Toast.makeText(caller, R.string.download_cant_open_file, Toast.LENGTH_SHORT).show();
+            fromIntent = launchIntent;
+            preferLightweightFre = false;
+            inSameTask = false;
         }
 
         Log.d(TAG, "Redirecting user through FRE.");
