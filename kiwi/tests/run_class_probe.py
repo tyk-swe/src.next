@@ -15,6 +15,7 @@ EXTRA = {
     'org.chromium.base.PowerMonitor',
     'org.chromium.chrome.browser.app.ChromeActivity',
     'org.chromium.chrome.browser.compositor.overlays.strip.StripLayoutHelper',
+    'org.chromium.chrome.browser.device_reauth.DeviceAuthenticatorBridge',
     'org.chromium.chrome.browser.firstrun.FirstRunFlowSequencer',
     'org.chromium.chrome.browser.hub.HubLayout',
     'org.chromium.chrome.browser.init.ProcessInitializationHandler',
