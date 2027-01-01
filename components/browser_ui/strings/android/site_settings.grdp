@@ -427,23 +427,23 @@
   <message name="IDS_INTRUSIVE_ADS_INFORMATION" desc="The extra information at the top of the Site Details page when the site tends to show intrusive ads">
     This site shows intrusive or misleading ads
   </message>
-  <message name="IDS_WEBSITE_SETTINGS_CATEGORY_ADS_BLOCKED_LIST" desc="Summary text explaining that the Ads permission is set to block ads on some sites. To be shown in the list of permission categories.">
-    Blocked on some sites
+  <message name="IDS_WEBSITE_SETTINGS_CATEGORY_ADS_BLOCKED_LIST" desc="Summary for the ads and trackers category when filtering is enabled by default.">
+    Blocked by default
   </message>
   <message name="IDS_SITE_SETTINGS_PAGE_INTRUSIVE_ADS_LABEL" desc="Per-site and global label for XoBrowser's EasyList and EasyPrivacy ad and tracker blocker.">
-    Ad &amp; Tracker block
+    Ads &amp; trackers
   </message>
-  <message name="IDS_SITE_SETTINGS_PAGE_INTRUSIVE_ALLOWED_SUB_LABEL" desc="1 of 2 states for the 'Ad &amp; Tracker block' setting.">
-    Ads and trackers are allowed on this site
+  <message name="IDS_SITE_SETTINGS_PAGE_INTRUSIVE_ALLOWED_SUB_LABEL" desc="1 of 2 states for the 'Ads &amp; trackers' permission.">
+    Ads and trackers are allowed
   </message>
-  <message name="IDS_SITE_SETTINGS_PAGE_INTRUSIVE_BLOCKED_SUB_LABEL" desc="2 of 2 states for the 'Ad &amp; Tracker block' setting.">
-    Ads and trackers are blocked using EasyList and EasyPrivacy
+  <message name="IDS_SITE_SETTINGS_PAGE_INTRUSIVE_BLOCKED_SUB_LABEL" desc="2 of 2 states for the 'Ads &amp; trackers' permission.">
+    Requests matching EasyList and EasyPrivacy are blocked
   </message>
   <message name="IDS_SITE_SETTINGS_PAGE_INTRUSIVE_ADS_A11Y" desc="The screen reader announcement describing a toggle with two states to either allow or block ads and trackers.">
     When on, ads and trackers are allowed. When off, ads and trackers are blocked using local filter lists.
   </message>
   <message name="IDS_WEBSITE_SETTINGS_ADS_PAGE_DESCRIPTION" desc="Description of XoBrowser's local ad and tracker blocking setting.">
-    Block ads and trackers locally using EasyList and EasyPrivacy, with per-site overrides.
+    Turn this permission off to block ads and trackers using local filter lists. You can make exceptions for individual sites.
   </message>
 
   <!-- Anti-abuse -->

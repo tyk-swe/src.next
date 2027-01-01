@@ -1337,16 +1337,24 @@ void NetworkContext::SetXoBrowserAdBlockSettings(
     bool enabled,
     const ContentSettingsForOneType& settings) {
   xobrowser_adblock_enabled_ = enabled;
-  xobrowser_adblock_settings_ =
-      content_settings::HostIndexedContentSettings::Create(settings);
-  xobrowser_adblock_has_exceptions_ = false;
+  // The default already includes provider precedence. If every site rule
+  // agrees with it there is nothing to look up, including when a user has
+  // turned filtering off after allowing individual sites.
+  const auto wildcard = ContentSettingsPattern::Wildcard();
   for (const auto& setting : settings) {
-    if (setting.primary_pattern != ContentSettingsPattern::Wildcard() ||
-        setting.secondary_pattern != ContentSettingsPattern::Wildcard()) {
+    if ((setting.primary_pattern != wildcard ||
+         setting.secondary_pattern != wildcard) &&
+        (setting.GetContentSetting() == CONTENT_SETTING_BLOCK) != enabled) {
+      // Keep the entire ordered index when an override exists. A narrower
+      // allow rule may take precedence over a broader block, or vice versa.
+      xobrowser_adblock_settings_ =
+          content_settings::HostIndexedContentSettings::Create(settings);
       xobrowser_adblock_has_exceptions_ = true;
-      break;
+      return;
     }
   }
+  xobrowser_adblock_settings_.clear();
+  xobrowser_adblock_has_exceptions_ = false;
 }
 
 bool NetworkContext::ShouldBlockXoBrowserRequest(
