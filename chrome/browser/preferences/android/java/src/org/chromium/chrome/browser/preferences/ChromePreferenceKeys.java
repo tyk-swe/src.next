@@ -1064,10 +1064,6 @@ public final class ChromePreferenceKeys {
      */
     public static final String UI_THEME_SETTING = "ui_theme_setting";
 
-    /** Theme to restore when the user turns off XoBrowser night mode. */
-    public static final String XOBROWSER_NIGHT_MODE_PREVIOUS_THEME =
-            "XoBrowser.NightMode.PreviousTheme";
-
     // Diagnostic counters for short sessions; see histogram
     // UMA.PreNative.ChromeActivityCounter2.
     public static final String UMA_ON_POSTCREATE_COUNTER = "Chrome.UMA.OnPostCreateCounter2";
@@ -1104,6 +1100,14 @@ public final class ChromePreferenceKeys {
      */
     public static final String WINDOW_CONTROLS_OVERLAY_ENABLED_PACKAGES =
             "Chrome.WindowControlsOverlay.EnabledPackages";
+
+    /** Theme to restore when leaving Night mode. Retain the key used by older XoBrowser builds. */
+    public static final String XOBROWSER_NIGHT_MODE_PREVIOUS_THEME =
+            "XoBrowser.NightMode.PreviousTheme";
+
+    /** Whether to restore automatic web darkening when leaving Night mode. */
+    public static final String XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT =
+            "Chrome.XoBrowserNightMode.PreviousWebContent";
 
     /** Cached Suggestions and Suggestion Headers. */
     public static final String KEY_ZERO_SUGGEST_LIST_SIZE = "zero_suggest_list_size";
@@ -1237,7 +1241,6 @@ public final class ChromePreferenceKeys {
                 IS_LAST_VISITED_TAB_SRP,
                 IS_DSE_GOOGLE,
                 IS_MVT_VISIBLE,
-                XOBROWSER_NIGHT_MODE_PREVIOUS_THEME,
                 LAST_SESSION_BROWSER_PID,
                 LAST_SESSION_APPLICATION_STATE,
                 LOCALE_MANAGER_PROMO_V3_CHECKED,
@@ -1350,7 +1353,8 @@ public final class ChromePreferenceKeys {
                 WEB_FEED_INTRO_WEB_FEED_ID_SHOWN_TIME_MS_PREFIX.pattern(),
                 WEB_FEED_INTRO_WEB_FEED_ID_SHOWN_COUNT_PREFIX.pattern(),
                 WEB_SIGNIN_ACCOUNT_PICKER_ACTIVE_DISMISSAL_COUNT,
-                WINDOW_CONTROLS_OVERLAY_ENABLED_PACKAGES);
+                WINDOW_CONTROLS_OVERLAY_ENABLED_PACKAGES,
+                XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT);
     }
 
     private ChromePreferenceKeys() {}

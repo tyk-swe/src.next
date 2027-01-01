@@ -4,9 +4,14 @@
 
 package org.chromium.chrome.browser.night_mode;
 
+import static org.chromium.chrome.browser.preferences.ChromePreferenceKeys.UI_THEME_SETTING;
+import static org.chromium.chrome.browser.preferences.ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_THEME;
+import static org.chromium.chrome.browser.preferences.ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT;
+
 import android.content.Context;
 
 import org.chromium.build.annotations.NullMarked;
+import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 import org.chromium.components.browser_ui.site_settings.AutoDarkMetrics;
 import org.chromium.components.browser_ui.site_settings.AutoDarkMetrics.AutoDarkSettingsChangeSource;
 import org.chromium.components.browser_ui.site_settings.WebsitePreferenceBridge;
@@ -24,6 +29,68 @@ import org.chromium.url.GURL;
  */
 @NullMarked
 public class WebContentsDarkModeController {
+    // UI thread only. Hidden tabs pick up website theme changes when next shown, without
+    // waking background renderers or checking content settings on every tab switch.
+    private static int sSettingsGeneration;
+
+    public static int getSettingsGeneration() {
+        return sSettingsGeneration;
+    }
+
+    private static void applyGlobalSetting(BrowserContextHandle profile, boolean enabled) {
+        WebsitePreferenceBridge.setContentSettingEnabled(
+                profile, ContentSettingsType.AUTO_DARK_WEB_CONTENT, enabled);
+        sSettingsGeneration++;
+    }
+
+    /** A manual Settings change supersedes the temporary override from the page menu. */
+    public static void clearNightModeOverride() {
+        var prefs = ChromeSharedPreferences.getInstance();
+        prefs.removeKey(XOBROWSER_NIGHT_MODE_PREVIOUS_THEME);
+        prefs.removeKey(XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT);
+    }
+
+    /** Toggles the browser theme and Blink page darkening together, respecting managed settings. */
+    public static boolean toggleNightModeFromMenu(Context context, BrowserContextHandle profile) {
+        if (!WebsitePreferenceBridge.isContentSettingUserModifiable(
+                profile, ContentSettingsType.AUTO_DARK_WEB_CONTENT)) {
+            return false;
+        }
+
+        var prefs = ChromeSharedPreferences.getInstance();
+        int theme = NightModeUtils.getThemeSetting();
+        boolean darkenWebsites = isGlobalUserSettingsEnabled(profile);
+        boolean enabled = darkenWebsites && ColorUtils.inNightMode(context);
+        boolean nextDarkenWebsites = !enabled;
+        if (!enabled) {
+            prefs.writeInt(XOBROWSER_NIGHT_MODE_PREVIOUS_THEME, theme);
+            prefs.writeBoolean(XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT, darkenWebsites);
+            theme = ThemeType.DARK;
+        } else {
+            if (theme == ThemeType.DARK && prefs.contains(XOBROWSER_NIGHT_MODE_PREVIOUS_THEME)) {
+                theme = prefs.readInt(XOBROWSER_NIGHT_MODE_PREVIOUS_THEME, theme);
+                // A user can enable automatic website darkening while the system is in day
+                // mode. Restore that choice unless the restored theme is dark right now.
+                boolean restoringLightTheme =
+                        theme == ThemeType.LIGHT
+                                || (theme == ThemeType.SYSTEM_DEFAULT
+                                        && !SystemNightModeMonitor.getInstance()
+                                                .isSystemNightModeOn());
+                nextDarkenWebsites =
+                        restoringLightTheme
+                                && prefs.readBoolean(
+                                        XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT, false);
+            }
+            clearNightModeOverride();
+        }
+
+        // Changing the app theme may immediately recreate and reparent tabs. Set the content
+        // preference first so new delegates consult the updated value.
+        if (darkenWebsites != nextDarkenWebsites) applyGlobalSetting(profile, nextDarkenWebsites);
+        prefs.writeInt(UI_THEME_SETTING, theme);
+        return true;
+    }
+
     /**
      * Return whether auto dark mode is enable for a given URL.
      * @param browserContextHandle Current browser context handle.
@@ -76,8 +143,7 @@ public class WebContentsDarkModeController {
             BrowserContextHandle browserContextHandle, boolean enabled) {
         // This function is only used by Theme Settings so far. If this function has additional
         // call sites, change the AutoDarkSettingsChangeSource as well.
-        WebsitePreferenceBridge.setContentSettingEnabled(
-                browserContextHandle, ContentSettingsType.AUTO_DARK_WEB_CONTENT, enabled);
+        applyGlobalSetting(browserContextHandle, enabled);
         AutoDarkMetrics.recordAutoDarkSettingsChangeSource(
                 AutoDarkSettingsChangeSource.THEME_SETTINGS, enabled);
     }

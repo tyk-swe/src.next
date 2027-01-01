@@ -39,6 +39,7 @@ import org.chromium.chrome.browser.night_mode.NightModeMetrics.ThemeSettingsEntr
 import org.chromium.chrome.browser.night_mode.NightModeUtils;
 import org.chromium.chrome.browser.night_mode.R;
 import org.chromium.chrome.browser.night_mode.ThemeType;
+import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
 import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.components.browser_ui.settings.BlankUiTestActivitySettingsTestRule;
@@ -221,6 +222,29 @@ public class ThemeSettingsFragmentTest {
                                     any(), eq(ContentSettingsType.AUTO_DARK_WEB_CONTENT), eq(true));
                 });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    @Test
+    @SmallTest
+    @EnableFeatures(DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)
+    public void manualThemeChoiceClearsMenuOverride() {
+        var prefs = ChromeSharedPreferences.getInstance();
+        prefs.writeInt(UI_THEME_SETTING, ThemeType.DARK);
+        prefs.writeInt(ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_THEME, ThemeType.LIGHT);
+        prefs.writeBoolean(ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT, false);
+        launchThemeSettings(ThemeSettingsEntry.SETTINGS);
+        ThreadUtils.runOnUiThreadBlocking(
+                () -> {
+                    Assert.assertTrue(
+                            prefs.contains(ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_THEME));
+                    selectButton(ThemeType.SYSTEM_DEFAULT);
+                    Assert.assertEquals(ThemeType.SYSTEM_DEFAULT, NightModeUtils.getThemeSetting());
+                    Assert.assertFalse(
+                            prefs.contains(ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_THEME));
+                    Assert.assertFalse(
+                            prefs.contains(
+                                    ChromePreferenceKeys.XOBROWSER_NIGHT_MODE_PREVIOUS_WEB_CONTENT));
+                });
     }
 
     @Test

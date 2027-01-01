@@ -25,6 +25,8 @@ import org.robolectric.annotation.Config;
 
 import org.chromium.base.metrics.RecordHistogram;
 import org.chromium.base.test.BaseRobolectricTestRunner;
+import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
+import org.chromium.chrome.browser.preferences.ChromeSharedPreferences;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.chrome.browser.profiles.ProfileManager;
 import org.chromium.components.browser_ui.site_settings.AutoDarkMetrics.AutoDarkSettingsChangeSource;
@@ -94,7 +96,90 @@ public class WebContentsDarkModeControllerUnitTest {
 
     @After
     public void tearDown() {
+        ChromeSharedPreferences.getInstance().removeKey(ChromePreferenceKeys.UI_THEME_SETTING);
+        WebContentsDarkModeController.clearNightModeOverride();
         ColorUtils.setInNightModeForTesting(false);
+    }
+
+    private void allowNightModeChanges() {
+        Mockito.when(
+                        mMockWebsitePreferenceBridgeJni.isContentSettingUserModifiable(
+                                mMockProfile, ContentSettingsType.AUTO_DARK_WEB_CONTENT))
+                .thenReturn(true);
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    public void menuDarkensBrowserAndWebsitesThenRestoresDayTheme() {
+        allowNightModeChanges();
+        ChromeSharedPreferences.getInstance()
+                .writeInt(ChromePreferenceKeys.UI_THEME_SETTING, ThemeType.LIGHT);
+        ColorUtils.setInNightModeForTesting(false);
+        int generation = WebContentsDarkModeController.getSettingsGeneration();
+        Assert.assertTrue(
+                WebContentsDarkModeController.toggleNightModeFromMenu(mMockContext, mMockProfile));
+        Assert.assertEquals(ThemeType.DARK, NightModeUtils.getThemeSetting());
+        Assert.assertTrue(mIsGlobalSettingsEnabled);
+        Assert.assertEquals(generation + 1, WebContentsDarkModeController.getSettingsGeneration());
+
+        // Simulate the newly themed activity after recreation.
+        ColorUtils.setInNightModeForTesting(true);
+        mIsAutoDarkEnabledForUrlContentSettingValue = ContentSetting.ALLOW;
+        assertEnabledState(mMockGurl, true);
+        mIsAutoDarkEnabledForUrlContentSettingValue = ContentSetting.BLOCK;
+        assertEnabledState(mMockGurl, false);
+        Assert.assertTrue(
+                WebContentsDarkModeController.toggleNightModeFromMenu(mMockContext, mMockProfile));
+        Assert.assertEquals(ThemeType.LIGHT, NightModeUtils.getThemeSetting());
+        Assert.assertFalse(mIsGlobalSettingsEnabled);
+        Assert.assertEquals(generation + 2, WebContentsDarkModeController.getSettingsGeneration());
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    public void menuPreservesAutomaticDarkeningForSystemNightMode() {
+        allowNightModeChanges();
+        SystemNightModeMonitor monitor = Mockito.mock(SystemNightModeMonitor.class);
+        SystemNightModeMonitor.setInstanceForTesting(monitor);
+        ChromeSharedPreferences.getInstance()
+                .writeInt(ChromePreferenceKeys.UI_THEME_SETTING, ThemeType.SYSTEM_DEFAULT);
+        mIsGlobalSettingsEnabled = true;
+        ColorUtils.setInNightModeForTesting(false);
+        WebContentsDarkModeController.toggleNightModeFromMenu(mMockContext, mMockProfile);
+        ColorUtils.setInNightModeForTesting(true);
+        WebContentsDarkModeController.toggleNightModeFromMenu(mMockContext, mMockProfile);
+        Assert.assertEquals(ThemeType.SYSTEM_DEFAULT, NightModeUtils.getThemeSetting());
+        Assert.assertTrue(mIsGlobalSettingsEnabled);
+        ColorUtils.setInNightModeForTesting(false);
+        assertEnabledState(GURL.emptyGURL(), false);
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    public void menuOffStillWorksIfSystemWentDark() {
+        allowNightModeChanges();
+        SystemNightModeMonitor monitor = Mockito.mock(SystemNightModeMonitor.class);
+        SystemNightModeMonitor.setInstanceForTesting(monitor);
+        mIsGlobalSettingsEnabled = true;
+        ColorUtils.setInNightModeForTesting(false);
+        WebContentsDarkModeController.toggleNightModeFromMenu(mMockContext, mMockProfile);
+        Mockito.when(monitor.isSystemNightModeOn()).thenReturn(true);
+        ColorUtils.setInNightModeForTesting(true);
+        WebContentsDarkModeController.toggleNightModeFromMenu(mMockContext, mMockProfile);
+        Assert.assertEquals(ThemeType.SYSTEM_DEFAULT, NightModeUtils.getThemeSetting());
+        Assert.assertFalse(mIsGlobalSettingsEnabled);
+    }
+
+    @Test
+    @Config(sdk = {24, 25})
+    public void menuDoesNotChangeManagedSettings() {
+        int theme = NightModeUtils.getThemeSetting();
+        int generation = WebContentsDarkModeController.getSettingsGeneration();
+        Assert.assertFalse(
+                WebContentsDarkModeController.toggleNightModeFromMenu(mMockContext, mMockProfile));
+        Assert.assertEquals(theme, NightModeUtils.getThemeSetting());
+        Assert.assertFalse(mIsGlobalSettingsEnabled);
+        Assert.assertEquals(generation, WebContentsDarkModeController.getSettingsGeneration());
     }
 
     @Test

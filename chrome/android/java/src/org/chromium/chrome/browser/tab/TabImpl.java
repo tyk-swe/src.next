@@ -64,6 +64,7 @@ import org.chromium.chrome.browser.flags.ActivityType;
 import org.chromium.chrome.browser.flags.ChromeFeatureList;
 import org.chromium.chrome.browser.native_page.NativePageAssassin;
 import org.chromium.chrome.browser.night_mode.NightModeUtils;
+import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
 import org.chromium.chrome.browser.offlinepages.OfflinePageUtils;
 import org.chromium.chrome.browser.paint_preview.StartupPaintPreviewHelper;
 import org.chromium.chrome.browser.pdf.PdfInfo;
@@ -251,6 +252,9 @@ class TabImpl implements Tab {
 
     /** Whether or not the Tab is currently visible to the user. */
     private boolean mIsHidden = true;
+
+    /** Last website darkening state sent to this tab. */
+    private int mDarkModeSettingsGeneration;
 
     /** Called when the current window's occlusion changes. */
     private final Callback<Boolean> mOcclusionCallback = (v) -> updateWebContentsVisibility();
@@ -1228,6 +1232,11 @@ class TabImpl implements Tab {
             // call.
             TabImplJni.get().onShow(mNativeTabAndroid);
 
+            if (mWebContents != null
+                    && mDarkModeSettingsGeneration
+                            != WebContentsDarkModeController.getSettingsGeneration()) {
+                updateRendererPreferences(mWebContents);
+            }
             updateWebContentsVisibility();
 
             // If the NativePage was frozen while in the background (see NativePageAssassin),
@@ -2239,7 +2248,7 @@ class TabImpl implements Tab {
                             mWebContentsDelegate,
                             new TabContextMenuPopulatorFactory(contextMenuPopulatorFactory, this));
 
-            mWebContents.notifyRendererPreferenceUpdate();
+            updateRendererPreferences(mWebContents);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 mContentView.setImportantForAutofill(
                         prepareAutofillProvider(webContents)
@@ -2355,8 +2364,13 @@ class TabImpl implements Tab {
                             mNativeTabAndroid,
                             mWebContentsDelegate,
                             new TabContextMenuPopulatorFactory(contextMenuPopulatorFactory, this));
-            webContents.notifyRendererPreferenceUpdate();
+            updateRendererPreferences(webContents);
         }
+    }
+
+    private void updateRendererPreferences(WebContents webContents) {
+        mDarkModeSettingsGeneration = WebContentsDarkModeController.getSettingsGeneration();
+        webContents.notifyRendererPreferenceUpdate();
     }
 
     private void notifyPageTitleChanged() {

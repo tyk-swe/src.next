@@ -58,17 +58,21 @@ public class ThemeSettingsFragment extends ChromeBaseSettingsFragment
 
         radioButtonGroupThemePreference.setOnPreferenceChangeListener(
                 (preference, newValue) -> {
+                    int theme = (int) newValue;
+                    boolean changed = theme != NightModeUtils.getThemeSetting();
                     if (ChromeFeatureList.isEnabled(
                             ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)) {
                         if (radioButtonGroupThemePreference.isDarkenWebsitesEnabled()
                                 != mWebContentsDarkModeEnabled) {
+                            changed = true;
                             mWebContentsDarkModeEnabled =
                                     radioButtonGroupThemePreference.isDarkenWebsitesEnabled();
                             WebContentsDarkModeController.setGlobalUserSettings(
                                     getProfile(), mWebContentsDarkModeEnabled);
                         }
                     }
-                    int theme = (int) newValue;
+                    // Binding the current selection can also fire the listener.
+                    if (changed) WebContentsDarkModeController.clearNightModeOverride();
                     sharedPreferencesManager.writeInt(UI_THEME_SETTING, theme);
                     return true;
                 });
