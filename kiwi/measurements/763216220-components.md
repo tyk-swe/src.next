@@ -123,8 +123,12 @@ The following tests passed with Chromium's Robolectric runner in a separate
 host harness using the pinned Android dependencies. The Night mode tests
 used mock preferences at the native boundary and placeholder resource IDs
 for three unused labels. Suggestion tests used serialized URL fixtures and
-placeholder drawable IDs. The launcher tests used stand-ins for generated
-resource IDs and unrelated intent factories. Values are cases per SDK.
+placeholder drawable IDs. The startup, tab creation, launcher, phone menu
+and hub tests used the compiled browser Java libraries. The menu and hub
+tests loaded the compiled resource table with a test application. Hub tests
+used an AppCompat activity with the tabbed browser theme. Menu and tab
+creation tests used serialized URLs in place of the host native URL parser.
+Values are cases per SDK.
 
 | Test class | API 24 | API 25 |
 | --- | ---: | ---: |
@@ -138,6 +142,19 @@ resource IDs and unrelated intent factories. Values are cases per SDK.
 | BasicSuggestionProcessorUnitTest | 17 | 17 |
 | OmniboxActionFactoryImplUnitTest | 7 | 7 |
 | LauncherShortcutActivityTest | 2 | 4 |
+| FirstRunFlowSequencerTest | 5 | 5 |
+| AppLaunchDrawBlockerUnitTest, Nougat cases | 3 | 3 |
+| ChromeTabCreatorUnitTest | 7 | 7 |
+| DeviceAuthenticatorBridgeTest | 4 | 4 |
+| TabbedAppMenuPropertiesDelegateUnitTest, Nougat cases | 5 | 5 |
+| HubLayoutUnitTest | 56 | 56 |
+
+The Android Runtime (ART) probe also resolved 147 classes from the final
+R8 output on each ARM guest without starting the browser. Both DEX files
+matched the corresponding entries in the signed test package. R8 merged
+the toolbar's resource coordinator base into its concrete subclass, so the
+probe resolves that subclass and ignores the mapping marker for the removed
+base. The probe still requires all selected manifest components to load.
 
 These component tests are separate from installing and exercising the
 complete APK. Use the [browser smoke test](../../README.md#browser-smoke-test)
