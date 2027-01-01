@@ -257,6 +257,11 @@ The [fixture generator](kiwi/tests/media/generate.sh) uses FFmpeg. The generated
 samples are included so running the browser check does not require a host
 FFmpeg installation.
 
+Pass `--webrtc` to send frames from a generated canvas to a second local
+WebRTC peer and check the dimensions and color of the decoded VP8 frame.
+Both peers run in the same page. They use no camera, microphone or external
+signaling server.
+
 ## Check scrolling on the phone
 
 Download [the offline scroll test](kiwi/tests/phone_check.html) and open the

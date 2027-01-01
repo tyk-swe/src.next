@@ -8,6 +8,21 @@ from kiwi.tests import run_browser
 
 
 class BrowserReportTest(unittest.TestCase):
+    def test_webrtc_fixture_is_opt_in(self):
+        for enabled in (False, True):
+            server = run_browser.handler('/test/', [], None, webrtc=enabled)
+            page = Mock(path='/test/', wfile=BytesIO())
+            server.do_GET(page)
+            tag = page.wfile.getvalue().split(b'<html ', 1)[1].split(b'>', 1)[0]
+            self.assertEqual(b'data-verify-webrtc' in tag.split(), enabled)
+            module = Mock(path='/test/webrtc.js', wfile=BytesIO())
+            server.do_GET(module)
+            if enabled:
+                module.send_response.assert_called_once_with(200)
+                self.assertIn(b'export async function checkWebRtc', module.wfile.getvalue())
+            else:
+                module.send_error.assert_called_once_with(404)
+
     def test_video_fixtures(self):
         server = run_browser.handler('/test/', [], None, media=True)
         for codec in ('vp8', 'vp9'):

@@ -20,7 +20,7 @@ MEDIA_CHECKS = {'H.264 video', 'VP8 video', 'VP9 video', 'AAC audio'}
 
 
 def handler(prefix, reports, done, media=False, navigation=False,
-            download=None, check_timeout=None, platform=False, blocker=None):
+            download=None, check_timeout=None, platform=False, blocker=None, webrtc=False):
     expected = CHECKS
     page = Path(__file__).with_name('browser.html').read_bytes()
     if check_timeout is not None:
@@ -37,6 +37,9 @@ def handler(prefix, reports, done, media=False, navigation=False,
     if platform:
         page = page.replace(b'<html ', b'<html data-verify-platform ')
         expected = expected | PLATFORM_CHECKS
+    if webrtc:
+        page = page.replace(b'<html ', b'<html data-verify-webrtc ')
+        expected = expected | {'WebRTC VP8 loopback'}
     if blocker is not None:
         if blocker not in ('on', 'off'):
             raise ValueError('Expected blocker on or off')
@@ -68,6 +71,9 @@ def handler(prefix, reports, done, media=False, navigation=False,
     if platform:
         pages[prefix + 'platform.js'] = (
             'text/javascript; charset=utf-8', Path(__file__).with_name('platform.js').read_bytes())
+    if webrtc:
+        pages[prefix + 'webrtc.js'] = (
+            'text/javascript; charset=utf-8', Path(__file__).with_name('webrtc.js').read_bytes())
     if navigation:
         pages[prefix + 'start'] = ('text/html; charset=utf-8', b"""<!doctype html>
 <title>XoBrowser navigation test</title>
@@ -201,6 +207,8 @@ def main():
                         help='Check cookies, IndexedDB, Web Workers and WebAssembly')
     parser.add_argument('--blocker', choices=('on', 'off'),
                         help='Check the expected ad blocker state for 127.0.0.1')
+    parser.add_argument('--webrtc', action='store_true',
+                        help='Send generated canvas frames through a local VP8 peer connection')
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
@@ -213,7 +221,7 @@ def main():
     prefix = '/xobrowser-check/' + secrets.token_hex(12) + '/'
     download = f'xobrowser-{secrets.token_hex(10)}.txt' if args.download else None
     test = handler(prefix, reports, done, args.media, args.navigation,
-                   download, args.check_timeout, args.platform, args.blocker)
+                   download, args.check_timeout, args.platform, args.blocker, args.webrtc)
     with ThreadingHTTPServer(('127.0.0.1', 0), test) as server:
         port = server.server_port
         endpoint = f'tcp:{port}'

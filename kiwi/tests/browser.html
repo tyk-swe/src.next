@@ -118,7 +118,9 @@
           timer = setTimeout(reject, timeoutMs || 60000);
           video.onerror = reject;
           video.src = url;
-          video.play().then(resolve, reject);
+          // play() can resolve before a decoded frame is available to canvas.
+          video.requestVideoFrameCallback(resolve);
+          video.play().catch(reject);
         });
         const ctx = document.createElement('canvas').getContext('2d');
         ctx.drawImage(video, 0, 0);
@@ -151,6 +153,12 @@
         check(name, false);
       }
     }
+  }
+  if (root.hasAttribute('data-verify-webrtc')) {
+    try {
+      const {checkWebRtc} = await import('./webrtc.js');
+      check('WebRTC VP8 loopback', await checkWebRtc(timeoutMs));
+    } catch (e) { check('WebRTC VP8 loopback', false); }
   }
   const ok = Object.values(report.checks).every(Boolean);
   document.querySelector('#result').textContent = ok ? 'Browser checks passed' : 'Check failed';
