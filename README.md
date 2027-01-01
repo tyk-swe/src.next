@@ -270,6 +270,24 @@ WebRTC peer and check the dimensions and color of the decoded VP8 frame.
 Both peers run in the same page. They use no camera, microphone or external
 signaling server.
 
+## Check recovery after a memory trim
+
+Finish setup in a dedicated Android 7 test profile, leave the display unlocked
+and let this check switch apps. It opens a local page, fills in a draft, scrolls
+to a fixed paragraph and presses Home. Once the page reports that it is hidden,
+the script sends Android's `TRIM_MEMORY_COMPLETE` signal to the browser and
+reopens the app through its launcher.
+
+```sh
+python3 kiwi/tests/run_recovery.py --serial emulator-5554 --test-profile \
+  --timeout 900 --report /tmp/xobrowser-recovery.json
+```
+
+The check requires the same browser process and document to return with the
+draft, session storage and scroll position intact. It samples memory before,
+during and after the switch. This exercises a memory warning while the process
+stays alive. Android can still kill processes under real memory pressure.
+
 ## Check scrolling on the phone
 
 Download [the offline scroll test](kiwi/tests/phone_check.html) and open the

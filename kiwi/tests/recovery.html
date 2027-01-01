@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>XoBrowser tab recovery</title>
+<style>
+  body { font: 18px/1.5 sans-serif; margin: 1rem; }
+  textarea { box-sizing: border-box; width: 100%; padding: 12px; font: inherit; }
+  main { margin-block: 1600px; }
+  h1 { font-size: 1.3rem; }
+</style>
+<main>
+  <h1>Tab recovery</h1>
+  <label>Unsent note <textarea id="draft" rows="3" autocomplete="off"></textarea></label>
+  <p id="status">Preparing the test…</p>
+</main>
+<script>
+  const page = crypto.randomUUID();
+  const note = 'Return to the paragraph on page seven.';
+  const draft = document.getElementById('draft');
+  const statusLine = document.getElementById('status');
+  const key = location.pathname;
+  let phase = 'loading';
+  const afterPaint = callback => requestAnimationFrame(() => requestAnimationFrame(callback));
+
+  function report(event) {
+    // Never send the contents of the text box. Send only test results.
+    navigator.sendBeacon('event', JSON.stringify({
+      event, page, y: Math.round(scrollY), draft: draft.value === note,
+      session: sessionStorage.getItem(key) === page
+    }));
+  }
+
+  function checkVisibility() {
+    if (document.hidden) {
+      if (phase === 'ready') {
+        phase = 'hidden';
+        report(phase);
+      }
+      return;
+    }
+    if (phase === 'loading') {
+      phase = 'positioning';
+      sessionStorage.setItem(key, page);
+      draft.value = note;
+      scrollTo(0, 1560);
+      afterPaint(() => {
+        if (document.hidden) {
+          phase = 'loading';
+          return;
+        }
+        statusLine.textContent = 'Ready to switch apps';
+        phase = 'ready';
+        report(phase);
+      });
+    } else if (phase === 'hidden') {
+      phase = 'resuming';
+      afterPaint(() => {
+        if (document.hidden) {
+          phase = 'hidden';
+          return;
+        }
+        phase = 'resumed';
+        report(phase);
+        sessionStorage.removeItem(key);
+        statusLine.textContent = 'Back in the browser';
+      });
+    }
+  }
+
+  document.addEventListener('visibilitychange', checkVisibility);
+  checkVisibility();
+</script>
+</html>
