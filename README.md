@@ -198,7 +198,9 @@ encoder. XoBrowser enables the [FFmpeg](third_party/ffmpeg/LICENSE.md) Chrome
 codec configuration. On Android 7, the bundled software H.264 decoder avoids
 the hardware-buffer video path that requires API 26. The media probe links
 against the same FFmpeg and Opus archives to check decoded video and audio
-directly on the device. Features that need newer system APIs, such as notification channels
+directly on the device. With `--480p` and host FFmpeg with libx264, the probe
+also decodes 24 moving 854×480 frames and compares all three image planes
+against the host decode. Features that need newer system APIs, such as notification channels
 and system autofill, are gated by OS version.
 
 ## Downloads on Android 7

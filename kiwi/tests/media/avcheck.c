@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <math.h>
+#include <zlib.h>
 
 #include "libavcodec/avcodec.h"
 #include "libavformat/avformat.h"
@@ -15,7 +16,10 @@ static int read_packet(void *context, uint8_t *data, int size) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 2) return 2;
+  if (argc != 2 && argc != 3) return 2;
+  const int full_size = argc == 3;
+  const int width = full_size ? 854 : 64;
+  const int height = full_size ? 480 : 48;
   FILE *file = fopen(argv[1], "rb");
   if (!file) return 3;
 
@@ -39,7 +43,9 @@ int main(int argc, char **argv) {
     decoders[i] = avcodec_alloc_context3(codec);
     if (!decoders[i] || avcodec_parameters_to_context(decoders[i], params) < 0)
       return 8;
-    decoders[i]->thread_count = 1;
+    // Match the normal browser H.264 decoder on a four-core 480p phone.
+    decoders[i]->thread_count = params->codec_id == AV_CODEC_ID_H264 ? 2 : 1;
+    decoders[i]->thread_type = FF_THREAD_FRAME | FF_THREAD_SLICE;
     if (avcodec_open2(decoders[i], codec, NULL) < 0) return 9;
   }
 
@@ -49,14 +55,28 @@ int main(int argc, char **argv) {
   int frames = 0;
   int samples = 0;
   double energy = 0;
-  while (av_read_frame(format, packet) >= 0) {
-    AVCodecContext *ctx = decoders[packet->stream_index];
-    if (avcodec_send_packet(ctx, packet) < 0) return 11;
-    while (avcodec_receive_frame(ctx, frame) == 0) {
+  uLong checksum = crc32(0L, Z_NULL, 0);
+  // Drain both decoders at EOF. Frame threading and reordered H.264 frames
+  // can leave pictures queued after the last input packet.
+  for (int drain = 0; drain < 2;) {
+    int status = drain ? AVERROR_EOF : av_read_frame(format, packet);
+    if (status < 0 && status != AVERROR_EOF) return 11;
+    int flushing = status == AVERROR_EOF;
+    AVCodecContext *ctx = decoders[flushing ? drain++ : packet->stream_index];
+    if (avcodec_send_packet(ctx, flushing ? NULL : packet) < 0) return 11;
+    while ((status = avcodec_receive_frame(ctx, frame)) == 0) {
       if (ctx->codec_id == AV_CODEC_ID_H264) {
-        if (frame->width != 64 || frame->height != 48 ||
+        if (frame->width != width || frame->height != height ||
             frame->format != AV_PIX_FMT_YUV420P || abs(frame->data[0][0] - 81) > 2)
           return 12;
+        // Hash visible Y, U and V bytes in display order, excluding stride padding.
+        for (int plane = 0; plane < 3; ++plane) {
+          int shift = plane ? 1 : 0;
+          for (int y = 0; y < (height >> shift); ++y) {
+            checksum = crc32(checksum, frame->data[plane] + y * frame->linesize[plane],
+                             width >> shift);
+          }
+        }
         ++frames;
       } else if (ctx->codec_id == AV_CODEC_ID_AAC) {
         if (frame->sample_rate != 44100 || frame->ch_layout.nb_channels != 1 ||
@@ -68,9 +88,11 @@ int main(int argc, char **argv) {
         samples += frame->nb_samples;
       }
     }
+    if (status != (flushing ? AVERROR_EOF : AVERROR(EAGAIN))) return 15;
     av_packet_unref(packet);
   }
   printf("H.264 frames %d, AAC samples %d, signal energy %.2f\n", frames, samples, energy);
+  printf("Decoded %dx%d YUV420P CRC32 %08lx\n", width, height, checksum);
   av_frame_free(&frame);
   av_packet_free(&packet);
   for (int i = 0; i < 2; ++i) avcodec_free_context(&decoders[i]);
@@ -78,5 +100,7 @@ int main(int argc, char **argv) {
   av_freep(&io->buffer);
   avio_context_free(&io);
   fclose(file);
-  return frames == 5 && samples >= 43000 && samples < 47000 && energy > 1 ? 0 : 14;
+  if (full_size && checksum != strtoul(argv[2], NULL, 16)) return 16;
+  return frames == (full_size ? 24 : 5) && samples >= 43000 && samples < 47000 &&
+         energy > 1 ? 0 : 14;
 }
